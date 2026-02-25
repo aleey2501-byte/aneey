@@ -44,55 +44,55 @@ export function Navbar() {
           <NavigationMenu>
             <NavigationMenuList>
               <NavigationMenuItem>
-                <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
-                  <Link href="/browse">
+                <Link href="/browse" passHref legacyBehavior>
+                  <NavigationMenuLink className={navigationMenuTriggerStyle()}>
                     <Briefcase className="mr-2 h-4 w-4" />
                     Browse Jobs
-                  </Link>
-                </NavigationMenuLink>
+                  </NavigationMenuLink>
+                </Link>
               </NavigationMenuItem>
               <NavigationMenuItem>
-                <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
-                  <Link href="/institutions">
+                <Link href="/institutions" passHref legacyBehavior>
+                  <NavigationMenuLink className={navigationMenuTriggerStyle()}>
                     <Building2 className="mr-2 h-4 w-4" />
                     Institutions
-                  </Link>
-                </NavigationMenuLink>
+                  </NavigationMenuLink>
+                </Link>
               </NavigationMenuItem>
               <NavigationMenuItem>
-                <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
-                  <Link href="/universities">
+                <Link href="/universities" passHref legacyBehavior>
+                  <NavigationMenuLink className={navigationMenuTriggerStyle()}>
                     <GraduationCap className="mr-2 h-4 w-4" />
                     University Hub
-                  </Link>
-                </NavigationMenuLink>
+                  </NavigationMenuLink>
+                </Link>
               </NavigationMenuItem>
               <NavigationMenuItem>
-                <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
-                  <Link href="/private-hub">
+                <Link href="/private-hub" passHref legacyBehavior>
+                  <NavigationMenuLink className={navigationMenuTriggerStyle()}>
                     <ShieldCheck className="mr-2 h-4 w-4" />
                     Private Hub
-                  </Link>
-                </NavigationMenuLink>
+                  </NavigationMenuLink>
+                </Link>
               </NavigationMenuItem>
               {isInstitution && (
                 <NavigationMenuItem>
-                  <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
-                    <Link href="/pigeon-hole">
+                  <Link href="/pigeon-hole" passHref legacyBehavior>
+                    <NavigationMenuLink className={navigationMenuTriggerStyle()}>
                       <Building className="mr-2 h-4 w-4 text-accent" />
                       Pigeon Hole
-                    </Link>
-                  </NavigationMenuLink>
+                    </NavigationMenuLink>
+                  </Link>
                 </NavigationMenuItem>
               )}
               {isAdmin && (
                 <NavigationMenuItem>
-                  <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
-                    <Link href="/admin">
+                  <Link href="/admin" passHref legacyBehavior>
+                    <NavigationMenuLink className={navigationMenuTriggerStyle()}>
                       <LayoutDashboard className="mr-2 h-4 w-4 text-primary" />
                       Admin
-                    </Link>
-                  </NavigationMenuLink>
+                    </NavigationMenuLink>
+                  </Link>
                 </NavigationMenuItem>
               )}
             </NavigationMenuList>
