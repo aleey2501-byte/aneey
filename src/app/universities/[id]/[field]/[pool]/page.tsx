@@ -1,7 +1,7 @@
 
 "use client"
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useCollection, useFirestore, useUser, useDoc } from '@/firebase';
 import { collection, query, where, doc, setDoc, serverTimestamp } from 'firebase/firestore';
@@ -9,7 +9,18 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { GraduationCap, ArrowLeft, Loader2, User, ExternalLink, Mail, Zap } from 'lucide-react';
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogDescription, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogFooter 
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { GraduationCap, ArrowLeft, Loader2, User, ExternalLink, Mail, Zap, Send } from 'lucide-react';
 import Link from 'next/link';
 import { UNIVERSITIES } from '@/services/data-service';
 import { useToast } from '@/hooks/use-toast';
@@ -22,6 +33,11 @@ export default function StudentListingPage() {
   const decodedField = decodeURIComponent(field as string);
   const university = UNIVERSITIES.find(u => u.id === id);
   const db = useFirestore();
+
+  // Personal message state
+  const [isPersonalMsgOpen, setIsPersonalMsgOpen] = useState(false);
+  const [selectedStudent, setSelectedStudent] = useState<any>(null);
+  const [personalMsg, setPersonalMsg] = useState('');
 
   const userDocRef = React.useMemo(() => (db && user?.uid ? doc(db, 'users', user.uid) : null), [db, user?.uid]);
   const { data: profile } = useDoc(userDocRef);
@@ -39,7 +55,7 @@ export default function StudentListingPage() {
 
   const { data: students, loading } = useCollection(studentsQuery);
 
-  const handleRequestStudent = async () => {
+  const handleRequestStudentGeneral = async () => {
     if (!user || !db) {
       toast({
         title: "Authentication Required",
@@ -49,7 +65,6 @@ export default function StudentListingPage() {
       return;
     }
 
-    // Initialize a chat session specific to university, institution, and the specific talent pool
     const partnerId = id as string;
     const poolType = pool as string;
     const chatId = [user.uid, partnerId, poolType].sort().join('_');
@@ -75,6 +90,30 @@ export default function StudentListingPage() {
         variant: "destructive"
       });
     }
+  };
+
+  const handleOpenPersonalMsg = (student: any) => {
+    if (!user) {
+      toast({
+        title: "Authentication Required",
+        description: "Please log in to contact students directly.",
+        variant: "destructive"
+      });
+      return;
+    }
+    setSelectedStudent(student);
+    setIsPersonalMsgOpen(true);
+  };
+
+  const handleSendPersonalMsg = () => {
+    // In a real app, this would trigger an email or notification system
+    toast({
+      title: "Message Sent Successfully",
+      description: `Your recruitment inquiry has been sent to ${selectedStudent?.name}.`,
+    });
+    setIsPersonalMsgOpen(false);
+    setPersonalMsg('');
+    setSelectedStudent(null);
   };
 
   if (!university) {
@@ -151,10 +190,18 @@ export default function StudentListingPage() {
                 )}
               </CardContent>
               <div className="p-6 pt-0 mt-auto border-t bg-muted/5">
-                <div className="flex justify-between items-center pt-4">
-                  <span className="text-[10px] font-bold text-muted-foreground uppercase">Class of {student.graduationYear || '2025'}</span>
-                  <Button size="sm" className="gap-2 bg-primary text-primary-foreground font-bold group">
-                    View Portfolio <ExternalLink className="h-3.5 w-3.5 group-hover:scale-110 transition-transform" />
+                <div className="flex flex-col gap-3 pt-4">
+                  <div className="flex justify-between items-center">
+                    <span className="text-[10px] font-bold text-muted-foreground uppercase">Class of {student.graduationYear || '2025'}</span>
+                    <Button variant="ghost" size="sm" className="gap-2 text-primary font-bold group p-0 hover:bg-transparent">
+                      View Portfolio <ExternalLink className="h-3.5 w-3.5 group-hover:scale-110 transition-transform" />
+                    </Button>
+                  </div>
+                  <Button 
+                    className="w-full bg-primary text-primary-foreground font-bold shadow-sm"
+                    onClick={() => handleOpenPersonalMsg(student)}
+                  >
+                    Request Student
                   </Button>
                 </div>
               </div>
@@ -170,10 +217,48 @@ export default function StudentListingPage() {
           </p>
           <div className="flex justify-center gap-4">
              <Button variant="outline" onClick={() => window.history.back()}>Go Back</Button>
-             <Button className="bg-primary" onClick={handleRequestStudent}>Request Student</Button>
+             <Button className="bg-primary" onClick={handleRequestStudentGeneral}>Request Student</Button>
           </div>
         </div>
       )}
+
+      {/* Personalized Recruitment Dialog */}
+      <Dialog open={isPersonalMsgOpen} onOpenChange={setIsPersonalMsgOpen}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle className="font-headline text-2xl">Send Personal Request</DialogTitle>
+            <DialogDescription>
+              Directly contact {selectedStudent?.name} to discuss recruitment or interview opportunities.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-6 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="student-name">Student Name</Label>
+              <Input id="student-name" value={selectedStudent?.name || ''} readOnly className="bg-muted" />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="student-email">Direct Email</Label>
+              <Input id="student-email" value={selectedStudent?.email || ''} readOnly className="bg-muted" />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="message">Your Personal Message</Label>
+              <Textarea 
+                id="message" 
+                placeholder={`Hi ${selectedStudent?.name}, we are interested in your profile for a position at...`}
+                className="min-h-[150px]"
+                value={personalMsg}
+                onChange={(e) => setPersonalMsg(e.target.value)}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setIsPersonalMsgOpen(false)}>Cancel</Button>
+            <Button className="bg-primary text-primary-foreground gap-2 px-8" onClick={handleSendPersonalMsg}>
+              Send Message <Send className="h-4 w-4" />
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <div className="mt-20 p-8 bg-accent/5 rounded-3xl border border-accent/20 flex flex-col md:flex-row items-center justify-between gap-6">
         <div className="flex items-center gap-4">
@@ -181,15 +266,15 @@ export default function StudentListingPage() {
             <Zap className="h-6 w-6 text-accent" />
           </div>
           <div>
-            <h4 className="font-bold text-lg">Direct Sourcing</h4>
-            <p className="text-sm text-muted-foreground">Institutions can request private interviews with these candidates through the University Hub.</p>
+            <h4 className="font-bold text-lg">Direct Sourcing Hub</h4>
+            <p className="text-sm text-muted-foreground">Need to reach out to multiple candidates? Contact the placement officer for a batch recruitment session.</p>
           </div>
         </div>
         <Button 
           className="bg-foreground text-background font-bold px-8 h-12 rounded-xl"
-          onClick={handleRequestStudent}
+          onClick={handleRequestStudentGeneral}
         >
-          Request Student
+          Contact Placement Office
         </Button>
       </div>
     </div>
