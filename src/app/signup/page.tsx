@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useState } from 'react';
@@ -7,20 +8,73 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PhoenixLogo } from '@/components/icons/phoenix-logo';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Loader2, ArrowRight } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { doc, setDoc } from 'firebase/firestore';
+import { useAuth, useFirestore } from '@/firebase';
+import { useToast } from '@/hooks/use-toast';
 
 export default function SignupPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [role, setRole] = useState('seeker');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [field, setField] = useState('Banking & Finance');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const auth = useAuth();
+  const db = useFirestore();
+  const router = useRouter();
+  const { toast } = useToast();
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!auth || !db) return;
+
+    if (password !== confirmPassword) {
+      toast({
+        variant: "destructive",
+        title: "Passwords do not match",
+        description: "Please ensure both passwords are identical.",
+      });
+      return;
+    }
+
     setIsLoading(true);
-    setTimeout(() => {
+    try {
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const user = userCredential.user;
+
+      // Initialize the user profile in Firestore
+      await setDoc(doc(db, 'users', user.uid), {
+        uid: user.uid,
+        email: user.email,
+        name: name,
+        phone: phone,
+        role: role,
+        field: role === 'institution' ? field : null,
+        createdAt: new Date().toISOString(),
+      });
+
+      toast({
+        title: "Account created!",
+        description: "Welcome to The Job Samaritan.",
+      });
+
+      router.push('/dashboard');
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Registration Failed",
+        description: error.message || "An error occurred during signup.",
+      });
+    } finally {
       setIsLoading(false);
-      // Logic for successful sign up would go here
-    }, 1500);
+    }
   };
 
   return (
@@ -46,34 +100,75 @@ export default function SignupPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="name">{role === 'seeker' ? 'Full Name' : 'Institution Name'}</Label>
-                <Input id="name" placeholder={role === 'seeker' ? 'John Doe' : 'Acme Corp Ltd.'} required className="h-12" />
+                <Input 
+                  id="name" 
+                  placeholder={role === 'seeker' ? 'John Doe' : 'Acme Corp Ltd.'} 
+                  required 
+                  className="h-12"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="phone">Phone Number</Label>
-                <Input id="phone" type="tel" placeholder="+254 700 000 000" required className="h-12" />
+                <Input 
+                  id="phone" 
+                  type="tel" 
+                  placeholder="+254 700 000 000" 
+                  required 
+                  className="h-12" 
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                />
               </div>
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="email">Email Address</Label>
-              <Input id="email" type="email" placeholder="contact@example.com" required className="h-12" />
+              <Input 
+                id="email" 
+                type="email" 
+                placeholder="contact@example.com" 
+                required 
+                className="h-12" 
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="password">Password</Label>
-                <Input id="password" type="password" required className="h-12" />
+                <Input 
+                  id="password" 
+                  type="password" 
+                  required 
+                  className="h-12" 
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="confirm">Confirm Password</Label>
-                <Input id="confirm" type="password" required className="h-12" />
+                <Input 
+                  id="confirm" 
+                  type="password" 
+                  required 
+                  className="h-12" 
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                />
               </div>
             </div>
 
             {role === 'institution' && (
               <div className="space-y-2">
                 <Label htmlFor="field">Career Field Vertical</Label>
-                <select className="w-full h-12 px-3 border border-input rounded-md bg-background">
+                <select 
+                  className="w-full h-12 px-3 border border-input rounded-md bg-background"
+                  value={field}
+                  onChange={(e) => setField(e.target.value)}
+                >
                   <option>Banking & Finance</option>
                   <option>Medicine & Healthcare</option>
                   <option>Information Technology</option>
