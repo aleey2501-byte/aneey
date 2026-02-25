@@ -2,9 +2,9 @@
 "use client"
 
 import React from 'react';
-import { useParams } from 'next/navigation';
-import { useCollection, useFirestore } from '@/firebase';
-import { collection, query, where } from 'firebase/firestore';
+import { useParams, useRouter } from 'next/navigation';
+import { useCollection, useFirestore, useUser } from '@/firebase';
+import { collection, query, where, doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -12,15 +12,18 @@ import { Badge } from '@/components/ui/badge';
 import { GraduationCap, ArrowLeft, Loader2, User, ExternalLink, Mail, Zap } from 'lucide-react';
 import Link from 'next/link';
 import { UNIVERSITIES } from '@/services/data-service';
+import { useToast } from '@/hooks/use-toast';
 
 export default function StudentListingPage() {
   const { id, field, pool } = useParams();
+  const router = useRouter();
+  const { user } = useUser();
+  const { toast } = useToast();
   const decodedField = decodeURIComponent(field as string);
   const university = UNIVERSITIES.find(u => u.id === id);
   const db = useFirestore();
 
   // Fetch students from the specific university's student subcollection
-  // Filtering by field and pool status
   const studentsRef = React.useMemo(() => (db ? collection(db, 'universities', id as string, 'students') : null), [db, id]);
   const studentsQuery = React.useMemo(() => {
     if (!studentsRef || !decodedField || !pool) return null;
@@ -32,6 +35,42 @@ export default function StudentListingPage() {
   }, [studentsRef, decodedField, pool]);
 
   const { data: students, loading } = useCollection(studentsQuery);
+
+  const handleContactPlacementOfficer = async () => {
+    if (!user || !db) {
+      toast({
+        title: "Authentication Required",
+        description: "Please log in to contact the placement officer.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    // Initialize a chat session with the university
+    const partnerId = id as string;
+    const chatId = [user.uid, partnerId].sort().join('_');
+    const chatRef = doc(db, 'chats', chatId);
+
+    try {
+      await setDoc(chatRef, {
+        participants: [user.uid, partnerId],
+        participantNames: {
+          [user.uid]: user.displayName || profile?.name || 'Me',
+          [partnerId]: university?.name || 'Placement Officer'
+        },
+        type: 'i2u',
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+
+      router.push(`/institutions/chat/${chatId}`);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Could not open the chat channel. Please try again.",
+        variant: "destructive"
+      });
+    }
+  };
 
   if (!university) {
     return (
@@ -126,7 +165,7 @@ export default function StudentListingPage() {
           </p>
           <div className="flex justify-center gap-4">
              <Button variant="outline" onClick={() => window.history.back()}>Go Back</Button>
-             <Button className="bg-primary">Request Talent Access</Button>
+             <Button className="bg-primary" onClick={handleContactPlacementOfficer}>Request Talent Access</Button>
           </div>
         </div>
       )}
@@ -141,7 +180,12 @@ export default function StudentListingPage() {
             <p className="text-sm text-muted-foreground">Institutions can request private interviews with these candidates through the University Hub.</p>
           </div>
         </div>
-        <Button className="bg-foreground text-background font-bold px-8 h-12 rounded-xl">Contact Placement Officer</Button>
+        <Button 
+          className="bg-foreground text-background font-bold px-8 h-12 rounded-xl"
+          onClick={handleContactPlacementOfficer}
+        >
+          Contact Placement Officer
+        </Button>
       </div>
     </div>
   );
