@@ -22,6 +22,15 @@ export interface InstitutionalIssue {
   priority: 'High' | 'Medium' | 'Low';
 }
 
+export interface Institution {
+  id: string;
+  name: string;
+  location: string;
+  sector: string;
+  description: string;
+  imageSeed: string;
+}
+
 export const JOBS: Job[] = [
   { id: '1', title: "Financial Analyst", company: "Equity Bank", location: "Nairobi", field: "Banking", type: "Full-time", posted: "2h ago", description: "Analyzing market trends and fiscal reports." },
   { id: '2', title: "Registered Nurse", company: "Nairobi Hospital", location: "Nairobi", field: "Medicine", type: "Shift-based", posted: "5h ago", description: "Providing high-quality patient care in the ER." },
@@ -35,4 +44,12 @@ export const INSTITUTIONAL_ISSUES: InstitutionalIssue[] = [
   { id: 'i1', institution: "Equity Bank", title: "Cyber Staffing Shortage", description: "Seeking temporary secondment of mid-level analysts.", priority: 'High' },
   { id: 'i2', institution: "Safaricom", title: "API Standardization", description: "Looking for partners to discuss regional telecom API standards.", priority: 'Medium' },
   { id: 'i3', institution: "KCB Bank", title: "Rural Branch Tech", description: "Issues with satellite connectivity in northern frontier branches.", priority: 'Medium' },
+];
+
+export const INSTITUTIONS: Institution[] = [
+  { id: 'inst1', name: "Equity Bank Kenya Ltd.", location: "Nairobi", sector: "Banking", description: "A leading financial services group in East Africa.", imageSeed: "bank" },
+  { id: 'inst2', name: "Safaricom PLC", location: "Nairobi", sector: "IT", description: "Kenya's largest telecommunications provider.", imageSeed: "tech" },
+  { id: 'inst3', name: "Nairobi Hospital", location: "Nairobi", sector: "Medicine", description: "A top-tier medical facility providing world-class healthcare.", imageSeed: "medical" },
+  { id: 'inst4', name: "Kenya Airways", location: "Mombasa", sector: "Aviation", description: "The flag carrier of Kenya.", imageSeed: "plane" },
+  { id: 'inst5', name: "KCB Bank Kenya", location: "Nairobi", sector: "Banking", description: "One of the oldest and largest banks in East Africa.", imageSeed: "finance" },
 ];

@@ -11,7 +11,8 @@ import {
   NavigationMenuList,
   navigationMenuTriggerStyle
 } from '@/components/ui/navigation-menu';
-import { Search, Briefcase, GraduationCap, Building2 } from 'lucide-react';
+import { Search, Briefcase, GraduationCap, Building2, ShieldCheck, UserCircle } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 export function Navbar() {
   return (
@@ -28,28 +29,36 @@ export function Navbar() {
           <NavigationMenu>
             <NavigationMenuList>
               <NavigationMenuItem>
-                <Link href="/browse" legacyBehavior passHref>
-                  <NavigationMenuLink className={navigationMenuTriggerStyle()}>
+                <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
+                  <Link href="/browse">
                     <Briefcase className="mr-2 h-4 w-4" />
                     Browse Jobs
-                  </NavigationMenuLink>
-                </Link>
+                  </Link>
+                </NavigationMenuLink>
               </NavigationMenuItem>
               <NavigationMenuItem>
-                <Link href="/institutions" legacyBehavior passHref>
-                  <NavigationMenuLink className={navigationMenuTriggerStyle()}>
+                <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
+                  <Link href="/institutions">
                     <Building2 className="mr-2 h-4 w-4" />
                     Institutions
-                  </NavigationMenuLink>
-                </Link>
+                  </Link>
+                </NavigationMenuLink>
               </NavigationMenuItem>
               <NavigationMenuItem>
-                <Link href="/universities" legacyBehavior passHref>
-                  <NavigationMenuLink className={navigationMenuTriggerStyle()}>
+                <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
+                  <Link href="/universities">
                     <GraduationCap className="mr-2 h-4 w-4" />
                     University Hub
-                  </NavigationMenuLink>
-                </Link>
+                  </Link>
+                </NavigationMenuLink>
+              </NavigationMenuItem>
+              <NavigationMenuItem>
+                <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
+                  <Link href="/private-hub">
+                    <ShieldCheck className="mr-2 h-4 w-4" />
+                    Private Hub
+                  </Link>
+                </NavigationMenuLink>
               </NavigationMenuItem>
             </NavigationMenuList>
           </NavigationMenu>
@@ -64,7 +73,8 @@ export function Navbar() {
             />
           </div>
           <Link href="/login">
-            <Button variant="ghost" className="hidden sm:flex">
+            <Button variant="ghost" className="hidden sm:flex gap-2">
+              <UserCircle className="h-4 w-4" />
               Log In
             </Button>
           </Link>
