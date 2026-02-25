@@ -3,7 +3,7 @@
 import React from 'react';
 import { useParams } from 'next/navigation';
 import { Card, CardContent } from '@/components/ui/card';
-import { Building2, MapPin, Briefcase, Zap, ArrowLeft, Clock } from 'lucide-react';
+import { Building2, MapPin, Briefcase, Zap, ArrowLeft, Clock, Map } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
@@ -19,11 +19,18 @@ export default function FieldJobsPage() {
 
   return (
     <div className="container mx-auto py-16 px-4">
-      <Link href="/browse">
-        <Button variant="ghost" className="mb-8 gap-2">
-          <ArrowLeft className="h-4 w-4" /> Back to All Jobs
-        </Button>
-      </Link>
+      <div className="flex flex-col md:flex-row items-center justify-between mb-8 gap-4">
+        <Link href="/browse">
+          <Button variant="ghost" className="gap-2">
+            <ArrowLeft className="h-4 w-4" /> Back to All Jobs
+          </Button>
+        </Link>
+        <Link href="/counties">
+          <Button className="bg-accent hover:bg-accent/90 text-accent-foreground font-bold gap-2 rounded-full px-6 shadow-md transition-all">
+            <Map className="h-4 w-4" /> View all opportunities by county
+          </Button>
+        </Link>
+      </div>
 
       <div className="mb-12">
         <h1 className="text-5xl font-headline font-bold mb-4">Recent {decodedField} Opportunities</h1>
@@ -58,7 +65,7 @@ export default function FieldJobsPage() {
                   
                   <div className="space-y-3">
                     <h4 className="text-sm font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-                      <Zap className="h-3.5 w-3.5 text-accent" /> Skills Required:
+                      <Zap className="h-3.5 w-3.5 text-accent" /> Essential Skills Needed:
                     </h4>
                     <div className="flex flex-wrap gap-2">
                       {job.skills.map((skill) => (
