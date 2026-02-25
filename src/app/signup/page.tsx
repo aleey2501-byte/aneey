@@ -9,12 +9,12 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { PhoenixLogo } from '@/components/icons/phoenix-logo';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Loader2, Chrome, Building2, MapPin, Globe, ShieldCheck } from 'lucide-react';
+import { Loader2, Chrome, Building2, MapPin, Globe, ShieldCheck, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
-import { useAuth, useFirestore } from '@/firebase';
+import { useAuth, useFirestore, useUser } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { CAREER_FIELDS, COUNTIES } from '@/services/data-service';
 
@@ -23,6 +23,7 @@ export default function SignupPage() {
   const initialRole = searchParams.get('role') || 'seeker';
   const initialField = searchParams.get('field') || CAREER_FIELDS[0];
 
+  const { user: currentUser } = useUser();
   const [isLoading, setIsLoading] = useState(false);
   const [role, setRole] = useState(initialRole);
   const [email, setEmail] = useState('');
@@ -39,6 +40,19 @@ export default function SignupPage() {
   const db = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
+
+  const dbUserRef = React.useMemo(() => (db && currentUser?.uid ? doc(db, 'users', currentUser.uid) : null), [db, currentUser?.uid]);
+  const { data: profile } = useDoc(dbUserRef);
+
+  useEffect(() => {
+    if (profile?.role === 'institution' && profile?.field) {
+      toast({
+        title: "Already Registered",
+        description: `Your organization is already registered in the ${profile.field} hub.`,
+      });
+      router.push(`/private-hub/${encodeURIComponent(profile.field)}`);
+    }
+  }, [profile, router, toast]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -145,6 +159,13 @@ export default function SignupPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="px-10">
+          <div className="bg-accent/5 p-4 rounded-xl border border-accent/20 mb-8 flex items-start gap-3">
+            <AlertCircle className="h-5 w-5 text-accent mt-0.5" />
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              <span className="font-bold text-foreground">Security Notice:</span> Institutions and specialized professionals are restricted to <strong>one Private Hub registration</strong>. Choose your primary industry vertical carefully, as this determines your access to restricted vacancies and vertical collaboration.
+            </p>
+          </div>
+
           <Tabs defaultValue={role} className="w-full mb-10" onValueChange={setRole}>
             <TabsList className="grid w-full grid-cols-3 h-14 bg-muted/50 p-1 rounded-xl">
               <TabsTrigger value="seeker" className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">Job Seeker</TabsTrigger>

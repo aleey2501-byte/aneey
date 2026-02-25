@@ -38,7 +38,8 @@ import {
   Users2,
   Plus,
   ArrowRight,
-  Check
+  Check,
+  AlertTriangle
 } from 'lucide-react';
 import { useUser, useDoc, useFirestore, useCollection } from '@/firebase';
 import { JOBS, INSTITUTIONAL_ISSUES, INSTITUTIONS as STATIC_INSTITUTIONS } from '@/services/data-service';
@@ -198,7 +199,9 @@ export default function SecureVerticalHubPage() {
     );
   }
 
-  const isMember = profile?.field === decodedField || profile?.role === 'admin' || profile?.role === 'institution';
+  // Enforcement: Admins can enter any hub. Institutions/Specialized Users MUST match the field.
+  const isMember = profile?.role === 'admin' || profile?.field === decodedField;
+  const isWrongHub = profile?.role === 'institution' && profile?.field && profile?.field !== decodedField;
 
   if (!user || !isMember) {
     return (
@@ -209,29 +212,48 @@ export default function SecureVerticalHubPage() {
               <ShieldCheck className="h-12 w-12 text-primary" />
             </div>
             <h1 className="text-5xl md:text-6xl font-headline font-bold tracking-tight">Vetting Gateway</h1>
-            <p className="text-xl text-muted-foreground">To access the <span className="text-primary font-bold">{decodedField}</span> Secure Hub, you must verify your institutional standing.</p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <Link href={`/signup?role=institution&field=${encodeURIComponent(decodedField)}`} className="block">
-              <Card className="hover:shadow-[0_20px_50px_rgba(0,0,0,0.1)] transition-all border-none bg-white group cursor-pointer h-full rounded-[2rem] overflow-hidden">
-                <CardContent className="p-10 flex flex-col items-center">
-                  <div className="h-20 w-20 bg-accent/10 text-accent rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-all group-hover:bg-accent group-hover:text-white duration-500"><UserPlus className="h-10 w-10" /></div>
-                  <h3 className="text-2xl font-headline font-bold mb-4">Register Now</h3>
-                  <p className="text-sm text-muted-foreground mb-8 text-center leading-relaxed">Provide organizational details to join this vertical. Samaritan vetting required.</p>
-                  <Button className="w-full bg-accent text-accent-foreground font-bold h-14 rounded-2xl shadow-lg">Begin Registration</Button>
-                </CardContent>
-              </Card>
-            </Link>
-            <Link href="/login" className="block">
-              <Card className="hover:shadow-[0_20px_50px_rgba(0,0,0,0.1)] transition-all border-none bg-white group cursor-pointer h-full rounded-[2rem] overflow-hidden">
-                <CardContent className="p-10 flex flex-col items-center">
-                  <div className="h-20 w-20 bg-primary/10 text-primary rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-all group-hover:bg-primary group-hover:text-white duration-500"><KeyRound className="h-10 w-10" /></div>
-                  <h3 className="text-2xl font-headline font-bold mb-4">Already Member</h3>
-                  <p className="text-sm text-muted-foreground mb-8 text-center leading-relaxed">Log in to verify your vertical access tokens and enter the secure dashboard.</p>
-                  <Button variant="outline" className="w-full border-primary text-primary hover:bg-primary hover:text-white font-bold h-14 rounded-2xl shadow-lg">Verify & Enter Hub</Button>
-                </CardContent>
-              </Card>
-            </Link>
+            
+            {isWrongHub ? (
+              <div className="bg-destructive/10 p-8 rounded-3xl border border-destructive/20 mt-8">
+                <AlertTriangle className="h-12 w-12 text-destructive mx-auto mb-4" />
+                <h3 className="text-2xl font-bold text-destructive mb-2">Restricted Access</h3>
+                <p className="text-muted-foreground leading-relaxed">
+                  Your organization is registered in the <span className="font-bold text-foreground">{profile?.field}</span> Private Hub. 
+                  Under Samaritan security protocols, institutions are restricted to one specialized vertical to ensure focused collaboration.
+                </p>
+                <Link href={`/private-hub/${encodeURIComponent(profile?.field as string)}`}>
+                  <Button className="mt-6 bg-destructive text-destructive-foreground hover:bg-destructive/90 font-bold">
+                    Return to {profile?.field} Hub
+                  </Button>
+                </Link>
+              </div>
+            ) : (
+              <>
+                <p className="text-xl text-muted-foreground">To access the <span className="text-primary font-bold">{decodedField}</span> Secure Hub, you must verify your institutional standing.</p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-12">
+                  <Link href={`/signup?role=institution&field=${encodeURIComponent(decodedField)}`} className="block">
+                    <Card className="hover:shadow-[0_20px_50px_rgba(0,0,0,0.1)] transition-all border-none bg-white group cursor-pointer h-full rounded-[2rem] overflow-hidden">
+                      <CardContent className="p-10 flex flex-col items-center">
+                        <div className="h-20 w-20 bg-accent/10 text-accent rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-all group-hover:bg-accent group-hover:text-white duration-500"><UserPlus className="h-10 w-10" /></div>
+                        <h3 className="text-2xl font-headline font-bold mb-4">Register Now</h3>
+                        <p className="text-sm text-muted-foreground mb-8 text-center leading-relaxed">Provide organizational details to join this vertical. Samaritan vetting required.</p>
+                        <Button className="w-full bg-accent text-accent-foreground font-bold h-14 rounded-2xl shadow-lg">Begin Registration</Button>
+                      </CardContent>
+                    </Card>
+                  </Link>
+                  <Link href="/login" className="block">
+                    <Card className="hover:shadow-[0_20px_50px_rgba(0,0,0,0.1)] transition-all border-none bg-white group cursor-pointer h-full rounded-[2rem] overflow-hidden">
+                      <CardContent className="p-10 flex flex-col items-center">
+                        <div className="h-20 w-20 bg-primary/10 text-primary rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-all group-hover:bg-primary group-hover:text-white duration-500"><KeyRound className="h-10 w-10" /></div>
+                        <h3 className="text-2xl font-headline font-bold mb-4">Already Member</h3>
+                        <p className="text-sm text-muted-foreground mb-8 text-center leading-relaxed">Log in to verify your vertical access tokens and enter the secure dashboard.</p>
+                        <Button variant="outline" className="w-full border-primary text-primary hover:bg-primary hover:text-white font-bold h-14 rounded-2xl shadow-lg">Verify & Enter Hub</Button>
+                      </CardContent>
+                    </Card>
+                  </Link>
+                </div>
+              </>
+            )}
           </div>
           <Button variant="ghost" onClick={() => router.back()} className="text-muted-foreground gap-2 hover:bg-transparent"><ArrowLeft className="h-4 w-4" /> Return to Public Area</Button>
         </div>
