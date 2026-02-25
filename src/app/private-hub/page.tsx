@@ -1,92 +1,125 @@
+
 "use client"
 
 import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ShieldCheck, Lock, Users, MessageSquare, Briefcase, Zap } from 'lucide-react';
+import { 
+  ShieldCheck, 
+  Lock, 
+  Users, 
+  MessageSquare, 
+  Briefcase, 
+  Zap, 
+  ChevronRight,
+  GraduationCap,
+  Scale,
+  Stethoscope,
+  Wheat,
+  HardHat,
+  Plane,
+  Truck,
+  Palette,
+  Globe
+} from 'lucide-react';
 import Link from 'next/link';
+import { CAREER_FIELDS } from '@/services/data-service';
 
 export default function PrivateHubPage() {
-  const hubs = [
-    { name: "Banking & Finance Vertical", members: "1.2k", icon: <Briefcase className="h-6 w-6" />, color: "bg-blue-500" },
-    { name: "Medical Practitioners Hub", members: "800", icon: <ShieldCheck className="h-6 w-6" />, color: "bg-red-500" },
-    { name: "IT & Software Engineering", members: "2.5k", icon: <Zap className="h-6 w-6" />, color: "bg-yellow-500" },
-    { name: "Aviation Professionals", members: "450", icon: <Users className="h-6 w-6" />, color: "bg-primary" },
-  ];
+  // Mapping icons to fields for a more professional look
+  const getFieldIcon = (field: string) => {
+    if (field.includes('Banking')) return <Briefcase className="h-6 w-6" />;
+    if (field.includes('Health') || field.includes('Medical')) return <Stethoscope className="h-6 w-6" />;
+    if (field.includes('Agriculture')) return <Wheat className="h-6 w-6" />;
+    if (field.includes('Engineering')) return <HardHat className="h-6 w-6" />;
+    if (field.includes('IT') || field.includes('Computer')) return <Zap className="h-6 w-6" />;
+    if (field.includes('Law')) return <Scale className="h-6 w-6" />;
+    if (field.includes('Education')) return <GraduationCap className="h-6 w-6" />;
+    if (field.includes('Arts')) return <Palette className="h-6 w-6" />;
+    if (field.includes('Transport')) return <Truck className="h-6 w-6" />;
+    if (field.includes('Security')) return <ShieldCheck className="h-6 w-6" />;
+    return <Globe className="h-6 w-6" />;
+  };
 
   return (
     <div className="min-h-screen bg-muted/30 py-16 px-4">
       <div className="container mx-auto">
         <div className="max-w-4xl mx-auto text-center mb-16">
-          <div className="h-16 w-16 bg-primary/20 rounded-full flex items-center justify-center mx-auto mb-6">
-            <Lock className="h-8 w-8 text-primary" />
+          <div className="h-20 w-20 bg-primary/20 rounded-3xl flex items-center justify-center mx-auto mb-8 shadow-sm">
+            <Lock className="h-10 w-10 text-primary" />
           </div>
-          <h1 className="text-5xl font-headline font-bold mb-6">Private Career Hubs</h1>
-          <p className="text-xl text-muted-foreground font-body">
-            Secure, industry-specific spaces for professionals to collaborate, share internal vacancies, and discuss institutional challenges.
+          <h1 className="text-5xl md:text-6xl font-headline font-bold mb-6 tracking-tight">Private Vertical Hubs</h1>
+          <p className="text-xl text-muted-foreground font-body max-w-2xl mx-auto">
+            Secure, vetted environments for professionals to collaborate on industry-wide challenges, share internal opportunities, and network within their specialized "courses" of career excellence.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto mb-20">
-          {hubs.map((hub, i) => (
-            <Card key={i} className="group hover:shadow-2xl transition-all border-none shadow-sm overflow-hidden">
-              <CardHeader className="flex flex-row items-center gap-4 bg-white">
-                <div className={`h-12 w-12 rounded-xl flex items-center justify-center text-white ${hub.color}`}>
-                  {hub.icon}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-7xl mx-auto mb-24">
+          {CAREER_FIELDS.map((field, i) => (
+            <Card key={i} className="group hover:shadow-2xl transition-all duration-500 border-none shadow-sm overflow-hidden flex flex-col hover:-translate-y-2">
+              <CardHeader className="flex flex-row items-center gap-4 bg-white pb-6">
+                <div className="h-14 w-14 rounded-2xl flex items-center justify-center bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-all duration-500 shadow-inner">
+                  {getFieldIcon(field)}
                 </div>
-                <div>
-                  <CardTitle className="text-xl font-headline font-bold">{hub.name}</CardTitle>
-                  <CardDescription className="flex items-center gap-2">
-                    <Users className="h-3 w-3" /> {hub.members} active professionals
+                <div className="flex-1">
+                  <CardTitle className="text-lg font-headline font-bold group-hover:text-primary transition-colors">{field}</CardTitle>
+                  <CardDescription className="flex items-center gap-1.5 font-medium mt-1">
+                    <Users className="h-3 w-3" /> Industry Vertical
                   </CardDescription>
                 </div>
               </CardHeader>
-              <CardContent className="py-6">
-                <p className="text-muted-foreground text-sm mb-6">
-                  Access field-specific 'Pass-out' inquiries, secondment opportunities, and private industry discussions.
+              <CardContent className="py-6 flex-1">
+                <p className="text-muted-foreground text-sm mb-6 leading-relaxed">
+                  Join the official {field} Private Hub to access restricted vacancy tables, staff secondment requests, and institutional collaboration tools.
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  <span className="text-[10px] font-bold uppercase tracking-wider bg-muted px-2 py-1 rounded">Vetted Members Only</span>
-                  <span className="text-[10px] font-bold uppercase tracking-wider bg-muted px-2 py-1 rounded">Institutional Access</span>
+                  <span className="text-[9px] font-bold uppercase tracking-widest bg-muted px-2 py-1 rounded-md text-muted-foreground">Vetted Access</span>
+                  <span className="text-[9px] font-bold uppercase tracking-widest bg-primary/5 px-2 py-1 rounded-md text-primary">Live Inquiries</span>
                 </div>
               </CardContent>
-              <CardFooter className="bg-muted/10">
-                <Button className="w-full bg-foreground text-background hover:bg-primary hover:text-primary-foreground font-bold">
-                  Request Access
+              <CardFooter className="bg-muted/10 border-t mt-auto">
+                <Button className="w-full bg-foreground text-background hover:bg-primary hover:text-primary-foreground font-bold h-12 rounded-xl transition-all gap-2 group/btn">
+                  Enter Secure Hub <ChevronRight className="h-4 w-4 group-hover/btn:translate-x-1 transition-transform" />
                 </Button>
               </CardFooter>
             </Card>
           ))}
         </div>
 
-        <div className="bg-foreground text-background p-8 md:p-16 rounded-[2.5rem] shadow-2xl relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />
-          <div className="grid md:grid-cols-3 gap-12 items-center relative z-10">
-            <div className="md:col-span-2">
-              <h2 className="text-4xl font-headline font-bold mb-6">Why Join a Private Hub?</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                <div className="space-y-2">
+        <div className="bg-foreground text-background p-10 md:p-20 rounded-[3.5rem] shadow-[0_30px_60px_-15px_rgba(0,0,0,0.3)] relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-96 h-96 bg-primary/20 rounded-full -translate-y-1/2 translate-x-1/2 blur-[120px]" />
+          <div className="grid md:grid-cols-5 gap-16 items-center relative z-10">
+            <div className="md:col-span-3 space-y-10">
+              <div className="space-y-4">
+                <h2 className="text-5xl font-headline font-bold tracking-tight">The Power of the <br /><span className="text-primary italic">Private Vertical.</span></h2>
+                <p className="text-lg text-muted-foreground leading-relaxed max-w-xl">
+                  Private Hubs are the heartbeat of the Samaritan ecosystem. They bridge the gap by allowing institutions to post challenges that only qualified professionals can solve.
+                </p>
+              </div>
+              
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
+                <div className="space-y-3 p-4 bg-white/5 rounded-2xl border border-white/10">
                   <h4 className="font-bold text-primary flex items-center gap-2"><MessageSquare className="h-4 w-4" /> Vertical Networking</h4>
-                  <p className="text-sm text-muted-foreground">Directly communicate with HR and leadership in your specific industry vertical.</p>
+                  <p className="text-sm text-muted-foreground">Direct lines to institutional leadership within your specialized career field.</p>
                 </div>
-                <div className="space-y-2">
-                  <h4 className="font-bold text-primary flex items-center gap-2"><Briefcase className="h-4 w-4" /> Stealth Job Opportunities</h4>
-                  <p className="text-sm text-muted-foreground">Access vacancies that are only posted within the institutional network before going public.</p>
+                <div className="space-y-3 p-4 bg-white/5 rounded-2xl border border-white/10">
+                  <h4 className="font-bold text-primary flex items-center gap-2"><Briefcase className="h-4 w-4" /> Stealth Opportunities</h4>
+                  <p className="text-sm text-muted-foreground">Vacancies shared exclusively within the hub before they reach the public market.</p>
                 </div>
-                <div className="space-y-2">
-                  <h4 className="font-bold text-primary flex items-center gap-2"><ShieldCheck className="h-4 w-4" /> Professional Vetting</h4>
-                  <p className="text-sm text-muted-foreground">Every member is verified through their institutional or academic background.</p>
+                <div className="space-y-3 p-4 bg-white/5 rounded-2xl border border-white/10">
+                  <h4 className="font-bold text-primary flex items-center gap-2"><ShieldCheck className="h-4 w-4" /> Secure Vetting</h4>
+                  <p className="text-sm text-muted-foreground">Every member is verified through our robust institutional and academic verification system.</p>
                 </div>
-                <div className="space-y-2">
-                  <h4 className="font-bold text-primary flex items-center gap-2"><Zap className="h-4 w-4" /> Problem Solving</h4>
-                  <p className="text-sm text-muted-foreground">Help institutions solve industry-wide problems and showcase your expertise.</p>
+                <div className="space-y-3 p-4 bg-white/5 rounded-2xl border border-white/10">
+                  <h4 className="font-bold text-primary flex items-center gap-2"><Zap className="h-4 w-4" /> Rapid Problem Solving</h4>
+                  <p className="text-sm text-muted-foreground">Respond to urgent "Pass-out" inquiries from Kenya's top institutions in real-time.</p>
                 </div>
               </div>
             </div>
-            <div className="text-center md:text-right">
+            <div className="md:col-span-2 text-center md:text-right">
               <Link href="/signup">
-                <Button size="lg" className="h-16 px-10 text-lg font-bold bg-primary text-primary-foreground hover:scale-105 transition-all shadow-xl rounded-2xl">
-                  Get Started Today
+                <Button size="lg" className="h-20 px-12 text-xl font-bold bg-primary text-primary-foreground hover:scale-110 transition-all shadow-2xl rounded-3xl phoenix-glow">
+                  Join a Private Hub
                 </Button>
               </Link>
             </div>
