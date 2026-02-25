@@ -11,8 +11,9 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, User, Mail, Briefcase, Save, LogOut } from 'lucide-react';
+import { Loader2, User, Save, LogOut } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 
 export default function ProfilePage() {
   const { user, loading: authLoading } = useUser();
@@ -107,7 +108,7 @@ export default function ProfilePage() {
     return (
       <div className="container mx-auto py-24 text-center">
         <h2 className="text-2xl font-bold mb-4">Please log in to view your profile.</h2>
-        <Button asChild><a href="/login">Go to Login</a></Button>
+        <Button asChild><Link href="/login">Go to Login</Link></Button>
       </div>
     );
   }
@@ -124,7 +125,11 @@ export default function ProfilePage() {
             <p className="text-muted-foreground">Manage your personal information and preferences.</p>
           </div>
         </div>
-        <Button variant="destructive" variant="outline" className="border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground gap-2" onClick={handleSignOut}>
+        <Button 
+          variant="outline" 
+          className="border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground gap-2" 
+          onClick={handleSignOut}
+        >
           <LogOut className="h-4 w-4" />
           Sign Out
         </Button>
