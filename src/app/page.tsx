@@ -1,4 +1,6 @@
-import React from 'react';
+"use client"
+
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -7,7 +9,12 @@ import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { ArrowRight, Globe, ShieldCheck, Users, Briefcase, Zap } from 'lucide-react';
 
 export default function LandingPage() {
+  const [year, setYear] = useState<number | null>(null);
   const heroImg = PlaceHolderImages.find(img => img.id === 'hero-bg');
+
+  useEffect(() => {
+    setYear(new Date().getFullYear());
+  }, []);
 
   return (
     <div className="flex flex-col gap-0">
@@ -121,39 +128,6 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* University Hub Teaser */}
-      <section className="py-24">
-        <div className="container mx-auto px-4">
-          <div className="bg-secondary/40 rounded-3xl overflow-hidden p-8 md:p-16 flex flex-col md:flex-row items-center gap-12">
-            <div className="flex-1">
-              <div className="h-16 w-16 bg-primary rounded-2xl flex items-center justify-center mb-6 shadow-lg shadow-primary/20">
-                <Globe className="h-8 w-8 text-primary-foreground" />
-              </div>
-              <h2 className="text-4xl font-headline font-bold mb-6">The University Hub</h2>
-              <p className="text-lg text-muted-foreground mb-8">
-                Dedicated section for Kenyan Universities to post learner profiles. 
-                Connecting students and interns with placement opportunities in leading institutions across the country.
-              </p>
-              <Link href="/universities">
-                <Button size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground">
-                  Explore Learners Hub
-                </Button>
-              </Link>
-            </div>
-            <div className="flex-1 w-full max-w-lg aspect-square bg-muted rounded-2xl overflow-hidden border-8 border-white shadow-2xl relative">
-              <img 
-                src="https://picsum.photos/seed/kenya-uni/800/800" 
-                alt="University Hub"
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 flex items-center justify-center bg-black/10">
-                <PhoenixLogo className="h-32 w-32 text-white/50" />
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* Simple Footer */}
       <footer className="bg-foreground text-background py-16">
         <div className="container mx-auto px-4 grid md:grid-cols-4 gap-12">
@@ -185,7 +159,7 @@ export default function LandingPage() {
           </div>
         </div>
         <div className="container mx-auto px-4 mt-16 pt-8 border-t border-white/10 text-center text-muted-foreground text-sm">
-          &copy; {new Date().getFullYear()} The Job Samaritan. All rights reserved.
+          &copy; {year || '...'} The Job Samaritan. All rights reserved.
         </div>
       </footer>
     </div>

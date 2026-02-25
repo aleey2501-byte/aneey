@@ -1,22 +1,14 @@
 "use client"
 
 import React from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Briefcase, Building2, MapPin, Search, Filter, Clock } from 'lucide-react';
+import { Building2, MapPin, Search, Filter, Clock } from 'lucide-react';
+import { JOBS } from '@/services/data-service';
 
 export default function BrowsePage() {
-  const jobs = [
-    { title: "Financial Analyst", company: "Equity Bank", location: "Nairobi", field: "Banking", type: "Full-time", posted: "2h ago" },
-    { title: "Registered Nurse", company: "Nairobi Hospital", location: "Nairobi", field: "Medicine", type: "Shift-based", posted: "5h ago" },
-    { title: "Senior Developer", company: "Safaricom PLC", location: "Nairobi", field: "IT", type: "Remote", posted: "1d ago" },
-    { title: "Logistics Manager", company: "Kenya Airways", location: "Mombasa", field: "Aviation", type: "Full-time", posted: "3h ago" },
-    { title: "Audit Associate", company: "KPMG Kenya", location: "Nairobi", field: "Accounting", type: "Hybrid", posted: "1w ago" },
-    { title: "Legal Consultant", company: "Bowmans", location: "Nairobi", field: "Law", type: "Contract", posted: "2d ago" },
-  ];
-
   return (
     <div className="container mx-auto py-16 px-4">
       <div className="flex flex-col md:flex-row items-end justify-between mb-12 gap-8">
@@ -67,8 +59,8 @@ export default function BrowsePage() {
           </div>
 
           <div className="space-y-4">
-            {jobs.map((job, i) => (
-              <Card key={i} className="hover:shadow-md transition-shadow cursor-pointer border-muted/50 group">
+            {JOBS.map((job) => (
+              <Card key={job.id} className="hover:shadow-md transition-shadow cursor-pointer border-muted/50 group">
                 <CardContent className="p-6">
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div className="flex gap-4">

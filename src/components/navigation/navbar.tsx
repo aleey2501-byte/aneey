@@ -11,8 +11,7 @@ import {
   NavigationMenuList,
   navigationMenuTriggerStyle
 } from '@/components/ui/navigation-menu';
-import { cn } from '@/lib/utils';
-import { Search, UserCircle, Briefcase, GraduationCap, Building2 } from 'lucide-react';
+import { Search, Briefcase, GraduationCap, Building2 } from 'lucide-react';
 
 export function Navbar() {
   return (
@@ -79,7 +78,3 @@ export function Navbar() {
     </header>
   );
 }
-
-// Helper to avoid build error with navigation-menu missing in package.json if it was not added by shadcn init.
-// Note: Based on standard shadcn-nextjs-starter, navigation-menu is often separate.
-// If it fails, I would normally add it. Assuming it's there or using fallback styles.
