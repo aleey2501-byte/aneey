@@ -1,4 +1,3 @@
-
 "use client"
 
 import React from 'react';
@@ -12,14 +11,22 @@ import {
   NavigationMenuList,
   navigationMenuTriggerStyle
 } from '@/components/ui/navigation-menu';
-import { Search, Briefcase, GraduationCap, Building2, ShieldCheck, UserCircle, LayoutDashboard } from 'lucide-react';
-import { useUser } from '@/firebase';
+import { Search, Briefcase, GraduationCap, Building2, ShieldCheck, UserCircle, LayoutDashboard, User } from 'lucide-react';
+import { useUser, useDoc, useFirestore } from '@/firebase';
+import { doc } from 'firebase/firestore';
 
 export function Navbar() {
   const { user } = useUser();
-  // In a real app, we'd fetch the profile role from Firestore. 
-  // For this demo, we'll treat the dev emails as admins.
-  const isAdmin = user?.email === 'aleey2501@gmail.com' || user?.email === 'karaney734@gmail.com';
+  const db = useFirestore();
+
+  const userDocRef = React.useMemo(() => {
+    if (!db || !user?.uid) return null;
+    return doc(db, 'users', user.uid);
+  }, [db, user?.uid]);
+
+  const { data: profile } = useDoc(userDocRef);
+
+  const isAdmin = user?.email === 'aleey2501@gmail.com' || user?.email === 'karaney734@gmail.com' || profile?.role === 'admin';
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -89,12 +96,19 @@ export function Navbar() {
             />
           </div>
           {user ? (
-             <Link href="/pigeon-hole">
-              <Button variant="ghost" className="gap-2">
-                <UserCircle className="h-4 w-4" />
-                Dashboard
-              </Button>
-            </Link>
+            <div className="flex items-center gap-2">
+               <Link href="/dashboard">
+                <Button variant="ghost" className="gap-2">
+                  <LayoutDashboard className="h-4 w-4" />
+                  <span className="hidden sm:inline">Dashboard</span>
+                </Button>
+              </Link>
+              <Link href="/profile">
+                <Button variant="outline" size="icon" className="rounded-full border-primary/20">
+                  <User className="h-4 w-4 text-primary" />
+                </Button>
+              </Link>
+            </div>
           ) : (
             <>
               <Link href="/login">

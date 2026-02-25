@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState } from 'react';
@@ -34,13 +33,13 @@ export default function LoginPage() {
       
       toast({
         title: "Successfully logged in",
-        description: `Welcome back, ${email.split('@')[0]}!`,
+        description: `Welcome back!`,
       });
 
       if (isAdmin) {
         router.push('/admin');
       } else {
-        router.push('/pigeon-hole');
+        router.push('/dashboard');
       }
     } catch (error: any) {
       toast({
