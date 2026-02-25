@@ -3,16 +3,19 @@ import { getAuth, type Auth } from 'firebase/auth';
 import { getFirestore, type Firestore } from 'firebase/firestore';
 
 /**
- * Replace the placeholder values below with your actual Firebase project configuration.
- * You can find these in the Firebase Console: Project Settings > General > Your apps.
+ * FIREBASE CONFIGURATION INSTRUCTIONS:
+ * 1. Go to the Firebase Console: https://console.firebase.google.com/
+ * 2. Select your project and go to "Project settings" (gear icon).
+ * 3. Scroll down to "Your apps" and select your Web App.
+ * 4. Copy the 'firebaseConfig' object and paste it below.
  */
 const firebaseConfig = {
-  apiKey: "AIzaSy-YOUR-ACTUAL-API-KEY",
-  authDomain: "your-project-id.firebaseapp.com",
-  projectId: "your-project-id",
-  storageBucket: "your-project-id.appspot.com",
-  messagingSenderId: "your-sender-id",
-  appId: "your-app-id"
+  apiKey: "PASTE_YOUR_API_KEY_HERE",
+  authDomain: "PASTE_YOUR_AUTH_DOMAIN_HERE",
+  projectId: "PASTE_YOUR_PROJECT_ID_HERE",
+  storageBucket: "PASTE_YOUR_STORAGE_BUCKET_HERE",
+  messagingSenderId: "PASTE_YOUR_MESSAGING_SENDER_ID_HERE",
+  appId: "PASTE_YOUR_APP_ID_HERE"
 };
 
 let app: FirebaseApp;
