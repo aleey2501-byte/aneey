@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useState } from 'react';
@@ -6,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Building2, MapPin, Search, Filter, Clock, Loader2, ChevronDown } from 'lucide-react';
-import { useCollection, useUser, useFirestore } from '@/firebase';
+import { useCollection, useUser, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { JOBS as STATIC_JOBS, CAREER_FIELDS } from '@/services/data-service';
@@ -25,8 +26,8 @@ export default function BrowsePage() {
   const [searchTerm, setSearchTerm] = useState('');
   
   // Fetch real jobs from Firestore
-  const jobsRef = React.useMemo(() => (db ? collection(db, 'jobs') : null), [db]);
-  const { data: dbJobs, loading: jobsLoading } = useCollection(jobsRef);
+  const jobsRef = useMemoFirebase(() => (db ? collection(db, 'jobs') : null), [db]);
+  const { data: dbJobs, isLoading: jobsLoading } = useCollection(jobsRef);
 
   // Combine static and DB jobs
   const allJobs = React.useMemo(() => {

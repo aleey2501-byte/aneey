@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { JOBS as STATIC_JOBS, DISCIPLINE_MAPPING } from '@/services/data-service';
-import { useCollection, useFirestore } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 
 export default function FieldJobsPage() {
@@ -18,8 +18,8 @@ export default function FieldJobsPage() {
   const db = useFirestore();
 
   // Fetch Firestore jobs for this field
-  const jobsRef = React.useMemo(() => (db ? collection(db, 'jobs') : null), [db]);
-  const jobsQuery = React.useMemo(() => {
+  const jobsRef = useMemoFirebase(() => (db ? collection(db, 'jobs') : null), [db]);
+  const jobsQuery = useMemoFirebase(() => {
     if (!jobsRef || !decodedField) return null;
     return query(jobsRef, where('field', '==', decodedField));
   }, [jobsRef, decodedField]);

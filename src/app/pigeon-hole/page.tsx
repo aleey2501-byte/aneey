@@ -27,7 +27,7 @@ import {
   Building2,
   Network
 } from 'lucide-react';
-import { useUser, useFirestore, useDoc, useCollection } from '@/firebase';
+import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
 import { doc, collection, addDoc, query, where, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { CAREER_FIELDS, COUNTIES, DISCIPLINE_MAPPING, INSTITUTIONS, UNIVERSITIES } from '@/services/data-service';
@@ -43,23 +43,23 @@ export default function PigeonHolePage() {
   const [broadcastStep, setBroadcastStep] = useState<'options' | 'institutions' | 'universities'>('options');
   const [selectedField, setSelectedField] = useState(CAREER_FIELDS[0]);
 
-  const userDocRef = React.useMemo(() => (db && user?.uid ? doc(db, 'users', user.uid) : null), [db, user?.uid]);
+  const userDocRef = useMemoFirebase(() => (db && user?.uid ? doc(db, 'users', user.uid) : null), [db, user?.uid]);
   const { data: profile } = useDoc(userDocRef);
 
   const isUniversity = profile?.role === 'university';
   const universityId = profile?.institutionId || user?.uid;
 
-  const jobsQuery = React.useMemo(() => {
+  const jobsQuery = useMemoFirebase(() => {
     if (!db || !user?.uid || isUniversity) return null;
     return query(collection(db, 'jobs'), where('postedBy', '==', user.uid));
   }, [db, user?.uid, isUniversity]);
-  const { data: myJobs, loading: jobsLoading } = useCollection(jobsQuery);
+  const { data: myJobs, isLoading: jobsLoading } = useCollection(jobsQuery);
 
-  const studentsQuery = React.useMemo(() => {
+  const studentsQuery = useMemoFirebase(() => {
     if (!db || !universityId || !isUniversity) return null;
     return collection(db, 'universities', universityId, 'students');
   }, [db, universityId, isUniversity]);
-  const { data: myStudents, loading: studentsLoading } = useCollection(studentsQuery as any);
+  const { data: myStudents, isLoading: studentsLoading } = useCollection(studentsQuery as any);
 
   const handlePostJob = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();

@@ -2,7 +2,7 @@
 "use client"
 
 import React from 'react';
-import { useUser, useDoc, useFirestore, useCollection } from '@/firebase';
+import { useUser, useDoc, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { doc, collection, query, where } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -15,18 +15,18 @@ export default function UserDashboard() {
   const { user, loading: authLoading } = useUser();
   const db = useFirestore();
 
-  const userDocRef = React.useMemo(() => {
+  const userDocRef = useMemoFirebase(() => {
     if (!db || !user?.uid) return null;
     return doc(db, 'users', user.uid);
   }, [db, user?.uid]);
 
-  const appsQuery = React.useMemo(() => {
+  const appsQuery = useMemoFirebase(() => {
     if (!db || !user?.uid) return null;
     return query(collection(db, 'applications'), where('userId', '==', user.uid));
   }, [db, user?.uid]);
 
-  const { data: profile, loading: profileLoading } = useDoc(userDocRef);
-  const { data: applications, loading: appsLoading } = useCollection(appsQuery);
+  const { data: profile, isLoading: profileLoading } = useDoc(userDocRef);
+  const { data: applications, isLoading: appsLoading } = useCollection(appsQuery);
 
   if (authLoading || profileLoading || appsLoading) {
     return (
