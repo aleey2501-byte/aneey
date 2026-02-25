@@ -26,6 +26,7 @@ import { useUser, useDoc, useFirestore } from '@/firebase';
 import { JOBS, INSTITUTIONAL_ISSUES, INSTITUTIONS } from '@/services/data-service';
 import { doc, updateDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
+import Link from 'next/link';
 
 export default function SecureVerticalHubPage() {
   const { field } = useParams();
@@ -48,33 +49,6 @@ export default function SecureVerticalHubPage() {
   const instNames = fieldInstitutions.map(i => i.name.toLowerCase());
   const fieldIssues = INSTITUTIONAL_ISSUES.filter(issue => instNames.includes(issue.institution.toLowerCase()));
 
-  const handleRegisterHub = async () => {
-    if (!user || !db) return;
-    setIsVerifying(true);
-    
-    try {
-      // In a real app, this would add the user to a 'members' subcollection or update a 'joinedHubs' array.
-      // For this prototype, we update their primary field to match.
-      await updateDoc(doc(db, 'users', user.uid), {
-        field: decodedField,
-        updatedAt: new Date().toISOString()
-      });
-      
-      toast({
-        title: "Registration Successful",
-        description: `You have been registered for the ${decodedField} Secure Hub.`,
-      });
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Registration Failed",
-        description: "Could not complete hub registration. Please try again.",
-      });
-    } finally {
-      setIsVerifying(false);
-    }
-  };
-
   if (authLoading || profileLoading) {
     return (
       <div className="flex h-screen items-center justify-center">
@@ -86,21 +60,10 @@ export default function SecureVerticalHubPage() {
     );
   }
 
-  if (!user) {
-    return (
-      <div className="container mx-auto py-24 text-center">
-        <Lock className="h-16 w-16 text-destructive mx-auto mb-6" />
-        <h1 className="text-3xl font-headline font-bold mb-4">Access Restricted</h1>
-        <p className="text-muted-foreground mb-8">You must be a vetted member to enter the {decodedField} Secure Hub.</p>
-        <Button onClick={() => router.push('/login')} className="bg-primary">Log In to Verify</Button>
-      </div>
-    );
-  }
-
   // Vetting Check: If the user hasn't "registered" for this field, show the choice screen
   const isMember = profile?.field === decodedField || profile?.role === 'admin';
 
-  if (!isMember) {
+  if (!user || !isMember) {
     return (
       <div className="min-h-[80vh] flex flex-col items-center justify-center p-4 bg-muted/20">
         <div className="max-w-2xl w-full text-center space-y-12">
@@ -110,42 +73,46 @@ export default function SecureVerticalHubPage() {
             </div>
             <h1 className="text-4xl md:text-5xl font-headline font-bold tracking-tight">Vetting Gateway</h1>
             <p className="text-xl text-muted-foreground">
-              To access the <span className="text-primary font-bold">{decodedField}</span> Private Hub, you must confirm your professional standing.
+              To access the <span className="text-primary font-bold">{decodedField}</span> Private Hub, you must confirm your professional or institutional standing.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             {/* Option 1: Register */}
-            <Card className="hover:shadow-2xl transition-all border-none bg-white group cursor-pointer" onClick={handleRegisterHub}>
-              <CardContent className="p-10 flex flex-col items-center">
-                <div className="h-16 w-16 bg-accent/10 text-accent rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                  <UserPlus className="h-8 w-8" />
-                </div>
-                <h3 className="text-2xl font-headline font-bold mb-4">Register Now</h3>
-                <p className="text-sm text-muted-foreground mb-8 text-center">
-                  Request to join this industry vertical. Your profile will be submitted for institutional vetting.
-                </p>
-                <Button className="w-full bg-accent text-accent-foreground font-bold h-12 rounded-xl" disabled={isVerifying}>
-                  {isVerifying ? 'Processing...' : 'Register for Hub'}
-                </Button>
-              </CardContent>
-            </Card>
+            <Link href={`/signup?role=institution&field=${encodeURIComponent(decodedField)}`} className="block">
+              <Card className="hover:shadow-2xl transition-all border-none bg-white group cursor-pointer h-full">
+                <CardContent className="p-10 flex flex-col items-center">
+                  <div className="h-16 w-16 bg-accent/10 text-accent rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                    <UserPlus className="h-8 w-8" />
+                  </div>
+                  <h3 className="text-2xl font-headline font-bold mb-4">Register Now</h3>
+                  <p className="text-sm text-muted-foreground mb-8 text-center">
+                    Provide your institutional details to join this vertical. Your profile will be submitted for network vetting.
+                  </p>
+                  <Button className="w-full bg-accent text-accent-foreground font-bold h-12 rounded-xl">
+                    Institutional Registration
+                  </Button>
+                </CardContent>
+              </Card>
+            </Link>
 
             {/* Option 2: Already Registered */}
-            <Card className="hover:shadow-2xl transition-all border-none bg-white group cursor-pointer" onClick={() => router.push('/dashboard')}>
-              <CardContent className="p-10 flex flex-col items-center">
-                <div className="h-16 w-16 bg-primary/10 text-primary rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                  <KeyRound className="h-8 w-8" />
-                </div>
-                <h3 className="text-2xl font-headline font-bold mb-4">Already Registered</h3>
-                <p className="text-sm text-muted-foreground mb-8 text-center">
-                  Verify your existing access tokens or switch to your primary professional hub dashboard.
-                </p>
-                <Button variant="outline" className="w-full border-primary text-primary hover:bg-primary hover:text-white font-bold h-12 rounded-xl">
-                  Check Credentials
-                </Button>
-              </CardContent>
-            </Card>
+            <Link href="/login" className="block">
+              <Card className="hover:shadow-2xl transition-all border-none bg-white group cursor-pointer h-full">
+                <CardContent className="p-10 flex flex-col items-center">
+                  <div className="h-16 w-16 bg-primary/10 text-primary rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                    <KeyRound className="h-8 w-8" />
+                  </div>
+                  <h3 className="text-2xl font-headline font-bold mb-4">Already Registered</h3>
+                  <p className="text-sm text-muted-foreground mb-8 text-center">
+                    Already a vetted member of the Samaritan Network? Log in to verify your vertical access tokens.
+                  </p>
+                  <Button variant="outline" className="w-full border-primary text-primary hover:bg-primary hover:text-white font-bold h-12 rounded-xl">
+                    Log In to Verify
+                  </Button>
+                </CardContent>
+              </Card>
+            </Link>
           </div>
 
           <Button variant="ghost" onClick={() => router.back()} className="text-muted-foreground gap-2">

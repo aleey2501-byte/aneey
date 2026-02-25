@@ -1,30 +1,39 @@
+
 "use client"
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { PhoenixLogo } from '@/components/icons/phoenix-logo';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Loader2, Chrome } from 'lucide-react';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Loader2, Chrome, Building2, MapPin, Globe, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { useAuth, useFirestore } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
-import { CAREER_FIELDS } from '@/services/data-service';
+import { CAREER_FIELDS, COUNTIES } from '@/services/data-service';
 
 export default function SignupPage() {
+  const searchParams = useSearchParams();
+  const initialRole = searchParams.get('role') || 'seeker';
+  const initialField = searchParams.get('field') || CAREER_FIELDS[0];
+
   const [isLoading, setIsLoading] = useState(false);
-  const [role, setRole] = useState('seeker');
+  const [role, setRole] = useState(initialRole);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
-  const [field, setField] = useState(CAREER_FIELDS[0]);
+  const [field, setField] = useState(initialField);
+  const [location, setLocation] = useState('');
+  const [county, setCounty] = useState(COUNTIES[0]);
+  const [bio, setBio] = useState('');
 
   const auth = useAuth();
   const db = useFirestore();
@@ -49,21 +58,26 @@ export default function SignupPage() {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
-      // Initialize the user profile in Firestore
-      await setDoc(doc(db, 'users', user.uid), {
+      // Detailed profile object for Institutions and Universities
+      const profileData = {
         uid: user.uid,
         email: user.email,
         name: name,
         phone: phone,
         role: role,
-        field: role === 'institution' ? field : null,
+        field: role !== 'seeker' ? field : null,
+        location: location,
+        county: county,
+        bio: bio,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
-      });
+      };
+
+      await setDoc(doc(db, 'users', user.uid), profileData);
 
       toast({
-        title: "Account created!",
-        description: "Welcome to The Job Samaritan.",
+        title: "Registration Successful",
+        description: `Welcome to the ${role === 'institution' ? 'Institutional Network' : 'Samaritan Network'}!`,
       });
 
       router.push('/dashboard');
@@ -95,7 +109,7 @@ export default function SignupPage() {
           uid: user.uid,
           email: user.email,
           name: user.displayName || 'New User',
-          role: role, // Use current selected role from tabs
+          role: role,
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
         });
@@ -118,64 +132,62 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="min-h-screen py-12 flex items-center justify-center p-4 bg-muted/30">
-      <Card className="w-full max-w-2xl shadow-2xl border-none">
-        <CardHeader className="text-center">
-          <div className="flex justify-center mb-4">
-            <PhoenixLogo className="h-16 w-16 text-primary" />
+    <div className="min-h-screen py-20 flex items-center justify-center p-4 bg-muted/30">
+      <Card className="w-full max-w-3xl shadow-2xl border-none overflow-hidden">
+        <div className="bg-primary h-2 w-full" />
+        <CardHeader className="text-center pb-8 pt-10">
+          <div className="flex justify-center mb-6">
+            <PhoenixLogo className="h-20 w-20 text-primary animate-float" />
           </div>
-          <CardTitle className="text-3xl font-headline font-bold">Create Your Account</CardTitle>
-          <CardDescription className="text-muted-foreground">Join the Samaritan network as a Seeker, Institution, or University.</CardDescription>
+          <CardTitle className="text-4xl font-headline font-bold tracking-tight">Samaritan Network</CardTitle>
+          <CardDescription className="text-muted-foreground text-lg max-w-md mx-auto">
+            Secure your access to Kenya's unified career and institutional ecosystem.
+          </CardDescription>
         </CardHeader>
-        <CardContent>
-          <Tabs defaultValue="seeker" className="w-full mb-8" onValueChange={setRole}>
-            <TabsList className="grid w-full grid-cols-3 h-12">
-              <TabsTrigger value="seeker">Job Seeker</TabsTrigger>
-              <TabsTrigger value="institution">Institution</TabsTrigger>
-              <TabsTrigger value="university">University Hub</TabsTrigger>
+        <CardContent className="px-10">
+          <Tabs defaultValue={role} className="w-full mb-10" onValueChange={setRole}>
+            <TabsList className="grid w-full grid-cols-3 h-14 bg-muted/50 p-1 rounded-xl">
+              <TabsTrigger value="seeker" className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">Job Seeker</TabsTrigger>
+              <TabsTrigger value="institution" className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">Institution</TabsTrigger>
+              <TabsTrigger value="university" className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">University Hub</TabsTrigger>
             </TabsList>
+
+            <TabsContent value="seeker" className="mt-0">
+              <p className="text-sm text-center text-muted-foreground mb-8">Register as an individual to find jobs and manage your career profile.</p>
+            </TabsContent>
+            <TabsContent value="institution" className="mt-0">
+              <p className="text-sm text-center text-muted-foreground mb-8 font-bold flex items-center justify-center gap-2">
+                <Building2 className="h-4 w-4 text-primary" /> Create an official profile for your organization to post vacancies and collaborate.
+              </p>
+            </TabsContent>
+            <TabsContent value="university" className="mt-0">
+              <p className="text-sm text-center text-muted-foreground mb-8 font-bold flex items-center justify-center gap-2">
+                <ShieldCheck className="h-4 w-4 text-accent" /> Connect your academic hub to the industry pipeline.
+              </p>
+            </TabsContent>
           </Tabs>
 
-          <div className="mb-8">
-            <Button 
-              variant="outline" 
-              className="w-full h-12 gap-3 font-bold" 
-              onClick={handleGoogleSignup}
-              disabled={isLoading}
-            >
-              <Chrome className="h-5 w-5" /> Sign up with Google
-            </Button>
-            <div className="relative my-6">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t border-muted" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-background px-2 text-muted-foreground font-bold">Or register with email</span>
-              </div>
-            </div>
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <form onSubmit={handleSubmit} className="space-y-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <Label htmlFor="name">{role === 'seeker' ? 'Full Name' : 'Institution Name'}</Label>
+                <Label htmlFor="name" className="font-bold">{role === 'seeker' ? 'Full Name' : 'Official Entity Name'}</Label>
                 <Input 
                   id="name" 
-                  placeholder={role === 'seeker' ? 'John Doe' : 'Acme Corp Ltd.'} 
+                  placeholder={role === 'seeker' ? 'e.g. John Doe' : 'e.g. Equity Bank Kenya'} 
                   required 
-                  className="h-12"
+                  className="h-12 border-muted focus-visible:ring-primary"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="phone">Phone Number</Label>
+                <Label htmlFor="phone" className="font-bold">Contact Number</Label>
                 <Input 
                   id="phone" 
                   type="tel" 
                   placeholder="+254 700 000 000" 
                   required 
-                  className="h-12" 
+                  className="h-12 border-muted" 
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                 />
@@ -183,69 +195,130 @@ export default function SignupPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="email">Email Address</Label>
+              <Label htmlFor="email" className="font-bold">Work Email Address</Label>
               <Input 
                 id="email" 
                 type="email" 
-                placeholder="contact@example.com" 
+                placeholder="contact@entity.ac.ke" 
                 required 
-                className="h-12" 
+                className="h-12 border-muted" 
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
+                <Label htmlFor="password" title="password" className="font-bold">Password</Label>
                 <Input 
                   id="password" 
                   type="password" 
                   required 
-                  className="h-12" 
+                  className="h-12 border-muted" 
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="confirm">Confirm Password</Label>
+                <Label htmlFor="confirm" className="font-bold">Confirm Password</Label>
                 <Input 
                   id="confirm" 
                   type="password" 
                   required 
-                  className="h-12" 
+                  className="h-12 border-muted" 
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                 />
               </div>
             </div>
 
-            {role === 'institution' && (
-              <div className="space-y-2">
-                <Label htmlFor="field">Career Field Vertical</Label>
-                <select 
-                  className="w-full h-12 px-3 border border-input rounded-md bg-background"
-                  value={field}
-                  onChange={(e) => setField(e.target.value)}
-                >
-                  {CAREER_FIELDS.map(f => (
-                    <option key={f}>{f}</option>
-                  ))}
-                </select>
-                <p className="text-[10px] text-muted-foreground">Choosing a field grants you access to specific Private Hubs.</p>
+            {(role === 'institution' || role === 'university') && (
+              <div className="space-y-6 pt-4 border-t">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <Label htmlFor="field" className="font-bold flex items-center gap-2">
+                      <ShieldCheck className="h-4 w-4 text-primary" /> Primary Industry Vertical
+                    </Label>
+                    <select 
+                      className="w-full h-12 px-3 border border-muted rounded-md bg-background"
+                      value={field}
+                      onChange={(e) => setField(e.target.value)}
+                    >
+                      {CAREER_FIELDS.map(f => (
+                        <option key={f} value={f}>{f}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="county" className="font-bold flex items-center gap-2">
+                      <MapPin className="h-4 w-4 text-primary" /> Regional Hub (County)
+                    </Label>
+                    <select 
+                      className="w-full h-12 px-3 border border-muted rounded-md bg-background"
+                      value={county}
+                      onChange={(e) => setCounty(e.target.value)}
+                    >
+                      {COUNTIES.map(c => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="location" className="font-bold">Specific Headquarters Location</Label>
+                  <Input 
+                    id="location" 
+                    placeholder="e.g. Westlands, Nairobi" 
+                    required 
+                    className="h-12 border-muted"
+                    value={location}
+                    onChange={(e) => setLocation(e.target.value)}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="bio" className="font-bold">Organization Description (Mission/Bio)</Label>
+                  <Textarea 
+                    id="bio" 
+                    placeholder="Briefly describe your organization's role in the sector..." 
+                    className="min-h-[100px] border-muted"
+                    required
+                    value={bio}
+                    onChange={(e) => setBio(e.target.value)}
+                  />
+                </div>
               </div>
             )}
 
-            <Button type="submit" className="w-full h-14 bg-primary text-primary-foreground font-bold text-lg" disabled={isLoading}>
-              {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Complete Registration'}
+            <Button type="submit" className="w-full h-16 bg-primary text-primary-foreground font-bold text-xl rounded-2xl shadow-xl hover:scale-[1.02] transition-all" disabled={isLoading}>
+              {isLoading ? <Loader2 className="mr-2 h-6 w-6 animate-spin" /> : 'Join the Samaritan Network'}
             </Button>
           </form>
+
+          <div className="relative my-10">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t border-muted" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-background px-4 text-muted-foreground font-bold tracking-widest">Or authenticate with</span>
+            </div>
+          </div>
+
+          <Button 
+            variant="outline" 
+            className="w-full h-14 gap-3 font-bold border-2 rounded-xl" 
+            onClick={handleGoogleSignup}
+            disabled={isLoading}
+          >
+            <Chrome className="h-5 w-5 text-primary" /> Continue with Google
+          </Button>
         </CardContent>
-        <CardFooter className="flex justify-center border-t py-6">
-          <p className="text-sm text-muted-foreground">
+        <CardFooter className="flex justify-center border-t py-8 bg-muted/10">
+          <p className="text-muted-foreground font-medium">
             Already have an account?{' '}
             <Link href="/login" className="text-primary font-bold hover:underline">
-              Log in here
+              Log in to your dashboard
             </Link>
           </p>
         </CardFooter>
