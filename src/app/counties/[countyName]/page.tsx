@@ -3,11 +3,17 @@
 import React from 'react';
 import { useParams } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { Building2, MapPin, ArrowRight, ArrowLeft } from 'lucide-react';
+import { Building2, MapPin, ArrowRight, ArrowLeft, GraduationCap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { INSTITUTIONS } from '@/services/data-service';
 import { Badge } from '@/components/ui/badge';
+
+const PROFESSIONAL_DISCIPLINES = [
+  "Accounting", "Finance", "Banking", "Economics", "Actuarial Science", 
+  "Business Administration", "Entrepreneurship", "Procurement & Supply Chain Management", 
+  "Human Resource Management", "Marketing", "Insurance", "International Business"
+];
 
 export default function CountyInstitutionsPage() {
   const { countyName } = useParams();
@@ -31,6 +37,29 @@ export default function CountyInstitutionsPage() {
           {countyInstitutions.length} registered institutions found in this county.
         </p>
       </div>
+
+      {/* Targeted Professional Disciplines Card */}
+      <Card className="mb-12 bg-primary/5 border-primary/20 overflow-hidden shadow-sm">
+        <CardContent className="p-8">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="p-2 bg-primary/10 rounded-lg">
+              <GraduationCap className="h-6 w-6 text-primary" />
+            </div>
+            <h2 className="text-2xl font-headline font-bold">Targeted Professional Disciplines in {decodedCounty}</h2>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+            {PROFESSIONAL_DISCIPLINES.map((discipline) => (
+              <div key={discipline} className="flex items-center gap-2 text-sm font-medium text-muted-foreground bg-white/50 p-2 rounded border border-muted/50 hover:border-primary/30 transition-colors">
+                <div className="h-1.5 w-1.5 rounded-full bg-primary" />
+                {discipline}
+              </div>
+            ))}
+          </div>
+          <p className="mt-6 text-xs text-muted-foreground italic font-medium">
+            Institutions in {decodedCounty} are actively seeking candidates with backgrounds in these core disciplines.
+          </p>
+        </CardContent>
+      </Card>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
         {countyInstitutions.map((inst) => (
