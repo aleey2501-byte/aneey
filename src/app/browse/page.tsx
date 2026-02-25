@@ -6,12 +6,25 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Building2, MapPin, Search, Filter, Clock, Loader2 } from 'lucide-react';
+import { Building2, MapPin, Search, Filter, Clock, Loader2, ChevronDown } from 'lucide-react';
 import { useCollection, useUser, useFirestore } from '@/firebase';
 import { collection } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { JOBS as STATIC_JOBS } from '@/services/data-service';
 import Link from 'next/link';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+
+const CAREER_FIELDS = [
+  "Banking", "Medicine", "IT", "Law", "Aviation", 
+  "Agriculture", "Engineering", "Education", "Media", "Hospitality",
+  "Security & Defense", "Construction & Built Environment", "Transport & Logistics",
+  "Science & Research", "Social Sciences & Humanities", "Creative & Emerging Fields"
+];
 
 export default function BrowsePage() {
   const { user } = useUser();
@@ -66,7 +79,7 @@ export default function BrowsePage() {
               <Filter className="h-4 w-4" /> Filter by Field
             </h3>
             <div className="space-y-3">
-              {['Banking', 'Medicine', 'IT', 'Law', 'Aviation'].map(f => (
+              {CAREER_FIELDS.slice(0, 8).map(f => (
                 <Link key={f} href={`/browse/${f}`} className="block">
                   <div className="flex items-center justify-between p-2 rounded hover:bg-background transition-colors text-sm font-medium">
                     {f}
@@ -74,7 +87,25 @@ export default function BrowsePage() {
                   </div>
                 </Link>
               ))}
+              
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="w-full justify-between font-bold text-xs">
+                    More Fields <ChevronDown className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56">
+                  {CAREER_FIELDS.slice(8).map(f => (
+                    <DropdownMenuItem key={f} asChild>
+                      <Link href={`/browse/${f}`} className="w-full cursor-pointer">
+                        {f}
+                      </Link>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
+            
             <div className="mt-8 pt-6 border-t">
               <p className="text-xs text-muted-foreground mb-4">Can't find what you're looking for?</p>
               <Link href="/counties" className="text-sm font-bold text-primary hover:underline flex items-center gap-1">

@@ -16,6 +16,25 @@ import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { useAuth, useFirestore } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 
+const CAREER_FIELDS = [
+  "Banking & Finance", 
+  "Medicine & Healthcare", 
+  "Information Technology", 
+  "Aviation & Logistics", 
+  "Legal Services",
+  "Agriculture",
+  "Engineering",
+  "Education",
+  "Media",
+  "Hospitality",
+  "Security & Defense",
+  "Construction & Built Environment",
+  "Transport & Logistics",
+  "Science & Research",
+  "Social Sciences & Humanities",
+  "Creative & Emerging Fields"
+];
+
 export default function SignupPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [role, setRole] = useState('seeker');
@@ -228,11 +247,9 @@ export default function SignupPage() {
                   value={field}
                   onChange={(e) => setField(e.target.value)}
                 >
-                  <option>Banking & Finance</option>
-                  <option>Medicine & Healthcare</option>
-                  <option>Information Technology</option>
-                  <option>Aviation & Logistics</option>
-                  <option>Legal Services</option>
+                  {CAREER_FIELDS.map(f => (
+                    <option key={f}>{f}</option>
+                  ))}
                 </select>
                 <p className="text-[10px] text-muted-foreground">Choosing a field grants you access to specific Private Hubs.</p>
               </div>

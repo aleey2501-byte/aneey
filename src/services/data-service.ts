@@ -93,29 +93,65 @@ export const JOBS: Job[] = [
     skills: ["Supply Chain", "Warehouse Management", "Freight Regulations", "Team Leadership"]
   },
   { 
-    id: '5', 
-    title: "Audit Associate", 
-    company: "KPMG Kenya", 
-    location: "Nairobi", 
-    county: "Nairobi",
-    field: "Accounting", 
-    type: "Hybrid", 
-    posted: "1w ago", 
-    description: "Conducting financial audits for corporate clients.",
-    skills: ["Internal Audit", "Tax Compliance", "IFRS Knowledge", "QuickBooks"]
+    id: '7', 
+    title: "Agricultural Extension Officer", 
+    company: "Kenya Tea Development Agency", 
+    location: "Kericho", 
+    county: "Kericho",
+    field: "Agriculture", 
+    type: "Full-time", 
+    posted: "4h ago", 
+    description: "Supporting farmers in optimizing tea production and quality.",
+    skills: ["Agronomy", "Farmer Education", "Soil Analysis", "Sustainability"]
   },
   { 
-    id: '6', 
-    title: "Legal Consultant", 
-    company: "Bowmans", 
+    id: '8', 
+    title: "Civil Engineer", 
+    company: "Hayer Bishan Singh", 
+    location: "Kisumu", 
+    county: "Kisumu",
+    field: "Engineering", 
+    type: "Full-time", 
+    posted: "6h ago", 
+    description: "Supervising infrastructure development and road construction.",
+    skills: ["Structural Design", "AutoCAD", "Project Management", "Site Supervision"]
+  },
+  { 
+    id: '9', 
+    title: "Secondary School Teacher", 
+    company: "TSC Kenya", 
+    location: "Nyeri", 
+    county: "Nyeri",
+    field: "Education", 
+    type: "Permanent", 
+    posted: "1d ago", 
+    description: "Teaching STEM subjects to high school students.",
+    skills: ["Pedagogy", "Curriculum Planning", "Classroom Management", "Mentorship"]
+  },
+  { 
+    id: '10', 
+    title: "Content Creator / Editor", 
+    company: "Nation Media Group", 
     location: "Nairobi", 
     county: "Nairobi",
-    field: "Law", 
+    field: "Media", 
     type: "Contract", 
-    posted: "2d ago", 
-    description: "Advising on corporate mergers and acquisitions.",
-    skills: ["Corporate Law", "Contract Negotiation", "Legal Research", "Arbitration"]
+    posted: "12h ago", 
+    description: "Producing engaging digital content and investigative journalism.",
+    skills: ["Journalism", "Video Editing", "Social Media Strategy", "Copywriting"]
   },
+  { 
+    id: '11', 
+    title: "Executive Chef", 
+    company: "Serena Hotels", 
+    location: "Nairobi", 
+    county: "Nairobi",
+    field: "Hospitality", 
+    type: "Full-time", 
+    posted: "2d ago", 
+    description: "Overseeing kitchen operations and menu innovation.",
+    skills: ["Culinary Arts", "Menu Design", "Food Safety", "Kitchen Management"]
+  }
 ];
 
 export const INSTITUTIONAL_ISSUES: InstitutionalIssue[] = [
@@ -130,4 +166,7 @@ export const INSTITUTIONS: Institution[] = [
   { id: 'inst3', name: "Nairobi Hospital", location: "Nairobi", county: "Nairobi", sector: "Medicine", description: "A top-tier medical facility providing world-class healthcare.", imageSeed: "medical" },
   { id: 'inst4', name: "Kenya Airways", location: "Mombasa", county: "Mombasa", sector: "Aviation", description: "The flag carrier of Kenya.", imageSeed: "plane" },
   { id: 'inst5', name: "KCB Bank Kenya", location: "Nairobi", county: "Nairobi", sector: "Banking", description: "One of the oldest and largest banks in East Africa.", imageSeed: "finance" },
+  { id: 'inst6', name: "KTDA", location: "Kericho", county: "Kericho", sector: "Agriculture", description: "Empowering smallholder tea farmers.", imageSeed: "tea" },
+  { id: 'inst7', name: "TSC Kenya", location: "Nairobi", county: "Nairobi", sector: "Education", description: "Teacher management and education standards.", imageSeed: "school" },
+  { id: 'inst8', name: "Serena Hotels", location: "Nairobi", county: "Nairobi", sector: "Hospitality", description: "Premium hospitality and tourism services.", imageSeed: "hotel" }
 ];

@@ -25,6 +25,25 @@ import { useUser, useFirestore, useDoc, useCollection } from '@/firebase';
 import { doc, collection, addDoc, query, where, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 
+const CAREER_FIELDS = [
+  "Banking & Finance", 
+  "Medicine & Healthcare", 
+  "Information Technology", 
+  "Aviation & Logistics", 
+  "Legal Services",
+  "Agriculture",
+  "Engineering",
+  "Education",
+  "Media",
+  "Hospitality",
+  "Security & Defense",
+  "Construction & Built Environment",
+  "Transport & Logistics",
+  "Science & Research",
+  "Social Sciences & Humanities",
+  "Creative & Emerging Fields"
+];
+
 export default function PigeonHolePage() {
   const { user } = useUser();
   const db = useFirestore();
@@ -114,7 +133,9 @@ export default function PigeonHolePage() {
                 <div className="grid grid-cols-2 gap-4">
                   <div className="grid gap-2">
                     <Label htmlFor="field">Career Field</Label>
-                    <Input id="field" name="field" placeholder="Banking" required />
+                    <select className="w-full h-10 px-3 bg-muted border-none rounded text-sm" name="field" required>
+                      {CAREER_FIELDS.map(f => <option key={f}>{f}</option>)}
+                    </select>
                   </div>
                   <div className="grid gap-2">
                     <Label htmlFor="location">Location</Label>
@@ -237,9 +258,7 @@ export default function PigeonHolePage() {
                       <div className="space-y-2">
                         <Label className="text-xs font-bold">Recipient Institution Field</Label>
                         <select className="w-full h-10 px-3 bg-muted border-none rounded">
-                          <option>Banking & Finance (Vertical Hub)</option>
-                          <option>KCB Bank</option>
-                          <option>Co-operative Bank</option>
+                          {CAREER_FIELDS.map(f => <option key={f}>{f} Hub</option>)}
                         </select>
                       </div>
                       <Button className="bg-accent text-accent-foreground gap-2">
