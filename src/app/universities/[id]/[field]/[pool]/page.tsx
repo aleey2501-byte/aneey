@@ -17,10 +17,18 @@ import {
   DialogTitle, 
   DialogFooter 
 } from '@/components/ui/dialog';
+import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
+} from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { GraduationCap, ArrowLeft, Loader2, User, ExternalLink, Mail, Zap, Send } from 'lucide-react';
+import { GraduationCap, ArrowLeft, Loader2, User, ExternalLink, Mail, Zap, Send, List } from 'lucide-react';
 import Link from 'next/link';
 import { UNIVERSITIES } from '@/services/data-service';
 import { useToast } from '@/hooks/use-toast';
@@ -34,8 +42,9 @@ export default function StudentListingPage() {
   const university = UNIVERSITIES.find(u => u.id === id);
   const db = useFirestore();
 
-  // Personal message state
+  // Dialog states
   const [isPersonalMsgOpen, setIsPersonalMsgOpen] = useState(false);
+  const [isDirectoryOpen, setIsDirectoryOpen] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState<any>(null);
   const [personalMsg, setPersonalMsg] = useState('');
 
@@ -106,7 +115,6 @@ export default function StudentListingPage() {
   };
 
   const handleSendPersonalMsg = () => {
-    // In a real app, this would trigger an email or notification system
     toast({
       title: "Message Sent Successfully",
       description: `Your recruitment inquiry has been sent to ${selectedStudent?.name}.`,
@@ -140,9 +148,14 @@ export default function StudentListingPage() {
             Verified talent from {university.name} specializing in {decodedField}.
           </p>
         </div>
-        <Badge variant="outline" className="px-4 py-1 text-lg border-primary text-primary">
-          {students?.length || 0} Profiles Available
-        </Badge>
+        <div className="flex items-center gap-4">
+          <Badge variant="outline" className="px-4 py-1 text-lg border-primary text-primary">
+            {students?.length || 0} Profiles Available
+          </Badge>
+          <Button variant="outline" className="gap-2" onClick={() => setIsDirectoryOpen(true)}>
+            <List className="h-4 w-4" /> View Directory
+          </Button>
+        </div>
       </div>
 
       {loading ? (
@@ -217,7 +230,7 @@ export default function StudentListingPage() {
           </p>
           <div className="flex justify-center gap-4">
              <Button variant="outline" onClick={() => window.history.back()}>Go Back</Button>
-             <Button className="bg-primary" onClick={handleRequestStudentGeneral}>Request Student</Button>
+             <Button className="bg-primary" onClick={handleRequestStudentGeneral}>Contact Placement Office</Button>
           </div>
         </div>
       )}
@@ -260,6 +273,57 @@ export default function StudentListingPage() {
         </DialogContent>
       </Dialog>
 
+      {/* Student Directory Dialog */}
+      <Dialog open={isDirectoryOpen} onOpenChange={setIsDirectoryOpen}>
+        <DialogContent className="sm:max-w-[600px] max-h-[80vh] flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="font-headline text-2xl">Student Directory</DialogTitle>
+            <DialogDescription>
+              Select a student to send a personalized recruitment request.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex-1 overflow-y-auto mt-4 border rounded-md">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Student Name</TableHead>
+                  <TableHead>Email Address</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {students && students.length > 0 ? (
+                  students.map((s: any) => (
+                    <TableRow key={s.id} className="hover:bg-muted/50 transition-colors">
+                      <TableCell className="font-medium">{s.name}</TableCell>
+                      <TableCell>
+                        <button 
+                          onClick={() => {
+                            setIsDirectoryOpen(false);
+                            handleOpenPersonalMsg(s);
+                          }}
+                          className="text-primary hover:underline flex items-center gap-2"
+                        >
+                          <Mail className="h-3 w-3" /> {s.email}
+                        </button>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={2} className="text-center py-8 text-muted-foreground italic">
+                      No students found in this pool.
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
+          <DialogFooter className="mt-6">
+            <Button variant="ghost" onClick={() => setIsDirectoryOpen(false)}>Close Directory</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <div className="mt-20 p-8 bg-accent/5 rounded-3xl border border-accent/20 flex flex-col md:flex-row items-center justify-between gap-6">
         <div className="flex items-center gap-4">
           <div className="h-12 w-12 bg-white rounded-2xl flex items-center justify-center shadow-sm">
@@ -267,15 +331,24 @@ export default function StudentListingPage() {
           </div>
           <div>
             <h4 className="font-bold text-lg">Direct Sourcing Hub</h4>
-            <p className="text-sm text-muted-foreground">Need to reach out to multiple candidates? Contact the placement officer for a batch recruitment session.</p>
+            <p className="text-sm text-muted-foreground">Need to reach out to multiple candidates? Browse the directory to contact students personally.</p>
           </div>
         </div>
-        <Button 
-          className="bg-foreground text-background font-bold px-8 h-12 rounded-xl"
-          onClick={handleRequestStudentGeneral}
-        >
-          Contact Placement Office
-        </Button>
+        <div className="flex gap-3">
+          <Button 
+            variant="outline"
+            className="font-bold px-8 h-12 rounded-xl"
+            onClick={() => setIsDirectoryOpen(true)}
+          >
+            Contact Placement Office
+          </Button>
+          <Button 
+            className="bg-foreground text-background font-bold px-8 h-12 rounded-xl"
+            onClick={handleRequestStudentGeneral}
+          >
+            Open General Inquiry
+          </Button>
+        </div>
       </div>
     </div>
   );
