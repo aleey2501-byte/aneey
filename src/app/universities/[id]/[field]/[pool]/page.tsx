@@ -3,7 +3,7 @@
 
 import React from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { useCollection, useFirestore, useUser } from '@/firebase';
+import { useCollection, useFirestore, useUser, useDoc } from '@/firebase';
 import { collection, query, where, doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -22,6 +22,9 @@ export default function StudentListingPage() {
   const decodedField = decodeURIComponent(field as string);
   const university = UNIVERSITIES.find(u => u.id === id);
   const db = useFirestore();
+
+  const userDocRef = React.useMemo(() => (db && user?.uid ? doc(db, 'users', user.uid) : null), [db, user?.uid]);
+  const { data: profile } = useDoc(userDocRef);
 
   // Fetch students from the specific university's student subcollection
   const studentsRef = React.useMemo(() => (db ? collection(db, 'universities', id as string, 'students') : null), [db, id]);
@@ -46,19 +49,21 @@ export default function StudentListingPage() {
       return;
     }
 
-    // Initialize a chat session with the university
+    // Initialize a chat session specific to university, institution, and the specific talent pool
     const partnerId = id as string;
-    const chatId = [user.uid, partnerId].sort().join('_');
+    const poolType = pool as string;
+    const chatId = [user.uid, partnerId, poolType].sort().join('_');
     const chatRef = doc(db, 'chats', chatId);
 
     try {
       await setDoc(chatRef, {
         participants: [user.uid, partnerId],
         participantNames: {
-          [user.uid]: user.displayName || profile?.name || 'Me',
+          [user.uid]: profile?.name || user.displayName || 'Institution Rep',
           [partnerId]: university?.name || 'Placement Officer'
         },
         type: 'i2u',
+        pool: poolType,
         updatedAt: serverTimestamp()
       }, { merge: true });
 
