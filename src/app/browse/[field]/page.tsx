@@ -1,13 +1,20 @@
+
 "use client"
 
 import React from 'react';
 import { useParams } from 'next/navigation';
 import { Card, CardContent } from '@/components/ui/card';
-import { Building2, MapPin, Briefcase, Zap, ArrowLeft, Clock, Map } from 'lucide-react';
+import { Building2, MapPin, Briefcase, Zap, ArrowLeft, Clock, Map, GraduationCap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { JOBS } from '@/services/data-service';
+
+const BANKING_DISCIPLINES = [
+  "Accounting", "Finance", "Banking", "Economics", "Actuarial Science", 
+  "Business Administration", "Entrepreneurship", "Procurement & Supply Chain Management", 
+  "Human Resource Management", "Marketing", "Insurance", "International Business"
+];
 
 export default function FieldJobsPage() {
   const { field } = useParams();
@@ -16,6 +23,8 @@ export default function FieldJobsPage() {
   const fieldJobs = JOBS.filter(job => 
     job.field.toLowerCase().includes(decodedField.toLowerCase())
   );
+
+  const isBanking = decodedField.toLowerCase().includes('banking') || decodedField.toLowerCase().includes('finance');
 
   return (
     <div className="container mx-auto py-16 px-4">
@@ -38,6 +47,30 @@ export default function FieldJobsPage() {
           {fieldJobs.length} active roles found in the {decodedField} sector.
         </p>
       </div>
+
+      {isBanking && (
+        <Card className="mb-12 bg-primary/5 border-primary/20 overflow-hidden">
+          <CardContent className="p-8">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="p-2 bg-primary/10 rounded-lg">
+                <GraduationCap className="h-6 w-6 text-primary" />
+              </div>
+              <h2 className="text-2xl font-headline font-bold">Targeted Professional Disciplines</h2>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+              {BANKING_DISCIPLINES.map((discipline) => (
+                <div key={discipline} className="flex items-center gap-2 text-sm font-medium text-muted-foreground bg-white/50 p-2 rounded border border-muted">
+                  <div className="h-1.5 w-1.5 rounded-full bg-primary" />
+                  {discipline}
+                </div>
+              ))}
+            </div>
+            <p className="mt-6 text-xs text-muted-foreground italic">
+              Candidates with backgrounds in these disciplines are highly encouraged to apply for the listings below.
+            </p>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid grid-cols-1 gap-6">
         {fieldJobs.map((job) => (
