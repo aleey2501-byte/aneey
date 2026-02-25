@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState } from 'react';
@@ -15,25 +14,7 @@ import { createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } f
 import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { useAuth, useFirestore } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
-
-const CAREER_FIELDS = [
-  "Banking & Finance", 
-  "Medicine & Healthcare", 
-  "Information Technology", 
-  "Aviation & Logistics", 
-  "Legal Services",
-  "Agriculture",
-  "Engineering",
-  "Education",
-  "Media",
-  "Hospitality",
-  "Security & Defense",
-  "Construction & Built Environment",
-  "Transport & Logistics",
-  "Science & Research",
-  "Social Sciences & Humanities",
-  "Creative & Emerging Fields"
-];
+import { CAREER_FIELDS } from '@/services/data-service';
 
 export default function SignupPage() {
   const [isLoading, setIsLoading] = useState(false);
@@ -43,7 +24,7 @@ export default function SignupPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
-  const [field, setField] = useState('Banking & Finance');
+  const [field, setField] = useState(CAREER_FIELDS[0]);
 
   const auth = useAuth();
   const db = useFirestore();

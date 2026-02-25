@@ -1,4 +1,3 @@
-
 "use client"
 
 import React from 'react';
@@ -8,13 +7,7 @@ import { Building2, MapPin, Briefcase, Zap, ArrowLeft, Clock, Map, GraduationCap
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
-import { JOBS } from '@/services/data-service';
-
-const BANKING_DISCIPLINES = [
-  "Accounting", "Finance", "Banking", "Economics", "Actuarial Science", 
-  "Business Administration", "Entrepreneurship", "Procurement & Supply Chain Management", 
-  "Human Resource Management", "Marketing", "Insurance", "International Business"
-];
+import { JOBS, DISCIPLINE_MAPPING } from '@/services/data-service';
 
 export default function FieldJobsPage() {
   const { field } = useParams();
@@ -24,7 +17,15 @@ export default function FieldJobsPage() {
     job.field.toLowerCase().includes(decodedField.toLowerCase())
   );
 
-  const isBanking = decodedField.toLowerCase().includes('banking') || decodedField.toLowerCase().includes('finance');
+  // Find targeted disciplines for this career field
+  // Try exact match first, then partial
+  const matchedCategory = Object.keys(DISCIPLINE_MAPPING).find(key => 
+    key.toLowerCase() === decodedField.toLowerCase() ||
+    decodedField.toLowerCase().includes(key.toLowerCase()) ||
+    key.toLowerCase().includes(decodedField.toLowerCase())
+  );
+  
+  const targetedDisciplines = matchedCategory ? DISCIPLINE_MAPPING[matchedCategory] : null;
 
   return (
     <div className="container mx-auto py-16 px-4">
@@ -48,8 +49,8 @@ export default function FieldJobsPage() {
         </p>
       </div>
 
-      {isBanking && (
-        <Card className="mb-12 bg-primary/5 border-primary/20 overflow-hidden">
+      {targetedDisciplines && (
+        <Card className="mb-12 bg-primary/5 border-primary/20 overflow-hidden shadow-sm">
           <CardContent className="p-8">
             <div className="flex items-center gap-3 mb-6">
               <div className="p-2 bg-primary/10 rounded-lg">
@@ -58,15 +59,15 @@ export default function FieldJobsPage() {
               <h2 className="text-2xl font-headline font-bold">Targeted Professional Disciplines</h2>
             </div>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-              {BANKING_DISCIPLINES.map((discipline) => (
-                <div key={discipline} className="flex items-center gap-2 text-sm font-medium text-muted-foreground bg-white/50 p-2 rounded border border-muted">
+              {targetedDisciplines.map((discipline) => (
+                <div key={discipline} className="flex items-center gap-2 text-sm font-medium text-muted-foreground bg-white/50 p-2 rounded border border-muted/50">
                   <div className="h-1.5 w-1.5 rounded-full bg-primary" />
                   {discipline}
                 </div>
               ))}
             </div>
-            <p className="mt-6 text-xs text-muted-foreground italic">
-              Candidates with backgrounds in these disciplines are highly encouraged to apply for the listings below.
+            <p className="mt-6 text-xs text-muted-foreground italic font-medium">
+              Candidates with backgrounds in these {matchedCategory} disciplines are highly encouraged to apply for the listings below.
             </p>
           </CardContent>
         </Card>

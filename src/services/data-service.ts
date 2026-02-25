@@ -1,6 +1,6 @@
 /**
  * @fileOverview Centralized mock data service for jobs, institutions, and counties.
- * Updated to include skills, county data, and more robust relationships.
+ * Updated to include exhaustive discipline mapping for all career fields.
  */
 
 export interface Job {
@@ -43,6 +43,42 @@ export const COUNTIES = [
   "Tharaka-Nithi", "Trans Nzoia", "Turkana", "Uasin Gishu", "Vihiga", "Wajir", "West Pokot"
 ];
 
+export const CAREER_FIELDS = [
+  "Banking & Finance", 
+  "Agriculture & Natural Resources", 
+  "Health & Medical Sciences", 
+  "Engineering & Technical Fields", 
+  "IT & Computer Science", 
+  "Law & Public Administration", 
+  "Education & Training", 
+  "Arts & Media", 
+  "Hospitality & Tourism", 
+  "Security & Defense", 
+  "Construction & Built Environment", 
+  "Transport & Logistics", 
+  "Science & Research", 
+  "Social Sciences & Humanities", 
+  "Creative & Emerging Fields"
+];
+
+export const DISCIPLINE_MAPPING: Record<string, string[]> = {
+  "Banking & Finance": ["Accounting", "Finance", "Banking", "Economics", "Actuarial Science", "Business Administration", "Entrepreneurship", "Procurement & Supply Chain Management", "Human Resource Management", "Marketing", "Insurance", "International Business"],
+  "Agriculture & Natural Resources": ["Agronomy", "Agricultural Engineering", "Horticulture", "Animal Production", "Veterinary Medicine", "Dairy Technology", "Fisheries & Aquaculture", "Forestry", "Wildlife Management", "Environmental Conservation", "Agricultural Economics"],
+  "Health & Medical Sciences": ["Medicine (Doctors)", "Nursing", "Clinical Medicine", "Pharmacy", "Dentistry", "Public Health", "Medical Laboratory Science", "Radiography", "Physiotherapy", "Occupational Therapy", "Nutrition & Dietetics", "Community Health", "Biomedical Engineering", "Health Records & Information"],
+  "Engineering & Technical Fields": ["Civil Engineering", "Mechanical Engineering", "Electrical & Electronic Engineering", "Mechatronics", "Chemical Engineering", "Petroleum Engineering", "Geospatial Engineering", "Environmental Engineering", "Marine Engineering", "Aeronautical Engineering", "Automotive Engineering", "Renewable Energy Engineering"],
+  "IT & Computer Science": ["Software Development", "Data Science", "Cybersecurity", "Cloud Computing", "Artificial Intelligence", "Web Development", "Mobile App Development", "IT Support & Networking", "Systems Administration", "Blockchain Technology", "Game Development"],
+  "Law & Public Administration": ["Law (Advocate, Magistrate, Judge)", "Criminology", "Political Science", "Public Administration", "International Relations", "Diplomacy", "Governance & Policy Analysis", "County Government Administration"],
+  "Education & Training": ["Early Childhood Education", "Primary Education", "Secondary Education", "Special Needs Education", "Technical & Vocational Training (TVET)", "Educational Administration", "Curriculum Development"],
+  "Arts & Media": ["Journalism", "Mass Communication", "Public Relations", "Film & Television Production", "Digital Media", "Graphic Design", "Music Production", "Performing Arts", "Fine Art", "Creative Writing"],
+  "Hospitality & Tourism": ["Hotel Management", "Tourism Management", "Travel & Tour Operations", "Culinary Arts", "Event Management", "Aviation Management", "Cabin Crew"],
+  "Security & Defense": ["Kenya Defence Forces", "National Police Service", "Kenya Prisons Service", "National Intelligence Service", "Private Security", "Criminology & Forensics"],
+  "Construction & Built Environment": ["Architecture", "Quantity Surveying", "Construction Management", "Urban & Regional Planning", "Real Estate", "Interior Design", "Building Technology"],
+  "Transport & Logistics": ["Logistics & Supply Chain", "Maritime Studies", "Aviation (Pilots, Air Traffic Control)", "Railway Operations", "Automotive Technology"],
+  "Science & Research": ["Biotechnology", "Microbiology", "Chemistry", "Physics", "Mathematics", "Statistics", "Meteorology", "Geological Sciences"],
+  "Social Sciences & Humanities": ["Sociology", "Psychology", "Anthropology", "Social Work", "Theology", "History", "Linguistics"],
+  "Creative & Emerging Fields": ["Digital Marketing", "E-commerce", "Content Creation", "Influencer Marketing", "Esports", "Renewable Energy Solutions", "Climate Change & Sustainability", "UX/UI Design"]
+};
+
 export const JOBS: Job[] = [
   { 
     id: '1', 
@@ -50,7 +86,7 @@ export const JOBS: Job[] = [
     company: "Equity Bank", 
     location: "Nairobi", 
     county: "Nairobi",
-    field: "Banking", 
+    field: "Banking & Finance", 
     type: "Full-time", 
     posted: "2h ago", 
     description: "Analyzing market trends and fiscal reports.",
@@ -62,7 +98,7 @@ export const JOBS: Job[] = [
     company: "Nairobi Hospital", 
     location: "Nairobi", 
     county: "Nairobi",
-    field: "Medicine", 
+    field: "Health & Medical Sciences", 
     type: "Shift-based", 
     posted: "5h ago", 
     description: "Providing high-quality patient care in the ER.",
@@ -74,7 +110,7 @@ export const JOBS: Job[] = [
     company: "Safaricom PLC", 
     location: "Nairobi", 
     county: "Nairobi",
-    field: "IT", 
+    field: "IT & Computer Science", 
     type: "Remote", 
     posted: "1d ago", 
     description: "Leading the transition to cloud-native microservices.",
@@ -86,7 +122,7 @@ export const JOBS: Job[] = [
     company: "Kenya Airways", 
     location: "Mombasa", 
     county: "Mombasa",
-    field: "Aviation", 
+    field: "Transport & Logistics", 
     type: "Full-time", 
     posted: "3h ago", 
     description: "Managing supply chain operations for international cargo.",
@@ -98,7 +134,7 @@ export const JOBS: Job[] = [
     company: "Kenya Tea Development Agency", 
     location: "Kericho", 
     county: "Kericho",
-    field: "Agriculture", 
+    field: "Agriculture & Natural Resources", 
     type: "Full-time", 
     posted: "4h ago", 
     description: "Supporting farmers in optimizing tea production and quality.",
@@ -110,7 +146,7 @@ export const JOBS: Job[] = [
     company: "Hayer Bishan Singh", 
     location: "Kisumu", 
     county: "Kisumu",
-    field: "Engineering", 
+    field: "Engineering & Technical Fields", 
     type: "Full-time", 
     posted: "6h ago", 
     description: "Supervising infrastructure development and road construction.",
@@ -122,7 +158,7 @@ export const JOBS: Job[] = [
     company: "TSC Kenya", 
     location: "Nyeri", 
     county: "Nyeri",
-    field: "Education", 
+    field: "Education & Training", 
     type: "Permanent", 
     posted: "1d ago", 
     description: "Teaching STEM subjects to high school students.",
@@ -134,7 +170,7 @@ export const JOBS: Job[] = [
     company: "Nation Media Group", 
     location: "Nairobi", 
     county: "Nairobi",
-    field: "Media", 
+    field: "Arts & Media", 
     type: "Contract", 
     posted: "12h ago", 
     description: "Producing engaging digital content and investigative journalism.",
@@ -146,7 +182,7 @@ export const JOBS: Job[] = [
     company: "Serena Hotels", 
     location: "Nairobi", 
     county: "Nairobi",
-    field: "Hospitality", 
+    field: "Hospitality & Tourism", 
     type: "Full-time", 
     posted: "2d ago", 
     description: "Overseeing kitchen operations and menu innovation.",
@@ -161,12 +197,12 @@ export const INSTITUTIONAL_ISSUES: InstitutionalIssue[] = [
 ];
 
 export const INSTITUTIONS: Institution[] = [
-  { id: 'inst1', name: "Equity Bank Kenya Ltd.", location: "Nairobi", county: "Nairobi", sector: "Banking", description: "A leading financial services group in East Africa.", imageSeed: "bank" },
-  { id: 'inst2', name: "Safaricom PLC", location: "Nairobi", county: "Nairobi", sector: "IT", description: "Kenya's largest telecommunications provider.", imageSeed: "tech" },
-  { id: 'inst3', name: "Nairobi Hospital", location: "Nairobi", county: "Nairobi", sector: "Medicine", description: "A top-tier medical facility providing world-class healthcare.", imageSeed: "medical" },
-  { id: 'inst4', name: "Kenya Airways", location: "Mombasa", county: "Mombasa", sector: "Aviation", description: "The flag carrier of Kenya.", imageSeed: "plane" },
-  { id: 'inst5', name: "KCB Bank Kenya", location: "Nairobi", county: "Nairobi", sector: "Banking", description: "One of the oldest and largest banks in East Africa.", imageSeed: "finance" },
-  { id: 'inst6', name: "KTDA", location: "Kericho", county: "Kericho", sector: "Agriculture", description: "Empowering smallholder tea farmers.", imageSeed: "tea" },
-  { id: 'inst7', name: "TSC Kenya", location: "Nairobi", county: "Nairobi", sector: "Education", description: "Teacher management and education standards.", imageSeed: "school" },
-  { id: 'inst8', name: "Serena Hotels", location: "Nairobi", county: "Nairobi", sector: "Hospitality", description: "Premium hospitality and tourism services.", imageSeed: "hotel" }
+  { id: 'inst1', name: "Equity Bank Kenya Ltd.", location: "Nairobi", county: "Nairobi", sector: "Banking & Finance", description: "A leading financial services group in East Africa.", imageSeed: "bank" },
+  { id: 'inst2', name: "Safaricom PLC", location: "Nairobi", county: "Nairobi", sector: "IT & Computer Science", description: "Kenya's largest telecommunications provider.", imageSeed: "tech" },
+  { id: 'inst3', name: "Nairobi Hospital", location: "Nairobi", county: "Nairobi", sector: "Health & Medical Sciences", description: "A top-tier medical facility providing world-class healthcare.", imageSeed: "medical" },
+  { id: 'inst4', name: "Kenya Airways", location: "Mombasa", county: "Mombasa", sector: "Transport & Logistics", description: "The flag carrier of Kenya.", imageSeed: "plane" },
+  { id: 'inst5', name: "KCB Bank Kenya", location: "Nairobi", county: "Nairobi", sector: "Banking & Finance", description: "One of the oldest and largest banks in East Africa.", imageSeed: "finance" },
+  { id: 'inst6', name: "KTDA", location: "Kericho", county: "Kericho", sector: "Agriculture & Natural Resources", description: "Empowering smallholder tea farmers.", imageSeed: "tea" },
+  { id: 'inst7', name: "TSC Kenya", location: "Nairobi", county: "Nairobi", sector: "Education & Training", description: "Teacher management and education standards.", imageSeed: "school" },
+  { id: 'inst8', name: "Serena Hotels", location: "Nairobi", county: "Nairobi", sector: "Hospitality & Tourism", description: "Premium hospitality and tourism services.", imageSeed: "hotel" }
 ];

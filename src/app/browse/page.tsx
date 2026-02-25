@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState } from 'react';
@@ -10,7 +9,7 @@ import { Building2, MapPin, Search, Filter, Clock, Loader2, ChevronDown } from '
 import { useCollection, useUser, useFirestore } from '@/firebase';
 import { collection } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { JOBS as STATIC_JOBS } from '@/services/data-service';
+import { JOBS as STATIC_JOBS, CAREER_FIELDS } from '@/services/data-service';
 import Link from 'next/link';
 import {
   DropdownMenu,
@@ -18,13 +17,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-
-const CAREER_FIELDS = [
-  "Banking", "Medicine", "IT", "Law", "Aviation", 
-  "Agriculture", "Engineering", "Education", "Media", "Hospitality",
-  "Security & Defense", "Construction & Built Environment", "Transport & Logistics",
-  "Science & Research", "Social Sciences & Humanities", "Creative & Emerging Fields"
-];
 
 export default function BrowsePage() {
   const { user } = useUser();
@@ -80,7 +72,7 @@ export default function BrowsePage() {
             </h3>
             <div className="space-y-3">
               {CAREER_FIELDS.slice(0, 8).map(f => (
-                <Link key={f} href={`/browse/${f}`} className="block">
+                <Link key={f} href={`/browse/${encodeURIComponent(f)}`} className="block">
                   <div className="flex items-center justify-between p-2 rounded hover:bg-background transition-colors text-sm font-medium">
                     {f}
                     <Badge variant="outline" className="text-[10px]">Active</Badge>
@@ -97,7 +89,7 @@ export default function BrowsePage() {
                 <DropdownMenuContent className="w-56">
                   {CAREER_FIELDS.slice(8).map(f => (
                     <DropdownMenuItem key={f} asChild>
-                      <Link href={`/browse/${f}`} className="w-full cursor-pointer">
+                      <Link href={`/browse/${encodeURIComponent(f)}`} className="w-full cursor-pointer">
                         {f}
                       </Link>
                     </DropdownMenuItem>

@@ -1,20 +1,19 @@
-
 "use client"
 
 import React from 'react';
 import { useParams } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { Building2, MapPin, ArrowRight, ArrowLeft, GraduationCap } from 'lucide-react';
+import { Building2, MapPin, ArrowRight, ArrowLeft, GraduationCap, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { INSTITUTIONS } from '@/services/data-service';
+import { INSTITUTIONS, DISCIPLINE_MAPPING } from '@/services/data-service';
 import { Badge } from '@/components/ui/badge';
-
-const PROFESSIONAL_DISCIPLINES = [
-  "Accounting", "Finance", "Banking", "Economics", "Actuarial Science", 
-  "Business Administration", "Entrepreneurship", "Procurement & Supply Chain Management", 
-  "Human Resource Management", "Marketing", "Insurance", "International Business"
-];
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
 
 export default function CountyInstitutionsPage() {
   const { countyName } = useParams();
@@ -39,32 +38,45 @@ export default function CountyInstitutionsPage() {
         </p>
       </div>
 
-      {/* Targeted Professional Disciplines Card */}
-      <Card className="mb-12 bg-primary/5 border-primary/20 overflow-hidden shadow-sm">
+      {/* Targeted Professional Disciplines Grouped View */}
+      <Card className="mb-16 bg-primary/5 border-primary/20 overflow-hidden shadow-sm">
         <CardContent className="p-8">
-          <div className="flex items-center gap-3 mb-6">
+          <div className="flex items-center gap-3 mb-8">
             <div className="p-2 bg-primary/10 rounded-lg">
               <GraduationCap className="h-6 w-6 text-primary" />
             </div>
-            <h2 className="text-2xl font-headline font-bold">Targeted Professional Disciplines in {decodedCounty}</h2>
+            <h2 className="text-3xl font-headline font-bold">Targeted Professional Disciplines in {decodedCounty}</h2>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-            {PROFESSIONAL_DISCIPLINES.map((discipline) => (
-              <Link 
-                key={discipline} 
-                href={`/counties/${encodeURIComponent(decodedCounty)}/${encodeURIComponent(discipline)}`}
-                className="group"
-              >
-                <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground bg-white/50 p-2 rounded border border-muted/50 hover:border-primary hover:bg-primary/5 hover:text-primary transition-all">
-                  <div className="h-1.5 w-1.5 rounded-full bg-primary" />
-                  {discipline}
-                  <ArrowRight className="h-3 w-3 ml-auto opacity-0 group-hover:opacity-100 transition-opacity" />
-                </div>
-              </Link>
+          
+          <Accordion type="single" collapsible className="w-full space-y-4">
+            {Object.entries(DISCIPLINE_MAPPING).map(([category, disciplines], idx) => (
+              <AccordionItem key={category} value={`item-${idx}`} className="border-none bg-white/50 rounded-xl px-4 overflow-hidden">
+                <AccordionTrigger className="hover:no-underline py-4">
+                  <span className="font-bold text-lg text-primary/80">{category}</span>
+                </AccordionTrigger>
+                <AccordionContent className="pb-6 pt-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                    {disciplines.map((discipline) => (
+                      <Link 
+                        key={discipline} 
+                        href={`/counties/${encodeURIComponent(decodedCounty)}/${encodeURIComponent(discipline)}`}
+                        className="group"
+                      >
+                        <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground bg-muted/30 p-3 rounded-lg border border-transparent hover:border-primary/30 hover:bg-primary/5 hover:text-primary transition-all">
+                          <div className="h-1.5 w-1.5 rounded-full bg-primary" />
+                          {discipline}
+                          <ChevronRight className="h-3.5 w-3.5 ml-auto opacity-0 group-hover:opacity-100 transition-opacity" />
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
             ))}
-          </div>
-          <p className="mt-6 text-xs text-muted-foreground italic font-medium">
-            Select a discipline above to see institutions and vacancies specialized in that field within {decodedCounty}.
+          </Accordion>
+          
+          <p className="mt-8 text-xs text-muted-foreground italic font-medium flex items-center gap-2">
+            <GraduationCap className="h-3 w-3" /> Select a category above and pick a discipline to see registered institutions and vacancies in {decodedCounty}.
           </p>
         </CardContent>
       </Card>
