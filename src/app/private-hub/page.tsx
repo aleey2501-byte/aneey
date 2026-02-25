@@ -20,12 +20,26 @@ import {
   Plane,
   Truck,
   Palette,
-  Globe
+  Globe,
+  ArrowLeft,
+  UserPlus,
+  KeyRound,
+  Loader2
 } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useUser, useDoc, useFirestore } from '@/firebase';
+import { doc } from 'firebase/firestore';
 import { CAREER_FIELDS } from '@/services/data-service';
 
 export default function PrivateHubPage() {
+  const { user, loading: authLoading } = useUser();
+  const db = useFirestore();
+  const router = useRouter();
+
+  const userDocRef = React.useMemo(() => (db && user?.uid ? doc(db, 'users', user.uid) : null), [db, user?.uid]);
+  const { data: profile, loading: profileLoading } = useDoc(userDocRef);
+
   // Mapping icons to fields for a more professional look
   const getFieldIcon = (field: string) => {
     if (field.includes('Banking')) return <Briefcase className="h-6 w-6" />;
@@ -40,6 +54,69 @@ export default function PrivateHubPage() {
     if (field.includes('Security')) return <ShieldCheck className="h-6 w-6" />;
     return <Globe className="h-6 w-6" />;
   };
+
+  if (authLoading || profileLoading) {
+    return (
+      <div className="flex h-[80vh] items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  const isInstitution = profile?.role === 'institution' || profile?.role === 'university' || profile?.role === 'admin';
+
+  // Enforcement: Only institutions can see the hub directory
+  if (!user || !isInstitution) {
+    return (
+      <div className="min-h-[80vh] flex flex-col items-center justify-center p-4 bg-muted/20">
+        <div className="max-w-2xl w-full text-center space-y-12 animate-in fade-in zoom-in duration-500">
+          <div className="space-y-4">
+            <div className="h-24 w-24 bg-primary/10 rounded-[2rem] flex items-center justify-center mx-auto shadow-sm">
+              <Lock className="h-12 w-12 text-primary" />
+            </div>
+            <h1 className="text-5xl md:text-6xl font-headline font-bold tracking-tight">Institutional Access</h1>
+            <p className="text-xl text-muted-foreground">
+              Private Vertical Hubs are reserved for vetted institutional partners and academic placement offices.
+            </p>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-12">
+              <Link href="/signup?role=institution" className="block">
+                <Card className="hover:shadow-2xl transition-all border-none bg-white group cursor-pointer h-full rounded-[2rem] overflow-hidden">
+                  <CardContent className="p-10 flex flex-col items-center">
+                    <div className="h-20 w-20 bg-accent/10 text-accent rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-all group-hover:bg-accent group-hover:text-white duration-500">
+                      <UserPlus className="h-10 w-10" />
+                    </div>
+                    <h3 className="text-2xl font-headline font-bold mb-4">Register Entity</h3>
+                    <p className="text-sm text-muted-foreground mb-8 text-center leading-relaxed">
+                      Create an official institutional profile to access restricted vacancy tables and collaborate.
+                    </p>
+                    <Button className="w-full bg-accent text-accent-foreground font-bold h-14 rounded-2xl shadow-lg">Onboard Organization</Button>
+                  </CardContent>
+                </Card>
+              </Link>
+              <Link href="/login" className="block">
+                <Card className="hover:shadow-2xl transition-all border-none bg-white group cursor-pointer h-full rounded-[2rem] overflow-hidden">
+                  <CardContent className="p-10 flex flex-col items-center">
+                    <div className="h-20 w-20 bg-primary/10 text-primary rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-all group-hover:bg-primary group-hover:text-white duration-500">
+                      <KeyRound className="h-10 w-10" />
+                    </div>
+                    <h3 className="text-2xl font-headline font-bold mb-4">Partner Login</h3>
+                    <p className="text-sm text-muted-foreground mb-8 text-center leading-relaxed">
+                      If you are already registered as an institution, log in to verify your vertical clearance.
+                    </p>
+                    <Button variant="outline" className="w-full border-primary text-primary hover:bg-primary hover:text-white font-bold h-14 rounded-2xl shadow-lg">Verify & Enter Hub</Button>
+                  </CardContent>
+                </Card>
+              </Link>
+            </div>
+          </div>
+          <Button variant="ghost" onClick={() => router.push('/')} className="text-muted-foreground gap-2 hover:bg-transparent">
+            <ArrowLeft className="h-4 w-4" /> Return to Public Area
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-muted/30 py-16 px-4">
@@ -119,11 +196,10 @@ export default function PrivateHubPage() {
               </div>
             </div>
             <div className="md:col-span-2 text-center md:text-right">
-              <Link href="/signup">
-                <Button size="lg" className="h-20 px-12 text-xl font-bold bg-primary text-primary-foreground hover:scale-110 transition-all shadow-2xl rounded-3xl phoenix-glow">
-                  Join a Private Hub
-                </Button>
-              </Link>
+              <div className="space-y-4">
+                <p className="text-primary font-bold uppercase tracking-widest text-sm">Authorized for {profile?.name}</p>
+                <Badge className="bg-primary text-primary-foreground px-4 py-1 text-lg mb-4">{profile?.field} Authorized</Badge>
+              </div>
             </div>
           </div>
         </div>
