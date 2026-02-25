@@ -13,7 +13,7 @@ import { Loader2, Chrome, Building2, MapPin, Globe, ShieldCheck, AlertCircle } f
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
-import { doc, setDoc, getDoc } from 'firebase/firestore';
+import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { useAuth, useFirestore, useUser, useDoc } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { CAREER_FIELDS, COUNTIES } from '@/services/data-service';
@@ -72,7 +72,7 @@ export default function SignupPage() {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
-      // Detailed profile object for Institutions and Universities
+      // 1. Core User Record
       const profileData = {
         uid: user.uid,
         email: user.email,
@@ -88,6 +88,33 @@ export default function SignupPage() {
       };
 
       await setDoc(doc(db, 'users', user.uid), profileData);
+
+      // 2. Public Institutional Directory Records (Authorized for List operations)
+      if (role === 'institution') {
+        await setDoc(doc(db, 'institutions', user.uid), {
+          ownerUserId: user.uid,
+          name: name,
+          field: field, // Primary Industry Vertical
+          location: location,
+          county: county,
+          description: bio,
+          contactEmail: email,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      } else if (role === 'university') {
+        await setDoc(doc(db, 'universities', user.uid), {
+          ownerUserId: user.uid,
+          name: name,
+          field: field, // Primary Vertical
+          location: location,
+          county: county,
+          description: bio,
+          contactEmail: email,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
 
       toast({
         title: "Registration Successful",

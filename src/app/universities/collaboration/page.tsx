@@ -22,9 +22,9 @@ export default function UniversityCollaborationPage() {
 
   const universityQuery = useMemoFirebase(() => {
     if (!db || step !== 3) return null;
+    // Query dedicated universities collection instead of users to avoid permission errors
     return query(
-      collection(db, 'users'), 
-      where('role', '==', 'university'),
+      collection(db, 'universities'), 
       where('field', '==', selectedField),
       where('county', '==', selectedCounty)
     );
@@ -35,17 +35,17 @@ export default function UniversityCollaborationPage() {
   const startChat = async (targetUni: any) => {
     if (!user || !db) return;
     
-    const chatId = [user.uid, targetUni.uid].sort().join('_');
+    const chatId = [user.uid, targetUni.ownerUserId].sort().join('_');
     const chatRef = doc(db, 'conversations', chatId);
 
     await setDoc(chatRef, {
       members: {
         [user.uid]: true,
-        [targetUni.uid]: true
+        [targetUni.ownerUserId]: true
       },
       participantNames: {
         [user.uid]: user.displayName || 'Me',
-        [targetUni.uid]: targetUni.name
+        [targetUni.ownerUserId]: targetUni.name
       },
       type: 'i2u',
       updatedAt: serverTimestamp()
@@ -150,7 +150,7 @@ export default function UniversityCollaborationPage() {
                         </p>
                       </div>
                     </div>
-                    <p className="text-sm text-muted-foreground mb-6 line-clamp-2">{uni.bio || 'Official University Hub for direct learner placements.'}</p>
+                    <p className="text-sm text-muted-foreground mb-6 line-clamp-2">{uni.description || 'Official University Hub for direct learner placements.'}</p>
                     <Button 
                       className="w-full bg-accent text-accent-foreground font-bold gap-2"
                       onClick={() => startChat(uni)}

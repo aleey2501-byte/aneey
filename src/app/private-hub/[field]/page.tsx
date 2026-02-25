@@ -67,12 +67,11 @@ export default function SecureVerticalHubPage() {
   const userDocRef = useMemoFirebase(() => (db && user?.uid ? doc(db, 'users', user.uid) : null), [db, user?.uid]);
   const { data: profile, isLoading: profileLoading } = useDoc(userDocRef);
 
-  // Fetch registered institutions for this vertical
+  // Fetch registered institutions for this vertical from the dedicated institutions collection
   const institutionsQuery = useMemoFirebase(() => {
     if (!db || !decodedField) return null;
     return query(
-      collection(db, 'users'), 
-      where('role', '==', 'institution'),
+      collection(db, 'institutions'), 
       where('field', '==', decodedField)
     );
   }, [db, decodedField]);
@@ -100,18 +99,18 @@ export default function SecureVerticalHubPage() {
 
   const startDirectChat = async (targetInst: any) => {
     if (!user || !db) return;
-    const chatId = [user.uid, targetInst.uid].sort().join('_');
+    const chatId = [user.uid, targetInst.ownerUserId].sort().join('_');
     const chatRef = doc(db, 'conversations', chatId);
 
     try {
       await setDoc(chatRef, {
         members: {
           [user.uid]: true,
-          [targetInst.uid]: true
+          [targetInst.ownerUserId]: true
         },
         participantNames: {
           [user.uid]: profile?.name || user.displayName || 'Vetted Member',
-          [targetInst.uid]: targetInst.name
+          [targetInst.name]: targetInst.name
         },
         type: 'i2i',
         field: decodedField,
@@ -139,7 +138,7 @@ export default function SecureVerticalHubPage() {
       
       selectedForGroup.forEach(id => {
         members[id] = true;
-        const inst = registeredInstitutions?.find(i => i.uid === id);
+        const inst = registeredInstitutions?.find(i => i.ownerUserId === id);
         if (inst) participantNames[id] = inst.name;
       });
 
@@ -323,7 +322,7 @@ export default function SecureVerticalHubPage() {
                       <Button variant="ghost" size="sm" className="mb-2 gap-2 text-primary font-bold" onClick={() => setDiscussionStep('options')}><ArrowLeft className="h-4 w-4" /> Back to Options</Button>
                       <div className="grid gap-3">
                         {registeredInstitutions?.map((inst: any) => (
-                          <Card key={inst.uid} className="hover:border-primary/50 transition-all cursor-pointer group rounded-2xl border-muted" onClick={() => startDirectChat(inst)}>
+                          <Card key={inst.id} className="hover:border-primary/50 transition-all cursor-pointer group rounded-2xl border-muted" onClick={() => startDirectChat(inst)}>
                             <CardContent className="p-5 flex items-center justify-between">
                               <div className="flex items-center gap-4">
                                 <div className="h-12 w-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-all"><Building2 className="h-6 w-6" /></div>
@@ -357,10 +356,10 @@ export default function SecureVerticalHubPage() {
                       <div className="space-y-4">
                         <Label className="font-bold text-lg">Select Partners to Invite</Label>
                         <div className="grid gap-3 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
-                          {registeredInstitutions?.filter(i => i.uid !== user?.uid).map((inst: any) => (
-                            <div key={inst.uid} className="flex items-center space-x-4 p-4 rounded-2xl border hover:bg-primary/5 transition-all cursor-pointer border-muted">
-                              <Checkbox id={inst.uid} checked={selectedForGroup.includes(inst.uid)} onCheckedChange={() => toggleParticipant(inst.uid)} className="h-6 w-6 rounded-md" />
-                              <label htmlFor={inst.uid} className="flex-1 flex items-center justify-between cursor-pointer">
+                          {registeredInstitutions?.filter(i => i.ownerUserId !== user?.uid).map((inst: any) => (
+                            <div key={inst.id} className="flex items-center space-x-4 p-4 rounded-2xl border hover:bg-primary/5 transition-all cursor-pointer border-muted">
+                              <Checkbox id={inst.id} checked={selectedForGroup.includes(inst.ownerUserId)} onCheckedChange={() => toggleParticipant(inst.ownerUserId)} className="h-6 w-6 rounded-md" />
+                              <label htmlFor={inst.id} className="flex-1 flex items-center justify-between cursor-pointer">
                                 <span className="font-bold text-lg">{inst.name}</span>
                                 <Badge variant="outline" className="text-[10px] uppercase font-bold tracking-widest border-muted-foreground/20">{inst.county}</Badge>
                               </label>

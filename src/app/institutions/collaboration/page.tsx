@@ -22,9 +22,9 @@ export default function CollaborationFlowPage() {
 
   const institutionsQuery = useMemoFirebase(() => {
     if (!db || step !== 3) return null;
+    // Query dedicated institutions collection instead of users to avoid permission errors
     return query(
-      collection(db, 'users'), 
-      where('role', '==', 'institution'),
+      collection(db, 'institutions'), 
       where('field', '==', selectedField),
       where('county', '==', selectedCounty)
     );
@@ -36,18 +36,18 @@ export default function CollaborationFlowPage() {
     if (!user || !db) return;
     
     // Create a deterministic chatId based on sorted UIDs
-    const chatId = [user.uid, targetInst.uid].sort().join('_');
+    const chatId = [user.uid, targetInst.ownerUserId].sort().join('_');
     const chatRef = doc(db, 'conversations', chatId);
 
     // Initialize conversation with required members map for security rules
     await setDoc(chatRef, {
       members: {
         [user.uid]: true,
-        [targetInst.uid]: true
+        [targetInst.ownerUserId]: true
       },
       participantNames: {
         [user.uid]: user.displayName || 'Me',
-        [targetInst.uid]: targetInst.name
+        [targetInst.ownerUserId]: targetInst.name
       },
       type: 'i2i',
       updatedAt: serverTimestamp()
@@ -152,7 +152,7 @@ export default function CollaborationFlowPage() {
                         </p>
                       </div>
                     </div>
-                    <p className="text-sm text-muted-foreground mb-6 line-clamp-2">{inst.bio || 'Professional institution registered on The Job Samaritan.'}</p>
+                    <p className="text-sm text-muted-foreground mb-6 line-clamp-2">{inst.description || 'Professional institution registered on The Job Samaritan.'}</p>
                     <Button 
                       className="w-full bg-primary text-primary-foreground font-bold gap-2"
                       onClick={() => startChat(inst)}
