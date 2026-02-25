@@ -42,45 +42,45 @@ export function Navbar() {
           <NavigationMenu>
             <NavigationMenuList>
               <NavigationMenuItem>
-                <NavigationMenuLink asChild>
-                  <Link href="/browse" className={navigationMenuTriggerStyle()}>
+                <Link href="/browse" asChild>
+                  <NavigationMenuLink className={navigationMenuTriggerStyle()}>
                     <Briefcase className="mr-2 h-4 w-4" />
                     Browse Jobs
-                  </Link>
-                </NavigationMenuLink>
+                  </NavigationMenuLink>
+                </Link>
               </NavigationMenuItem>
               <NavigationMenuItem>
-                <NavigationMenuLink asChild>
-                  <Link href="/institutions" className={navigationMenuTriggerStyle()}>
+                <Link href="/institutions" asChild>
+                  <NavigationMenuLink className={navigationMenuTriggerStyle()}>
                     <Building2 className="mr-2 h-4 w-4" />
                     Institutions
-                  </Link>
-                </NavigationMenuLink>
+                  </NavigationMenuLink>
+                </Link>
               </NavigationMenuItem>
               <NavigationMenuItem>
-                <NavigationMenuLink asChild>
-                  <Link href="/universities" className={navigationMenuTriggerStyle()}>
+                <Link href="/universities" asChild>
+                  <NavigationMenuLink className={navigationMenuTriggerStyle()}>
                     <GraduationCap className="mr-2 h-4 w-4" />
                     University Hub
-                  </Link>
-                </NavigationMenuLink>
+                  </NavigationMenuLink>
+                </Link>
               </NavigationMenuItem>
               <NavigationMenuItem>
-                <NavigationMenuLink asChild>
-                  <Link href="/private-hub" className={navigationMenuTriggerStyle()}>
+                <Link href="/private-hub" asChild>
+                  <NavigationMenuLink className={navigationMenuTriggerStyle()}>
                     <ShieldCheck className="mr-2 h-4 w-4" />
                     Private Hub
-                  </Link>
-                </NavigationMenuLink>
+                  </NavigationMenuLink>
+                </Link>
               </NavigationMenuItem>
               {isAdmin && (
                 <NavigationMenuItem>
-                  <NavigationMenuLink asChild>
-                    <Link href="/admin" className={navigationMenuTriggerStyle()}>
+                  <Link href="/admin" asChild>
+                    <NavigationMenuLink className={navigationMenuTriggerStyle()}>
                       <LayoutDashboard className="mr-2 h-4 w-4 text-primary" />
                       Admin
-                    </Link>
-                  </NavigationMenuLink>
+                    </NavigationMenuLink>
+                  </Link>
                 </NavigationMenuItem>
               )}
             </NavigationMenuList>

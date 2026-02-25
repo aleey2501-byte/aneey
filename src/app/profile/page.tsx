@@ -1,8 +1,9 @@
 "use client"
 
 import React, { useState, useEffect } from 'react';
-import { useUser, useFirestore, useDoc } from '@/firebase';
+import { useUser, useFirestore, useDoc, useAuth } from '@/firebase';
 import { doc, setDoc } from 'firebase/firestore';
+import { signOut } from 'firebase/auth';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -10,12 +11,14 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, User, Mail, Briefcase, Save } from 'lucide-react';
-import { useMemoFirebase } from '@/firebase/firestore/use-collection'; // Assuming a useMemoFirebase or similar exists or standard useMemo
+import { Loader2, User, Mail, Briefcase, Save, LogOut } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 
 export default function ProfilePage() {
   const { user, loading: authLoading } = useUser();
   const db = useFirestore();
+  const auth = useAuth();
+  const router = useRouter();
   const { toast } = useToast();
 
   const userDocRef = React.useMemo(() => {
@@ -75,6 +78,23 @@ export default function ProfilePage() {
       });
   };
 
+  const handleSignOut = async () => {
+    try {
+      await signOut(auth);
+      router.push('/');
+      toast({
+        title: "Signed Out",
+        description: "You have been successfully logged out.",
+      });
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to sign out. Please try again.",
+      });
+    }
+  };
+
   if (authLoading || profileLoading) {
     return (
       <div className="flex h-[80vh] items-center justify-center">
@@ -94,14 +114,20 @@ export default function ProfilePage() {
 
   return (
     <div className="container mx-auto py-12 px-4 max-w-3xl">
-      <div className="mb-8 flex items-center gap-4">
-        <div className="h-16 w-16 bg-primary/10 rounded-full flex items-center justify-center">
-          <User className="h-8 w-8 text-primary" />
+      <div className="mb-8 flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <div className="h-16 w-16 bg-primary/10 rounded-full flex items-center justify-center">
+            <User className="h-8 w-8 text-primary" />
+          </div>
+          <div>
+            <h1 className="text-3xl font-headline font-bold">My Profile</h1>
+            <p className="text-muted-foreground">Manage your personal information and preferences.</p>
+          </div>
         </div>
-        <div>
-          <h1 className="text-3xl font-headline font-bold">My Profile</h1>
-          <p className="text-muted-foreground">Manage your personal information and preferences.</p>
-        </div>
+        <Button variant="destructive" variant="outline" className="border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground gap-2" onClick={handleSignOut}>
+          <LogOut className="h-4 w-4" />
+          Sign Out
+        </Button>
       </div>
 
       <form onSubmit={handleSave}>
