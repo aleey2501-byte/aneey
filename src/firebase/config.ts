@@ -4,7 +4,7 @@ import { getFirestore, type Firestore } from 'firebase/firestore';
 
 /**
  * FIREBASE CONFIGURATION:
- * Values updated with your project credentials.
+ * Values updated with your live project credentials.
  */
 const firebaseConfig = {
   apiKey: "AIzaSyCAs7NehnYfr3Tz0iUAuZlAWX4B6fRzPWg",
