@@ -49,14 +49,14 @@ export function LoadingScreen() {
       {/* Dynamic Background Image */}
       <div className="absolute inset-0 z-0">
         <div 
-          className="absolute inset-0 bg-cover bg-center opacity-20 scale-110 transition-transform duration-[2500ms] ease-out"
+          className="absolute inset-0 bg-cover bg-center opacity-50 scale-110 transition-transform duration-[2500ms] ease-out"
           style={{ 
             backgroundImage: `url(${loadingImg?.imageUrl})`,
             transform: `scale(${1.1 - (progress / 1000)})` 
           }}
           data-ai-hint={loadingImg?.imageHint}
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-foreground via-foreground/80 to-foreground" />
+        <div className="absolute inset-0 bg-gradient-to-b from-foreground/40 via-foreground/20 to-foreground" />
       </div>
 
       <div className="relative z-10 flex flex-col items-center">
