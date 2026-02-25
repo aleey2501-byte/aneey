@@ -93,14 +93,6 @@ export function Navbar() {
                       </Link>
                     </NavigationMenuLink>
                   </NavigationMenuItem>
-                   <NavigationMenuItem>
-                    <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
-                      <Link href="/inbox-university">
-                        <GraduationCap className="mr-2 h-4 w-4 text-accent" />
-                        Inbox University
-                      </Link>
-                    </NavigationMenuLink>
-                  </NavigationMenuItem>
                 </>
               )}
               {isAdmin && (
