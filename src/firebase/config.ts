@@ -3,11 +3,10 @@ import { getAuth, type Auth } from 'firebase/auth';
 import { getFirestore, type Firestore } from 'firebase/firestore';
 
 /**
- * FIREBASE CONFIGURATION INSTRUCTIONS:
- * 1. Go to the Firebase Console: https://console.firebase.google.com/
- * 2. Select your project and go to "Project settings" (gear icon).
- * 3. Scroll down to "Your apps" and select your Web App.
- * 4. Copy the 'firebaseConfig' object and paste its values below.
+ * FIREBASE CONFIGURATION:
+ * 1. Go to Firebase Console > Project Settings > General.
+ * 2. Scroll to "Your apps" > Web App.
+ * 3. Copy the object and paste the values into the strings below.
  */
 const firebaseConfig = {
   apiKey: "PASTE_YOUR_API_KEY_HERE",
