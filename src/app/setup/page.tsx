@@ -1,3 +1,4 @@
+
 "use client"
 
 import React from 'react';
@@ -101,7 +102,7 @@ export default function SetupGuidePage() {
 
         <div className="text-center pt-8">
           <Button asChild size="lg" className="rounded-full px-8">
-            <a href="/">Return to Home</a>
+            <Link href="/">Return to Home</Link>
           </Button>
         </div>
       </div>
