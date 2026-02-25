@@ -35,7 +35,7 @@ export function Navbar() {
       <div className="container mx-auto flex h-20 items-center justify-between px-4">
         <div className="flex items-center gap-2">
           <Link href="/" className="flex items-center gap-2">
-            <PhoenixLogo className="h-10 w-10 text-primary animate-float" />
+            <PhoenixLogo className="h-10 w-10 text-primary" />
             <span className="text-2xl font-headline font-bold tracking-tight text-primary">The Job Samaritan</span>
           </Link>
         </div>
@@ -44,55 +44,55 @@ export function Navbar() {
           <NavigationMenu>
             <NavigationMenuList>
               <NavigationMenuItem>
-                <Link href="/browse" passHref legacyBehavior>
-                  <NavigationMenuLink className={navigationMenuTriggerStyle()}>
+                <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
+                  <Link href="/browse">
                     <Briefcase className="mr-2 h-4 w-4" />
                     Browse Jobs
-                  </NavigationMenuLink>
-                </Link>
+                  </Link>
+                </NavigationMenuLink>
               </NavigationMenuItem>
               <NavigationMenuItem>
-                <Link href="/institutions" passHref legacyBehavior>
-                  <NavigationMenuLink className={navigationMenuTriggerStyle()}>
+                <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
+                  <Link href="/institutions">
                     <Building2 className="mr-2 h-4 w-4" />
                     Institutions
-                  </NavigationMenuLink>
-                </Link>
+                  </Link>
+                </NavigationMenuLink>
               </NavigationMenuItem>
               <NavigationMenuItem>
-                <Link href="/universities" passHref legacyBehavior>
-                  <NavigationMenuLink className={navigationMenuTriggerStyle()}>
+                <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
+                  <Link href="/universities">
                     <GraduationCap className="mr-2 h-4 w-4" />
                     University Hub
-                  </NavigationMenuLink>
-                </Link>
+                  </Link>
+                </NavigationMenuLink>
               </NavigationMenuItem>
               <NavigationMenuItem>
-                <Link href="/private-hub" passHref legacyBehavior>
-                  <NavigationMenuLink className={navigationMenuTriggerStyle()}>
+                <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
+                  <Link href="/private-hub">
                     <ShieldCheck className="mr-2 h-4 w-4" />
                     Private Hub
-                  </NavigationMenuLink>
-                </Link>
+                  </Link>
+                </NavigationMenuLink>
               </NavigationMenuItem>
               {isInstitution && (
                 <NavigationMenuItem>
-                  <Link href="/pigeon-hole" passHref legacyBehavior>
-                    <NavigationMenuLink className={navigationMenuTriggerStyle()}>
+                  <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
+                    <Link href="/pigeon-hole">
                       <Building className="mr-2 h-4 w-4 text-accent" />
                       Pigeon Hole
-                    </NavigationMenuLink>
-                  </Link>
+                    </Link>
+                  </NavigationMenuLink>
                 </NavigationMenuItem>
               )}
               {isAdmin && (
                 <NavigationMenuItem>
-                  <Link href="/admin" passHref legacyBehavior>
-                    <NavigationMenuLink className={navigationMenuTriggerStyle()}>
+                  <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
+                    <Link href="/admin">
                       <LayoutDashboard className="mr-2 h-4 w-4 text-primary" />
                       Admin
-                    </NavigationMenuLink>
-                  </Link>
+                    </Link>
+                  </NavigationMenuLink>
                 </NavigationMenuItem>
               )}
             </NavigationMenuList>
