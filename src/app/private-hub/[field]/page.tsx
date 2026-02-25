@@ -8,6 +8,15 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { 
+  Dialog, 
+  DialogContent, 
+  DialogDescription, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogTrigger,
+  DialogFooter
+} from '@/components/ui/dialog';
+import { 
   ShieldCheck, 
   Lock, 
   ArrowLeft, 
@@ -20,11 +29,14 @@ import {
   FileText,
   UserPlus,
   KeyRound,
-  CheckCircle2
+  CheckCircle2,
+  Loader2,
+  Send,
+  MapPin
 } from 'lucide-react';
-import { useUser, useDoc, useFirestore } from '@/firebase';
-import { JOBS, INSTITUTIONAL_ISSUES, INSTITUTIONS } from '@/services/data-service';
-import { doc, updateDoc } from 'firebase/firestore';
+import { useUser, useDoc, useFirestore, useCollection } from '@/firebase';
+import { JOBS, INSTITUTIONAL_ISSUES, INSTITUTIONS as STATIC_INSTITUTIONS } from '@/services/data-service';
+import { doc, updateDoc, collection, query, where, setDoc, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 
@@ -36,18 +48,57 @@ export default function SecureVerticalHubPage() {
   const { toast } = useToast();
   const decodedField = decodeURIComponent(field as string);
 
-  const [isVerifying, setIsVerifying] = useState(false);
+  const [isDiscussionOpen, setIsDiscussionOpen] = useState(false);
 
   const userDocRef = React.useMemo(() => (db && user?.uid ? doc(db, 'users', user.uid) : null), [db, user?.uid]);
   const { data: profile, loading: profileLoading } = useDoc(userDocRef);
+
+  // Fetch real-time registered institutions for this vertical
+  const institutionsQuery = React.useMemo(() => {
+    if (!db || !decodedField) return null;
+    return query(
+      collection(db, 'users'), 
+      where('role', '==', 'institution'),
+      where('field', '==', decodedField)
+    );
+  }, [db, decodedField]);
+
+  const { data: registeredInstitutions, loading: loadingInsts } = useCollection(institutionsQuery);
 
   // Filter restricted data for this field
   const fieldJobs = JOBS.filter(j => j.field.toLowerCase().includes(decodedField.toLowerCase()) || decodedField.toLowerCase().includes(j.field.toLowerCase()));
   
   // Match issues to institutions in this field
-  const fieldInstitutions = INSTITUTIONS.filter(inst => inst.sector.toLowerCase().includes(decodedField.toLowerCase()) || decodedField.toLowerCase().includes(inst.sector.toLowerCase()));
+  const fieldInstitutions = STATIC_INSTITUTIONS.filter(inst => inst.sector.toLowerCase().includes(decodedField.toLowerCase()) || decodedField.toLowerCase().includes(inst.sector.toLowerCase()));
   const instNames = fieldInstitutions.map(i => i.name.toLowerCase());
   const fieldIssues = INSTITUTIONAL_ISSUES.filter(issue => instNames.includes(issue.institution.toLowerCase()));
+
+  const startChat = async (targetInst: any) => {
+    if (!user || !db) return;
+    
+    // Create a deterministic chatId based on sorted UIDs
+    const chatId = [user.uid, targetInst.uid].sort().join('_');
+    const chatRef = doc(db, 'chats', chatId);
+
+    try {
+      await setDoc(chatRef, {
+        participants: [user.uid, targetInst.uid],
+        participantNames: {
+          [user.uid]: profile?.name || user.displayName || 'Vetted Member',
+          [targetInst.uid]: targetInst.name
+        },
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+
+      router.push(`/institutions/chat/${chatId}`);
+    } catch (error) {
+      toast({
+        title: "Collaboration Error",
+        description: "Could not initiate secure channel. Please ensure you have stable clearance.",
+        variant: "destructive"
+      });
+    }
+  };
 
   if (authLoading || profileLoading) {
     return (
@@ -61,7 +112,7 @@ export default function SecureVerticalHubPage() {
   }
 
   // Vetting Check: If the user hasn't "registered" for this field, show the choice screen
-  const isMember = profile?.field === decodedField || profile?.role === 'admin';
+  const isMember = profile?.field === decodedField || profile?.role === 'admin' || profile?.role === 'institution';
 
   if (!user || !isMember) {
     return (
@@ -123,7 +174,6 @@ export default function SecureVerticalHubPage() {
     );
   }
 
-  // Full Secure Hub Content (Only shown if isMember is true)
   return (
     <div className="min-h-screen bg-muted/20 py-12 px-4">
       <div className="container mx-auto max-w-7xl animate-in fade-in duration-700">
@@ -151,9 +201,59 @@ export default function SecureVerticalHubPage() {
             <Button variant="outline" className="gap-2 font-bold">
               <FileText className="h-4 w-4" /> Hub Bylaws
             </Button>
-            <Button className="bg-primary text-primary-foreground font-bold gap-2">
-              <MessageSquare className="h-4 w-4" /> Start Discussion
-            </Button>
+            
+            <Dialog open={isDiscussionOpen} onOpenChange={setIsDiscussionOpen}>
+              <DialogTrigger asChild>
+                <Button className="bg-primary text-primary-foreground font-bold gap-2">
+                  <MessageSquare className="h-4 w-4" /> Start Discussion
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[600px] max-h-[80vh] flex flex-col">
+                <DialogHeader>
+                  <DialogTitle className="text-2xl font-headline font-bold">Initiate Discussion</DialogTitle>
+                  <DialogDescription>
+                    Connect directly with a registered institution in the {decodedField} sector.
+                  </DialogDescription>
+                </DialogHeader>
+                
+                <div className="flex-1 overflow-y-auto mt-6 space-y-4 pr-2">
+                  {loadingInsts ? (
+                    <div className="flex justify-center py-12">
+                      <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                    </div>
+                  ) : registeredInstitutions && registeredInstitutions.length > 0 ? (
+                    registeredInstitutions.map((inst: any) => (
+                      <Card key={inst.uid} className="hover:border-primary/50 transition-all cursor-pointer group" onClick={() => startChat(inst)}>
+                        <CardContent className="p-4 flex items-center justify-between">
+                          <div className="flex items-center gap-4">
+                            <div className="h-12 w-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                              <Building2 className="h-6 w-6" />
+                            </div>
+                            <div>
+                              <h4 className="font-bold">{inst.name}</h4>
+                              <p className="text-xs text-muted-foreground flex items-center gap-1">
+                                <MapPin className="h-3 w-3" /> {inst.location}, {inst.county}
+                              </p>
+                            </div>
+                          </div>
+                          <Button size="sm" variant="ghost" className="gap-2 font-bold text-primary">
+                            Connect <Send className="h-3 w-3" />
+                          </Button>
+                        </CardContent>
+                      </Card>
+                    ))
+                  ) : (
+                    <div className="text-center py-12 bg-muted/20 rounded-2xl border border-dashed">
+                      <p className="text-muted-foreground text-sm">No other institutions are currently active in this hub.</p>
+                    </div>
+                  )}
+                </div>
+                
+                <DialogFooter className="mt-6">
+                  <Button variant="ghost" onClick={() => setIsDiscussionOpen(false)}>Close</Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
           </div>
         </div>
 
@@ -248,7 +348,7 @@ export default function SecureVerticalHubPage() {
               <CardContent className="space-y-6">
                 <div className="flex justify-between items-end">
                   <span className="text-xs opacity-80 font-bold uppercase">Active Institutions</span>
-                  <span className="text-3xl font-headline font-bold">{fieldInstitutions.length}</span>
+                  <span className="text-3xl font-headline font-bold">{(registeredInstitutions?.length || 0) + fieldInstitutions.length}</span>
                 </div>
                 <div className="flex justify-between items-end">
                   <span className="text-xs opacity-80 font-bold uppercase">Total Members</span>
