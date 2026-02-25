@@ -7,7 +7,7 @@ import { getFirestore, type Firestore } from 'firebase/firestore';
  * 1. Go to the Firebase Console: https://console.firebase.google.com/
  * 2. Select your project and go to "Project settings" (gear icon).
  * 3. Scroll down to "Your apps" and select your Web App.
- * 4. Copy the 'firebaseConfig' object and paste it below.
+ * 4. Copy the 'firebaseConfig' object and paste its values below.
  */
 const firebaseConfig = {
   apiKey: "PASTE_YOUR_API_KEY_HERE",
