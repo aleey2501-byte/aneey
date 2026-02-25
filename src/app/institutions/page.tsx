@@ -40,7 +40,7 @@ export default function InstitutionsPage() {
         </Link>
 
         {/* Institution to University */}
-        <Link href="/universities" className="group">
+        <Link href="/universities/collaboration" className="group">
           <Card className="h-full border-none bg-muted/30 hover:bg-accent transition-all duration-500 rounded-[2.5rem] overflow-hidden group-hover:shadow-2xl group-hover:-translate-y-2">
             <CardContent className="p-10 flex flex-col items-center text-center h-full">
               <div className="mb-8 p-5 bg-background rounded-2xl shadow-sm group-hover:scale-110 transition-transform duration-500 text-accent">
