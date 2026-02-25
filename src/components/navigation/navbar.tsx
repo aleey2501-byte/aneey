@@ -1,4 +1,3 @@
-
 "use client"
 
 import React from 'react';
@@ -43,32 +42,32 @@ export function Navbar() {
           <NavigationMenu>
             <NavigationMenuList>
               <NavigationMenuItem>
-                <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
-                  <Link href="/browse">
+                <NavigationMenuLink asChild>
+                  <Link href="/browse" className={navigationMenuTriggerStyle()}>
                     <Briefcase className="mr-2 h-4 w-4" />
                     Browse Jobs
                   </Link>
                 </NavigationMenuLink>
               </NavigationMenuItem>
               <NavigationMenuItem>
-                <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
-                  <Link href="/institutions">
+                <NavigationMenuLink asChild>
+                  <Link href="/institutions" className={navigationMenuTriggerStyle()}>
                     <Building2 className="mr-2 h-4 w-4" />
                     Institutions
                   </Link>
                 </NavigationMenuLink>
               </NavigationMenuItem>
               <NavigationMenuItem>
-                <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
-                  <Link href="/universities">
+                <NavigationMenuLink asChild>
+                  <Link href="/universities" className={navigationMenuTriggerStyle()}>
                     <GraduationCap className="mr-2 h-4 w-4" />
                     University Hub
                   </Link>
                 </NavigationMenuLink>
               </NavigationMenuItem>
               <NavigationMenuItem>
-                <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
-                  <Link href="/private-hub">
+                <NavigationMenuLink asChild>
+                  <Link href="/private-hub" className={navigationMenuTriggerStyle()}>
                     <ShieldCheck className="mr-2 h-4 w-4" />
                     Private Hub
                   </Link>
@@ -76,8 +75,8 @@ export function Navbar() {
               </NavigationMenuItem>
               {isAdmin && (
                 <NavigationMenuItem>
-                  <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
-                    <Link href="/admin">
+                  <NavigationMenuLink asChild>
+                    <Link href="/admin" className={navigationMenuTriggerStyle()}>
                       <LayoutDashboard className="mr-2 h-4 w-4 text-primary" />
                       Admin
                     </Link>
