@@ -1,10 +1,9 @@
-
 "use client"
 
 import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { CheckCircle2, Copy, ExternalLink, FileCode, Settings2, Terminal } from 'lucide-react';
+import { Copy, ExternalLink, FileCode, Settings2, Terminal } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 
