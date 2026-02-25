@@ -1,4 +1,3 @@
-
 /**
  * @fileOverview Centralized mock data service for jobs, institutions, and counties.
  * Updated to include exhaustive university specialized fields and contact emails.
@@ -137,7 +136,7 @@ export const UNIVERSITIES: UniversityData[] = [
   { id: 'p10', name: 'Kabarak University', category: 'Private', location: 'Nakuru', county: 'Nakuru', specializedFields: ["Law", "Medicine", "Business", "Education", "IT"], email: "vc@kabarak.ac.ke" },
   { id: 'p11', name: 'KCA University', category: 'Private', location: 'Nairobi', county: 'Nairobi', specializedFields: ["Accounting", "Finance", "IT", "Business"], email: "vc@kca.ac.ke" },
   { id: 'p12', name: 'Kenya Highlands University', category: 'Private', location: 'Kericho', county: 'Kericho', specializedFields: ["Education", "Theology", "Business"], email: "info@khu.ac.ke" },
-  { id: 'p13', name: Scott Christian University', category: 'Private', location: 'Machakos', county: 'Machakos', specializedFields: ["Theology", "Business", "Counseling"], email: "info@scott.ac.ke" },
+  { id: 'p13', name: 'Scott Christian University', category: 'Private', location: 'Machakos', county: 'Machakos', specializedFields: ["Theology", "Business", "Counseling"], email: "info@scott.ac.ke" },
   { id: 'p14', name: 'St. Paul’s University', category: 'Private', location: 'Limuru', county: 'Kiambu', specializedFields: ["Theology", "Communication", "Business", "Education"], email: "vc@spu.ac.ke" },
   { id: 'p15', name: 'Tangaza University College', category: 'Private', location: 'Nairobi', county: 'Nairobi', specializedFields: ["Theology", "Social Transformation", "Leadership"], email: "info@tangaza.ac.ke" },
   { id: 'p16', name: 'United States International University (USIU)', category: 'Private', location: 'Nairobi', county: 'Nairobi', specializedFields: ["International Relations", "Business", "IT", "Psychology", "Film"], email: "vc@usiu.ac.ke" },
@@ -148,7 +147,7 @@ export const UNIVERSITIES: UniversityData[] = [
 
   // Constituent Colleges / Interim Authority
   { id: 'c1', name: 'Bomet University College', category: 'Constituent', location: 'Bomet', county: 'Bomet', specializedFields: ["Education", "Business", "IT", "Social Sciences"], email: "info@buc.ac.ke" },
-  { id: 'c2', name: Turkana University College', category: 'Constituent', location: 'Lodwar', county: 'Turkana', specializedFields: ["Dryland Agriculture", "Environmental Studies", "Education"], email: "info@tuc.ac.ke" },
+  { id: 'c2', name: 'Turkana University College', category: 'Constituent', location: 'Lodwar', county: 'Turkana', specializedFields: ["Dryland Agriculture", "Environmental Studies", "Education"], email: "info@tuc.ac.ke" },
   { id: 'c3', name: 'Koitaleel University College', category: 'Constituent', location: 'Nandi Hills', county: 'Nandi', specializedFields: ["Education", "IT", "Business"], email: "info@ku.ac.ke" },
   { id: 'c4', name: 'Mama Ngina University College', category: 'Constituent', location: 'Gatundu', county: 'Kiambu', specializedFields: ["Maritime Studies", "Engineering", "Business"], email: "info@mnuc.ac.ke" },
   { id: 'c5', name: 'Kenya Advanced Institute of Science and Technology', category: 'Constituent', location: 'Konza', county: 'Machakos', specializedFields: ["Advanced Science", "Engineering", "Technology Research"], email: "info@kaist.ac.ke" },
