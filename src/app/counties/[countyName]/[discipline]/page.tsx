@@ -18,11 +18,11 @@ export default function CountyDisciplineInstitutionsPage() {
   const decodedDiscipline = decodeURIComponent(discipline as string);
   const db = useFirestore();
   
-  // Fetch real-time jobs in this county for this discipline/field
+  // Fetch real-time jobs in this county for this discipline
   const jobsRef = React.useMemo(() => (db ? collection(db, 'jobs') : null), [db]);
   const jobsQuery = React.useMemo(() => {
     if (!jobsRef || !decodedCounty || !decodedDiscipline) return null;
-    return query(jobsRef, where('county', '==', decodedCounty), where('field', '==', decodedDiscipline));
+    return query(jobsRef, where('county', '==', decodedCounty), where('discipline', '==', decodedDiscipline));
   }, [jobsRef, decodedCounty, decodedDiscipline]);
   
   const { data: dbJobs, loading: jobsLoading } = useCollection(jobsQuery);
@@ -33,7 +33,8 @@ export default function CountyDisciplineInstitutionsPage() {
       // An institution matches if it's in the county and has either static or real-time jobs
       const hasStaticJobs = STATIC_JOBS.some(job => 
         job.company.toLowerCase().includes(inst.name.toLowerCase()) && 
-        job.field.toLowerCase().includes(decodedDiscipline.toLowerCase())
+        (job.field.toLowerCase().includes(decodedDiscipline.toLowerCase()) || 
+         job.discipline?.toLowerCase() === decodedDiscipline.toLowerCase())
       );
       const hasRealJobs = dbJobs?.some(job => 
         job.company.toLowerCase().includes(inst.name.toLowerCase())

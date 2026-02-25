@@ -1,3 +1,4 @@
+
 /**
  * @fileOverview Centralized mock data service for jobs, institutions, and counties.
  * Updated to include exhaustive discipline mapping for all career fields.
@@ -10,6 +11,7 @@ export interface Job {
   location: string;
   county: string;
   field: string;
+  discipline?: string;
   type: string;
   posted: string;
   description: string;
@@ -87,6 +89,7 @@ export const JOBS: Job[] = [
     location: "Nairobi", 
     county: "Nairobi",
     field: "Banking & Finance", 
+    discipline: "Finance",
     type: "Full-time", 
     posted: "2h ago", 
     description: "Analyzing market trends and fiscal reports.",
@@ -99,6 +102,7 @@ export const JOBS: Job[] = [
     location: "Nairobi", 
     county: "Nairobi",
     field: "Health & Medical Sciences", 
+    discipline: "Nursing",
     type: "Shift-based", 
     posted: "5h ago", 
     description: "Providing high-quality patient care in the ER.",
@@ -111,6 +115,7 @@ export const JOBS: Job[] = [
     location: "Nairobi", 
     county: "Nairobi",
     field: "IT & Computer Science", 
+    discipline: "Software Development",
     type: "Remote", 
     posted: "1d ago", 
     description: "Leading the transition to cloud-native microservices.",
@@ -123,6 +128,7 @@ export const JOBS: Job[] = [
     location: "Mombasa", 
     county: "Mombasa",
     field: "Transport & Logistics", 
+    discipline: "Logistics & Supply Chain",
     type: "Full-time", 
     posted: "3h ago", 
     description: "Managing supply chain operations for international cargo.",
@@ -135,6 +141,7 @@ export const JOBS: Job[] = [
     location: "Kericho", 
     county: "Kericho",
     field: "Agriculture & Natural Resources", 
+    discipline: "Agronomy",
     type: "Full-time", 
     posted: "4h ago", 
     description: "Supporting farmers in optimizing tea production and quality.",
@@ -147,6 +154,7 @@ export const JOBS: Job[] = [
     location: "Kisumu", 
     county: "Kisumu",
     field: "Engineering & Technical Fields", 
+    discipline: "Civil Engineering",
     type: "Full-time", 
     posted: "6h ago", 
     description: "Supervising infrastructure development and road construction.",
@@ -159,6 +167,7 @@ export const JOBS: Job[] = [
     location: "Nyeri", 
     county: "Nyeri",
     field: "Education & Training", 
+    discipline: "Secondary Education",
     type: "Permanent", 
     posted: "1d ago", 
     description: "Teaching STEM subjects to high school students.",
@@ -171,6 +180,7 @@ export const JOBS: Job[] = [
     location: "Nairobi", 
     county: "Nairobi",
     field: "Arts & Media", 
+    discipline: "Journalism",
     type: "Contract", 
     posted: "12h ago", 
     description: "Producing engaging digital content and investigative journalism.",
@@ -183,6 +193,7 @@ export const JOBS: Job[] = [
     location: "Nairobi", 
     county: "Nairobi",
     field: "Hospitality & Tourism", 
+    discipline: "Culinary Arts",
     type: "Full-time", 
     posted: "2d ago", 
     description: "Overseeing kitchen operations and menu innovation.",

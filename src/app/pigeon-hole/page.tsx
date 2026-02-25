@@ -23,7 +23,7 @@ import {
 import { useUser, useFirestore, useDoc, useCollection } from '@/firebase';
 import { doc, collection, addDoc, query, where, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { CAREER_FIELDS, COUNTIES } from '@/services/data-service';
+import { CAREER_FIELDS, COUNTIES, DISCIPLINE_MAPPING } from '@/services/data-service';
 
 export default function PigeonHolePage() {
   const { user } = useUser();
@@ -31,6 +31,7 @@ export default function PigeonHolePage() {
   const { toast } = useToast();
   const [isPosting, setIsPosting] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [selectedField, setSelectedField] = useState(CAREER_FIELDS[0]);
 
   const userDocRef = React.useMemo(() => (db && user?.uid ? doc(db, 'users', user.uid) : null), [db, user?.uid]);
   const { data: profile } = useDoc(userDocRef);
@@ -54,6 +55,7 @@ export default function PigeonHolePage() {
       location: formData.get('location'),
       county: formData.get('county'),
       field: formData.get('field'),
+      discipline: formData.get('discipline'),
       type: formData.get('type'),
       description: formData.get('description'),
       status: 'active',
@@ -102,10 +104,10 @@ export default function PigeonHolePage() {
                 <Plus className="h-4 w-4" /> Post New Vacancy
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[500px]">
+            <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Post a New Vacancy</DialogTitle>
-                <DialogDescription>Fill in the details for your new institutional listing.</DialogDescription>
+                <DialogDescription>Fill in the details for your new institutional listing. Specify the career field and discipline.</DialogDescription>
               </DialogHeader>
               <form onSubmit={handlePostJob} className="space-y-4 pt-4">
                 <div className="grid gap-2">
@@ -115,26 +117,44 @@ export default function PigeonHolePage() {
                 <div className="grid grid-cols-2 gap-4">
                   <div className="grid gap-2">
                     <Label htmlFor="field">Career Field</Label>
-                    <select className="w-full h-10 px-3 bg-muted border-none rounded text-sm" name="field" required>
+                    <select 
+                      className="w-full h-10 px-3 bg-muted border-none rounded text-sm" 
+                      name="field" 
+                      required
+                      value={selectedField}
+                      onChange={(e) => setSelectedField(e.target.value)}
+                    >
                       {CAREER_FIELDS.map(f => <option key={f} value={f}>{f}</option>)}
                     </select>
                   </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="discipline">Professional Discipline</Label>
+                    <select 
+                      className="w-full h-10 px-3 bg-muted border-none rounded text-sm" 
+                      name="discipline" 
+                      required
+                    >
+                      {DISCIPLINE_MAPPING[selectedField]?.map(d => (
+                        <option key={d} value={d}>{d}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
                   <div className="grid gap-2">
                     <Label htmlFor="county">County</Label>
                     <select className="w-full h-10 px-3 bg-muted border-none rounded text-sm" name="county" required>
                       {COUNTIES.map(c => <option key={c} value={c}>{c}</option>)}
                     </select>
                   </div>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="grid gap-2">
-                    <Label htmlFor="location">Specific Location</Label>
-                    <Input id="location" name="location" placeholder="e.g. Westlands" required />
-                  </div>
                   <div className="grid gap-2">
                     <Label htmlFor="type">Employment Type</Label>
                     <Input id="type" name="type" placeholder="Full-time / Contract" required />
                   </div>
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="location">Specific Location</Label>
+                  <Input id="location" name="location" placeholder="e.g. Westlands" required />
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="description">Short Description</Label>
@@ -198,6 +218,7 @@ export default function PigeonHolePage() {
                           <h3 className="text-xl font-bold mb-1">{job.title}</h3>
                           <div className="flex gap-4 text-sm text-muted-foreground">
                             <span>{job.field}</span>
+                            <span>{job.discipline}</span>
                             <span>{job.county}</span>
                             <Badge variant="outline">{job.status}</Badge>
                           </div>
