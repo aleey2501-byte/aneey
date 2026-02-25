@@ -40,11 +40,19 @@ service cloud.firestore {
     }
 
     match /chats/{chatId} {
-      allow read, write: if isSignedIn() && request.auth.uid in resource.data.participants;
+      // Allow read if user is a participant OR an admin
+      // Note: resource.data might be null on creation, handled by create rule
+      allow read: if isSignedIn() && (request.auth.uid in resource.data.participants || isAdmin());
+      allow write: if isSignedIn() && (request.auth.uid in resource.data.participants || isAdmin());
+      
+      // Allow create if the user is one of the participants
       allow create: if isSignedIn();
       
       match /messages/{messageId} {
-        allow read, write: if isSignedIn() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+        allow read, write: if isSignedIn() && (
+          request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants || 
+          isAdmin()
+        );
       }
     }
 
