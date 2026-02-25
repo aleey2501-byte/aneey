@@ -1,7 +1,6 @@
 import type {Metadata} from 'next';
 import './globals.css';
 import { Navbar } from '@/components/navigation/navbar';
-import { SamChat } from '@/components/chat/sam-chat';
 import { Toaster } from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
@@ -26,7 +25,6 @@ export default function RootLayout({
         <main className="flex-1">
           {children}
         </main>
-        <SamChat />
         <Toaster />
       </body>
     </html>
