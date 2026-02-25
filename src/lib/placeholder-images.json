@@ -1,3 +1,34 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "hero-bg",
+      "description": "Abstract collaborative workspace with warm lighting",
+      "imageUrl": "https://images.unsplash.com/photo-1765366417033-5d74f04ca77a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxjb2xsYWJvcmF0aXZlJTIwb2ZmaWNlfGVufDB8fHx8MTc3MTk5ODA3M3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "collaborative office"
+    },
+    {
+      "id": "institution-generic",
+      "description": "Modern corporate building architecture",
+      "imageUrl": "https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxjb3Jwb3JhdGUlMjBidWlsZGluZ3xlbnwwfHx8fDE3NzE4ODk2NDF8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "corporate building"
+    },
+    {
+      "id": "university-generic",
+      "description": "Academic campus library or hall",
+      "imageUrl": "https://images.unsplash.com/photo-1577985043696-8bd54d9f093f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8dW5pdmVyc2l0eSUyMGNhbXB1c3xlbnwwfHx8fDE3NzE5NTEwMTF8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "university campus"
+    },
+    {
+      "id": "career-field-banking",
+      "description": "Financial district skyscraper",
+      "imageUrl": "https://images.unsplash.com/photo-1508385082359-f38ae991e8f2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxmaW5hbmNlJTIwYnVpbGRpbmd8ZW58MHx8fHwxNzcxOTk4MDczfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "finance building"
+    },
+    {
+      "id": "career-field-medicine",
+      "description": "Modern medical research facility",
+      "imageUrl": "https://images.unsplash.com/photo-1710074213379-2a9c2653046a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8bWVkaWNhbCUyMGhvc3BpdGFsfGVufDB8fHx8MTc3MTg5NDkxNHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "medical hospital"
+    }
+  ]
 }
