@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { GraduationCap, Search, ExternalLink, MapPin, Building, School } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { UNIVERSITIES, UniversityData } from '@/services/data-service';
+import Link from 'next/link';
 
 export default function UniversityHubPage() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -156,9 +157,11 @@ function UniversityCard({ uni }: { uni: UniversityData }) {
         </div>
       </CardContent>
       <CardFooter className="pt-0">
-        <Button variant="ghost" className="w-full h-12 rounded-2xl hover:bg-primary/5 text-primary font-bold gap-2">
-          View Learner Profiles <ExternalLink className="h-4 w-4" />
-        </Button>
+        <Link href={`/universities/${uni.id}`} className="w-full">
+          <Button variant="ghost" className="w-full h-12 rounded-2xl hover:bg-primary/5 text-primary font-bold gap-2">
+            View Learner Profiles <ExternalLink className="h-4 w-4" />
+          </Button>
+        </Link>
       </CardFooter>
     </Card>
   );

@@ -1,0 +1,70 @@
+
+"use client"
+
+import React from 'react';
+import { useParams } from 'next/navigation';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { GraduationCap, ArrowLeft, ChevronRight, BookOpen } from 'lucide-react';
+import Link from 'next/link';
+import { UNIVERSITIES } from '@/services/data-service';
+
+export default function UniversitySpecializedFieldsPage() {
+  const { id } = useParams();
+  const university = UNIVERSITIES.find(u => u.id === id);
+
+  if (!university) {
+    return (
+      <div className="container mx-auto py-24 text-center">
+        <h1 className="text-3xl font-bold mb-4">University Hub not found</h1>
+        <Button asChild><Link href="/universities">Back to Hubs</Link></Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="container mx-auto py-16 px-4">
+      <Link href="/universities">
+        <Button variant="ghost" className="mb-8 gap-2">
+          <ArrowLeft className="h-4 w-4" /> Back to University Hub
+        </Button>
+      </Link>
+
+      <div className="flex flex-col md:flex-row items-center gap-8 mb-16 p-8 bg-primary/5 rounded-[2.5rem] border border-primary/10">
+        <div className="h-24 w-24 bg-primary rounded-3xl flex items-center justify-center text-primary-foreground shadow-lg">
+          <GraduationCap className="h-12 w-12" />
+        </div>
+        <div>
+          <h1 className="text-5xl font-headline font-bold mb-2">{university.name}</h1>
+          <p className="text-xl text-muted-foreground">Select a specialized field to view verified learner profiles.</p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {university.specializedFields.map((field) => (
+          <Link key={field} href={`/universities/${id}/${encodeURIComponent(field)}`}>
+            <Card className="hover:shadow-xl transition-all border-muted group cursor-pointer overflow-hidden">
+              <CardContent className="p-8 flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  <div className="h-12 w-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                    <BookOpen className="h-6 w-6" />
+                  </div>
+                  <span className="text-xl font-bold group-hover:text-primary transition-colors">{field}</span>
+                </div>
+                <ChevronRight className="h-6 w-6 text-muted-foreground group-hover:translate-x-1 group-hover:text-primary transition-all" />
+              </CardContent>
+            </Card>
+          </Link>
+        ))}
+      </div>
+
+      {university.specializedFields.length === 0 && (
+        <div className="text-center py-24 bg-muted/20 rounded-3xl border border-dashed">
+          <GraduationCap className="h-16 w-16 text-muted-foreground/30 mx-auto mb-6" />
+          <h2 className="text-2xl font-bold mb-2">No specialized fields listed</h2>
+          <p className="text-muted-foreground">Currently, there are no specific academic specializations registered for this hub.</p>
+        </div>
+      )}
+    </div>
+  );
+}
