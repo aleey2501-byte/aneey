@@ -4,10 +4,12 @@
 import React, { useState, useEffect } from 'react';
 import { PhoenixLogo } from '@/components/icons/phoenix-logo';
 import { cn } from '@/lib/utils';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 export function LoadingScreen() {
   const [isVisible, setIsVisible] = useState(true);
   const [progress, setProgress] = useState(0);
+  const loadingImg = PlaceHolderImages.find(img => img.id === 'loading-courses');
 
   useEffect(() => {
     // Progress bar simulation
@@ -39,9 +41,22 @@ export function LoadingScreen() {
       "fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-foreground transition-opacity duration-1000",
       progress === 100 ? "opacity-0 pointer-events-none" : "opacity-100"
     )}>
+      {/* Dynamic Background Image */}
+      <div className="absolute inset-0 z-0">
+        <div 
+          className="absolute inset-0 bg-cover bg-center opacity-20 scale-110 transition-transform duration-[7000ms] ease-out"
+          style={{ 
+            backgroundImage: `url(${loadingImg?.imageUrl})`,
+            transform: `scale(${1.1 - (progress / 1000)})` 
+          }}
+          data-ai-hint={loadingImg?.imageHint}
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-foreground via-foreground/80 to-foreground" />
+      </div>
+
       {/* Background Glow Effect */}
-      <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-primary/20 rounded-full blur-[120px] animate-pulse" />
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-primary/20 rounded-full blur-[120px] animate-pulse" />
       </div>
 
       <div className="relative z-10 flex flex-col items-center">
@@ -71,7 +86,7 @@ export function LoadingScreen() {
         
         {/* Loading Text */}
         <span className="mt-4 text-[10px] text-muted-foreground uppercase tracking-[0.5em] font-bold">
-          {progress < 40 ? 'Initializing Hubs' : progress < 80 ? 'Connecting Network' : 'Rising'}
+          {progress < 30 ? 'Cataloguing Courses' : progress < 60 ? 'Analyzing Academic Paths' : progress < 90 ? 'Preparing Career Hubs' : 'Rising'}
         </span>
       </div>
 
