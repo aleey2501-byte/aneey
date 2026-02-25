@@ -1,3 +1,4 @@
+
 "use client"
 
 import React from 'react';
@@ -11,7 +12,7 @@ import {
   NavigationMenuList,
   navigationMenuTriggerStyle
 } from '@/components/ui/navigation-menu';
-import { Briefcase, GraduationCap, Building2, ShieldCheck, LayoutDashboard, User, UserCircle, Building } from 'lucide-react';
+import { Briefcase, GraduationCap, Building2, ShieldCheck, LayoutDashboard, User, UserCircle, Building, MessageSquare } from 'lucide-react';
 import { useUser, useDoc, useFirestore } from '@/firebase';
 import { doc } from 'firebase/firestore';
 
@@ -75,14 +76,24 @@ export function Navbar() {
                 </NavigationMenuLink>
               </NavigationMenuItem>
               {isInstitution && (
-                <NavigationMenuItem>
-                  <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
-                    <Link href="/pigeon-hole">
-                      <Building className="mr-2 h-4 w-4 text-accent" />
-                      Pigeon Hole
-                    </Link>
-                  </NavigationMenuLink>
-                </NavigationMenuItem>
+                <>
+                  <NavigationMenuItem>
+                    <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
+                      <Link href="/pigeon-hole">
+                        <Building className="mr-2 h-4 w-4 text-accent" />
+                        Pigeon Hole
+                      </Link>
+                    </NavigationMenuLink>
+                  </NavigationMenuItem>
+                  <NavigationMenuItem>
+                    <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
+                      <Link href="/inbox">
+                        <MessageSquare className="mr-2 h-4 w-4 text-primary" />
+                        Inbox
+                      </Link>
+                    </NavigationMenuLink>
+                  </NavigationMenuItem>
+                </>
               )}
               {isAdmin && (
                 <NavigationMenuItem>

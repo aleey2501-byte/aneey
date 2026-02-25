@@ -17,7 +17,9 @@
         "institutionId": { "type": "string", "description": "Optional link to an institution entity." },
         "bio": { "type": "string" },
         "location": { "type": "string" },
-        "updatedAt": { "type": "string", "format": "date-time" }
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "field": { "type": "string" },
+        "county": { "type": "string" }
       },
       "required": ["uid", "email", "role"]
     },
@@ -30,12 +32,12 @@
         "location": { "type": "string" },
         "county": { "type": "string" },
         "field": { "type": "string" },
-        "discipline": { "type": "string", "description": "Specific professional discipline within the career field." },
+        "discipline": { "type": "string" },
         "type": { "type": "string" },
         "posted": { "type": "string" },
         "description": { "type": "string" },
         "status": { "type": "string", "enum": ["active", "pending", "closed"] },
-        "postedBy": { "type": "string", "description": "UID of the user who posted the job." }
+        "postedBy": { "type": "string" }
       },
       "required": ["title", "company", "field", "discipline", "status", "county"]
     },
@@ -52,6 +54,26 @@
         "appliedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "jobId", "status"]
+    },
+    "Chat": {
+      "title": "Private Chat",
+      "type": "object",
+      "properties": {
+        "participants": { "type": "array", "items": { "type": "string" } },
+        "participantNames": { "type": "object" },
+        "lastMessage": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "ChatMessage": {
+      "title": "Chat Message",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "text": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      }
     }
   },
   "auth": {
@@ -69,6 +91,14 @@
     "/applications/{applicationId}": {
       "schema": "Application",
       "description": "User job applications tracker."
+    },
+    "/chats/{chatId}": {
+      "schema": "Chat",
+      "description": "Private institutional conversations."
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": "ChatMessage",
+      "description": "Individual messages within a chat."
     }
   }
 }

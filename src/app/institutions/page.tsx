@@ -22,7 +22,7 @@ export default function InstitutionsPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto w-full">
         {/* Institution to Institution */}
-        <Link href="/private-hub" className="group">
+        <Link href="/institutions/collaboration" className="group">
           <Card className="h-full border-none bg-muted/30 hover:bg-primary transition-all duration-500 rounded-[2.5rem] overflow-hidden group-hover:shadow-2xl group-hover:-translate-y-2">
             <CardContent className="p-10 flex flex-col items-center text-center h-full">
               <div className="mb-8 p-5 bg-background rounded-2xl shadow-sm group-hover:scale-110 transition-transform duration-500 text-primary">
@@ -33,7 +33,7 @@ export default function InstitutionsPage() {
                 Foster inter-institutional collaboration, staff secondment, and shared industry challenges across verticals.
               </p>
               <Button variant="outline" className="w-full h-12 rounded-xl border-primary text-primary group-hover:bg-white group-hover:text-primary group-hover:border-white font-bold uppercase tracking-widest text-xs">
-                Enter Private Hubs <ArrowRight className="ml-2 h-4 w-4" />
+                Vertical Collaboration <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </CardContent>
           </Card>
