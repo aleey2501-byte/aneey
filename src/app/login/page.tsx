@@ -46,10 +46,16 @@ export default function LoginPage() {
       }
     } catch (error: any) {
       console.error("Login error:", error);
+      let errorMessage = "Please check your credentials or ensure you have an account.";
+      
+      if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
+        errorMessage = "Invalid email or password. If you don't have an account, please sign up first.";
+      }
+
       toast({
         variant: "destructive",
         title: "Authentication Failed",
-        description: error.message || "Please check your credentials or ensure you have an account.",
+        description: errorMessage,
       });
     } finally {
       setIsLoading(false);
@@ -176,9 +182,9 @@ export default function LoginPage() {
           
           <Alert variant="default" className="bg-primary/5 border-primary/20 mt-4 text-left">
             <AlertCircle className="h-4 w-4 text-primary" />
-            <AlertTitle className="text-xs font-bold">Quick Tip</AlertTitle>
+            <AlertTitle className="text-xs font-bold">Sign-in Tip</AlertTitle>
             <AlertDescription className="text-[10px]">
-              If login fails, ensure you've enabled the "Email/Password" provider in your Firebase Console.
+              If you just registered, make sure you're using the same email and password. If the error persists, try creating a new account or using Google Sign-in.
             </AlertDescription>
           </Alert>
 
