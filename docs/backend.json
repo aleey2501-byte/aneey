@@ -78,6 +78,7 @@
         "lastMessage": { "type": "string" },
         "type": { "type": "string", "enum": ["i2i", "i2u", "group"] },
         "groupName": { "type": "string" },
+        "password": { "type": "string", "description": "Optional access password for group channels." },
         "pool": { "type": "string", "enum": ["pre-graduate", "post-graduate"] },
         "field": { "type": "string", "description": "The professional vertical this chat belongs to." },
         "updatedAt": { "type": "string", "format": "date-time" }

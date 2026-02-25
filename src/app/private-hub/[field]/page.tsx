@@ -59,7 +59,13 @@ export default function SecureVerticalHubPage() {
   const [discussionStep, setDiscussionStep] = useState<'options' | 'direct' | 'create-group' | 'my-groups'>('options');
   const [selectedForGroup, setSelectedParticipants] = useState<string[]>([]);
   const [groupName, setGroupName] = useState('');
+  const [groupPassword, setGroupPassword] = useState('');
   const [isCreatingGroup, setIsCreatingGroup] = useState(false);
+
+  // Password verification states
+  const [isPasswordVerifyOpen, setIsPasswordVerifyOpen] = useState(false);
+  const [passwordToVerify, setPasswordToVerify] = useState('');
+  const [activeGroupToEnter, setActiveGroupToVerify] = useState<any>(null);
 
   const userDocRef = React.useMemo(() => (db && user?.uid ? doc(db, 'users', user.uid) : null), [db, user?.uid]);
   const { data: profile, loading: profileLoading } = useDoc(userDocRef);
@@ -141,17 +147,37 @@ export default function SecureVerticalHubPage() {
         participantNames,
         type: 'group',
         groupName: groupName.trim(),
+        password: groupPassword.trim() || null,
         field: decodedField,
         updatedAt: serverTimestamp(),
         createdAt: serverTimestamp()
       });
 
-      toast({ title: "Group Created", description: "The institutional group is now live." });
+      toast({ title: "Group Created", description: "The institutional group is now live with password protection." });
       router.push(`/institutions/chat/${newChatRef.id}`);
     } catch (error) {
       toast({ title: "Creation Error", description: "Could not create collaboration group.", variant: "destructive" });
     } finally {
       setIsCreatingGroup(false);
+    }
+  };
+
+  const handleEnterGroup = (chat: any) => {
+    if (chat.password) {
+      setActiveGroupToVerify(chat);
+      setIsPasswordVerifyOpen(true);
+    } else {
+      router.push(`/institutions/chat/${chat.id}`);
+    }
+  };
+
+  const verifyAndEnterGroup = () => {
+    if (passwordToVerify === activeGroupToEnter?.password) {
+      setIsPasswordVerifyOpen(false);
+      setPasswordToVerify('');
+      router.push(`/institutions/chat/${activeGroupToEnter.id}`);
+    } else {
+      toast({ title: "Access Denied", description: "Incorrect password for this secure channel.", variant: "destructive" });
     }
   };
 
@@ -283,9 +309,15 @@ export default function SecureVerticalHubPage() {
                   {discussionStep === 'create-group' && (
                     <div className="space-y-6">
                       <Button variant="ghost" size="sm" className="mb-2 gap-2" onClick={() => setDiscussionStep('options')}><ArrowLeft className="h-4 w-4" /> Back</Button>
-                      <div className="space-y-2">
-                        <Label className="font-bold">Group Channel Name</Label>
-                        <Input placeholder="e.g. Regional Banking Standards Taskforce" value={groupName} onChange={e => setGroupName(e.target.value)} />
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label className="font-bold">Group Channel Name</Label>
+                          <Input placeholder="e.g. Regional Taskforce" value={groupName} onChange={e => setGroupName(e.target.value)} />
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="font-bold flex items-center gap-2"><Lock className="h-3 w-3" /> Access Password</Label>
+                          <Input type="password" placeholder="Set channel key" value={groupPassword} onChange={e => setGroupPassword(e.target.value)} />
+                        </div>
                       </div>
                       <div className="space-y-3">
                         <Label className="font-bold">Select Institutions to Invite</Label>
@@ -303,7 +335,7 @@ export default function SecureVerticalHubPage() {
                       </div>
                       <Button className="w-full bg-primary h-12 font-bold gap-2" onClick={createGroupChat} disabled={isCreatingGroup}>
                         {isCreatingGroup ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-                        Create Group & Send Invites
+                        Create Secure Group & Send Invites
                       </Button>
                     </div>
                   )}
@@ -314,11 +346,16 @@ export default function SecureVerticalHubPage() {
                       {loadingGroups ? <div className="py-12 flex justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div> : 
                         myGroups && myGroups.length > 0 ? (
                           myGroups.map((chat: any) => (
-                            <Card key={chat.id} className="hover:border-primary/50 transition-all cursor-pointer group" onClick={() => router.push(`/institutions/chat/${chat.id}`)}>
+                            <Card key={chat.id} className="hover:border-primary/50 transition-all cursor-pointer group" onClick={() => handleEnterGroup(chat)}>
                               <CardContent className="p-4 flex items-center justify-between">
                                 <div className="flex items-center gap-4">
                                   <div className="h-10 w-10 bg-accent/10 rounded flex items-center justify-center text-accent"><Users2 className="h-5 w-5" /></div>
-                                  <div><h4 className="font-bold text-sm">{chat.groupName}</h4><p className="text-[10px] text-muted-foreground">{chat.participants.length} Members</p></div>
+                                  <div>
+                                    <h4 className="font-bold text-sm">{chat.groupName}</h4>
+                                    <p className="text-[10px] text-muted-foreground flex items-center gap-1">
+                                      {chat.participants.length} Members {chat.password && <Lock className="h-2.5 w-2.5" />}
+                                    </p>
+                                  </div>
                                 </div>
                                 <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-all" />
                               </CardContent>
@@ -337,6 +374,30 @@ export default function SecureVerticalHubPage() {
             </Dialog>
           </div>
         </div>
+
+        {/* Password Verification Dialog */}
+        <Dialog open={isPasswordVerifyOpen} onOpenChange={setIsPasswordVerifyOpen}>
+          <DialogContent className="sm:max-w-[400px]">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2"><Lock className="h-5 w-5 text-primary" /> Secure Channel Access</DialogTitle>
+              <DialogDescription>Enter the access password for "{activeGroupToEnter?.groupName}".</DialogDescription>
+            </DialogHeader>
+            <div className="py-4">
+              <Label className="font-bold mb-2 block">Channel Key</Label>
+              <Input 
+                type="password" 
+                placeholder="Enter password..." 
+                value={passwordToVerify} 
+                onChange={e => setPasswordToVerify(e.target.value)}
+                autoFocus
+              />
+            </div>
+            <DialogFooter>
+              <Button variant="ghost" onClick={() => setIsPasswordVerifyOpen(false)}>Cancel</Button>
+              <Button className="bg-primary px-8 font-bold" onClick={verifyAndEnterGroup}>Enter Channel</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-8">
