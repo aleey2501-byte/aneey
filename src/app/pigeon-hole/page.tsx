@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { 
   Briefcase, 
   AlertCircle, 
@@ -21,12 +21,15 @@ import {
   Users,
   Settings,
   GraduationCap,
-  UserPlus
+  UserPlus,
+  ArrowLeft,
+  Mail,
+  Building2
 } from 'lucide-react';
 import { useUser, useFirestore, useDoc, useCollection } from '@/firebase';
 import { doc, collection, addDoc, query, where, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { CAREER_FIELDS, COUNTIES, DISCIPLINE_MAPPING } from '@/services/data-service';
+import { CAREER_FIELDS, COUNTIES, DISCIPLINE_MAPPING, INSTITUTIONS, UNIVERSITIES } from '@/services/data-service';
 
 export default function PigeonHolePage() {
   const { user } = useUser();
@@ -35,22 +38,22 @@ export default function PigeonHolePage() {
   const [isPosting, setIsPosting] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isStudentDialogOpen, setIsStudentDialogOpen] = useState(false);
+  const [isBroadcastOpen, setIsBroadcastOpen] = useState(false);
+  const [broadcastStep, setBroadcastStep] = useState<'options' | 'institutions' | 'universities'>('options');
   const [selectedField, setSelectedField] = useState(CAREER_FIELDS[0]);
 
   const userDocRef = React.useMemo(() => (db && user?.uid ? doc(db, 'users', user.uid) : null), [db, user?.uid]);
   const { data: profile } = useDoc(userDocRef);
 
   const isUniversity = profile?.role === 'university';
-  const universityId = profile?.institutionId || user?.uid; // Fallback to UID if institutionId not set
+  const universityId = profile?.institutionId || user?.uid;
 
-  // Fetch jobs if institution
   const jobsQuery = React.useMemo(() => {
     if (!db || !user?.uid || isUniversity) return null;
     return query(collection(db, 'jobs'), where('postedBy', '==', user.uid));
   }, [db, user?.uid, isUniversity]);
   const { data: myJobs, loading: jobsLoading } = useCollection(jobsQuery);
 
-  // Fetch students if university
   const studentsQuery = React.useMemo(() => {
     if (!db || !universityId || !isUniversity) return null;
     return collection(db, 'universities', universityId, 'students');
@@ -301,21 +304,21 @@ export default function PigeonHolePage() {
           <Tabs defaultValue={isUniversity ? "students" : "vacancies"} className="w-full">
             <TabsList className="grid w-full grid-cols-4 h-14 bg-muted/30">
               {isUniversity ? (
-                <TabsTrigger value="students" className="data-[state=active]:bg-white h-10 gap-2">
+                <TabsTrigger value="students" className="data-[state=active]:bg-white h-10 gap-2 font-bold">
                   <Users className="h-4 w-4" /> Learner Pool
                 </TabsTrigger>
               ) : (
-                <TabsTrigger value="vacancies" className="data-[state=active]:bg-white h-10 gap-2">
+                <TabsTrigger value="vacancies" className="data-[state=active]:bg-white h-10 gap-2 font-bold">
                   <Briefcase className="h-4 w-4" /> Vacancies
                 </TabsTrigger>
               )}
-              <TabsTrigger value="issues" className="data-[state=active]:bg-white h-10 gap-2">
+              <TabsTrigger value="issues" className="data-[state=active]:bg-white h-10 gap-2 font-bold">
                 <AlertCircle className="h-4 w-4" /> Issues
               </TabsTrigger>
-              <TabsTrigger value="skills" className="data-[state=active]:bg-white h-10 gap-2">
+              <TabsTrigger value="skills" className="data-[state=active]:bg-white h-10 gap-2 font-bold">
                 <Users className="h-4 w-4" /> Skills
               </TabsTrigger>
-              <TabsTrigger value="partnerships" className="data-[state=active]:bg-white h-10 gap-2">
+              <TabsTrigger value="partnerships" className="data-[state=active]:bg-white h-10 gap-2 font-bold">
                 <Handshake className="h-4 w-4" /> Partnerships
               </TabsTrigger>
             </TabsList>
@@ -408,10 +411,95 @@ export default function PigeonHolePage() {
                 </CardHeader>
                 <CardContent className="space-y-6">
                   <div className="space-y-4">
-                    <h4 className="font-bold text-sm uppercase tracking-wider text-muted-foreground">Reach Out</h4>
-                    <Button className={`${isUniversity ? 'bg-accent text-accent-foreground' : 'bg-primary text-primary-foreground'} gap-2`}>
-                      <Send className="h-4 w-4" /> Broadcast to Network
-                    </Button>
+                    <h4 className="font-bold text-sm uppercase tracking-wider text-muted-foreground">Broadcasting</h4>
+                    <Dialog open={isBroadcastOpen} onOpenChange={setIsBroadcastOpen}>
+                      <DialogTrigger asChild>
+                        <Button 
+                          className={`${isUniversity ? 'bg-accent text-accent-foreground' : 'bg-primary text-primary-foreground'} gap-2 w-full md:w-auto h-12 font-bold`}
+                          onClick={() => setBroadcastStep('options')}
+                        >
+                          <Send className="h-4 w-4" /> Broadcast to Network
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="sm:max-w-[500px]">
+                        <DialogHeader>
+                          <DialogTitle className="text-2xl font-headline font-bold">
+                            {broadcastStep === 'options' ? 'Broadcast to Network' : broadcastStep === 'institutions' ? 'Institutions Available' : 'Universities Available'}
+                          </DialogTitle>
+                          <DialogDescription>
+                            {broadcastStep === 'options' 
+                              ? 'Choose the target sector for your broadcast inquiry.' 
+                              : `List of registered ${broadcastStep} in the Samaritan network.`}
+                          </DialogDescription>
+                        </DialogHeader>
+
+                        {broadcastStep === 'options' && (
+                          <div className="grid gap-4 py-4">
+                            <Button 
+                              variant="outline" 
+                              className="h-16 text-lg font-bold gap-3 justify-between group"
+                              onClick={() => setBroadcastStep('institutions')}
+                            >
+                              <div className="flex items-center gap-3">
+                                <Building2 className="h-6 w-6 text-primary" />
+                                <span>Institutions Available</span>
+                              </div>
+                              <ArrowLeft className="h-5 w-5 rotate-180 text-muted-foreground group-hover:text-primary transition-transform" />
+                            </Button>
+                            <Button 
+                              variant="outline" 
+                              className="h-16 text-lg font-bold gap-3 justify-between group"
+                              onClick={() => setBroadcastStep('universities')}
+                            >
+                              <div className="flex items-center gap-3">
+                                <GraduationCap className="h-6 w-6 text-accent" />
+                                <span>Universities Available</span>
+                              </div>
+                              <ArrowLeft className="h-5 w-5 rotate-180 text-muted-foreground group-hover:text-accent transition-transform" />
+                            </Button>
+                          </div>
+                        )}
+
+                        {(broadcastStep === 'institutions' || broadcastStep === 'universities') && (
+                          <div className="space-y-4 py-4">
+                            <Button variant="ghost" className="mb-2 p-0 h-auto gap-2 text-primary font-bold" onClick={() => setBroadcastStep('options')}>
+                              <ArrowLeft className="h-4 w-4" /> Back to Options
+                            </Button>
+                            <div className="max-h-[300px] overflow-y-auto space-y-2 border rounded-md p-2">
+                              {broadcastStep === 'institutions' ? (
+                                INSTITUTIONS.map(inst => (
+                                  <div key={inst.id} className="flex items-center justify-between p-3 rounded hover:bg-muted/50 transition-colors border-b last:border-0">
+                                    <div className="flex flex-col">
+                                      <span className="font-bold text-sm">{inst.name}</span>
+                                      <span className="text-xs text-muted-foreground">{inst.sector}</span>
+                                    </div>
+                                    <Button variant="ghost" size="sm" className="gap-2 text-primary h-8" onClick={() => window.location.href = `mailto:${inst.email}`}>
+                                      <Mail className="h-3 w-3" /> {inst.email}
+                                    </Button>
+                                  </div>
+                                ))
+                              ) : (
+                                UNIVERSITIES.map(uni => (
+                                  <div key={uni.id} className="flex items-center justify-between p-3 rounded hover:bg-muted/50 transition-colors border-b last:border-0">
+                                    <div className="flex flex-col">
+                                      <span className="font-bold text-sm">{uni.name}</span>
+                                      <span className="text-xs text-muted-foreground">{uni.category} Hub</span>
+                                    </div>
+                                    <Button variant="ghost" size="sm" className="gap-2 text-accent h-8" onClick={() => window.location.href = `mailto:${uni.email}`}>
+                                      <Mail className="h-3 w-3" /> {uni.email}
+                                    </Button>
+                                  </div>
+                                ))
+                              )}
+                            </div>
+                          </div>
+                        )}
+
+                        <DialogFooter>
+                          <Button variant="ghost" onClick={() => setIsBroadcastOpen(false)}>Close</Button>
+                        </DialogFooter>
+                      </DialogContent>
+                    </Dialog>
                   </div>
                 </CardContent>
               </Card>
