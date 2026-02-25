@@ -78,9 +78,11 @@ export default function PrivateHubPage() {
                 </div>
               </CardContent>
               <CardFooter className="bg-muted/10 border-t mt-auto">
-                <Button className="w-full bg-foreground text-background hover:bg-primary hover:text-primary-foreground font-bold h-12 rounded-xl transition-all gap-2 group/btn">
-                  Enter Secure Hub <ChevronRight className="h-4 w-4 group-hover/btn:translate-x-1 transition-transform" />
-                </Button>
+                <Link href={`/private-hub/${encodeURIComponent(field)}`} className="w-full">
+                  <Button className="w-full bg-foreground text-background hover:bg-primary hover:text-primary-foreground font-bold h-12 rounded-xl transition-all gap-2 group/btn">
+                    Enter Secure Hub <ChevronRight className="h-4 w-4 group-hover/btn:translate-x-1 transition-transform" />
+                  </Button>
+                </Link>
               </CardFooter>
             </Card>
           ))}
