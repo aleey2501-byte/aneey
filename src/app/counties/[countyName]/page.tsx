@@ -1,3 +1,4 @@
+
 "use client"
 
 import React from 'react';
@@ -49,14 +50,21 @@ export default function CountyInstitutionsPage() {
           </div>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
             {PROFESSIONAL_DISCIPLINES.map((discipline) => (
-              <div key={discipline} className="flex items-center gap-2 text-sm font-medium text-muted-foreground bg-white/50 p-2 rounded border border-muted/50 hover:border-primary/30 transition-colors">
-                <div className="h-1.5 w-1.5 rounded-full bg-primary" />
-                {discipline}
-              </div>
+              <Link 
+                key={discipline} 
+                href={`/counties/${encodeURIComponent(decodedCounty)}/${encodeURIComponent(discipline)}`}
+                className="group"
+              >
+                <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground bg-white/50 p-2 rounded border border-muted/50 hover:border-primary hover:bg-primary/5 hover:text-primary transition-all">
+                  <div className="h-1.5 w-1.5 rounded-full bg-primary" />
+                  {discipline}
+                  <ArrowRight className="h-3 w-3 ml-auto opacity-0 group-hover:opacity-100 transition-opacity" />
+                </div>
+              </Link>
             ))}
           </div>
           <p className="mt-6 text-xs text-muted-foreground italic font-medium">
-            Institutions in {decodedCounty} are actively seeking candidates with backgrounds in these core disciplines.
+            Select a discipline above to see institutions and vacancies specialized in that field within {decodedCounty}.
           </p>
         </CardContent>
       </Card>
@@ -86,9 +94,9 @@ export default function CountyInstitutionsPage() {
               </p>
             </CardContent>
             <CardFooter className="pt-0">
-              <Link href={`/institutions/${inst.id}`} className="w-full">
+              <Link href={`/institutions/${inst.id}/vacancies`} className="w-full">
                 <Button variant="outline" className="w-full hover:bg-primary hover:text-primary-foreground gap-2 group">
-                  View Vacancies & Skills <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                  View Vacancies Table <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
                 </Button>
               </Link>
             </CardFooter>
