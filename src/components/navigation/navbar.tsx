@@ -28,7 +28,7 @@ export function Navbar() {
   const { data: profile } = useDoc(userDocRef);
 
   const isAdmin = user?.email === 'aleey2501@gmail.com' || user?.email === 'karaney734@gmail.com' || profile?.role === 'admin';
-  const isInstitution = profile?.role === 'institution';
+  const isInstitution = profile?.role === 'institution' || profile?.role === 'university';
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">

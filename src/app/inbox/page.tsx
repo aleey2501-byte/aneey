@@ -18,8 +18,7 @@ export default function InboxPage() {
     return query(
       collection(db, 'chats'),
       where('participants', 'array-contains', user.uid),
-      where('type', '!=', 'i2u'), // Filter out university chats from primary inbox
-      orderBy('type'),
+      where('type', 'in', ['i2i', 'group']), // focus on private hub discussions
       orderBy('updatedAt', 'desc')
     );
   }, [db, user]);
@@ -30,40 +29,40 @@ export default function InboxPage() {
     <div className="container mx-auto py-12 px-4 max-w-4xl">
       <div className="flex flex-col md:flex-row items-center justify-between mb-12 gap-6">
         <div className="flex items-center gap-4">
-          <div className="h-16 w-16 bg-accent rounded-2xl flex items-center justify-center text-accent-foreground shadow-lg">
+          <div className="h-16 w-16 bg-primary rounded-2xl flex items-center justify-center text-primary-foreground shadow-lg phoenix-glow">
             <MessageSquare className="h-8 w-8" />
           </div>
           <div>
-            <h1 className="text-4xl font-headline font-bold">Institutional Inbox</h1>
-            <p className="text-muted-foreground">Manage your private network and group collaborations.</p>
+            <h1 className="text-4xl font-headline font-bold">Private Hub Inbox</h1>
+            <p className="text-muted-foreground">Secure discussions and group collaborations from your career verticals.</p>
           </div>
         </div>
         <div className="flex gap-3">
           <Link href="/inbox-university">
-            <Button variant="outline" className="border-accent text-accent hover:bg-accent hover:text-white font-bold gap-2">
+            <Button variant="outline" className="border-accent text-accent hover:bg-accent hover:text-white font-bold gap-2 h-12 px-6 rounded-xl">
               <School className="h-4 w-4" /> University Inbox
             </Button>
           </Link>
           <Link href="/institutions/collaboration">
-            <Button className="bg-primary text-primary-foreground font-bold gap-2">
-              <UserPlus className="h-4 w-4" /> Find Partners
+            <Button className="bg-primary text-primary-foreground font-bold gap-2 h-12 px-6 rounded-xl shadow-lg">
+              <UserPlus className="h-4 w-4" /> New Discussion
             </Button>
           </Link>
         </div>
       </div>
 
-      <div className="mb-8 p-6 bg-primary/5 border border-primary/10 rounded-2xl flex items-center justify-between">
+      <div className="mb-8 p-6 bg-accent/5 border border-accent/10 rounded-2xl flex items-center justify-between">
         <div className="flex items-center gap-4">
           <div className="h-12 w-12 bg-white rounded-xl flex items-center justify-center shadow-sm">
-            <GraduationCap className="h-6 w-6 text-primary" />
+            <GraduationCap className="h-6 w-6 text-accent" />
           </div>
           <div>
-            <h3 className="font-bold">Talent Pipelines</h3>
-            <p className="text-sm text-muted-foreground">Looking for placement office contacts? Use the University Inbox.</p>
+            <h3 className="font-bold">Talent Pipeline Messages</h3>
+            <p className="text-sm text-muted-foreground">Inquiries sent to University Placement Offices are managed separately.</p>
           </div>
         </div>
         <Link href="/inbox-university">
-          <Button variant="link" className="font-bold text-primary">Open University Channels <ArrowRight className="ml-2 h-4 w-4" /></Button>
+          <Button variant="link" className="font-bold text-accent">Open University Inbox <ArrowRight className="ml-2 h-4 w-4" /></Button>
         </Link>
       </div>
 
@@ -80,7 +79,7 @@ export default function InboxPage() {
             
             return (
               <Link key={chat.id} href={`/institutions/chat/${chat.id}`}>
-                <Card className="hover:shadow-md transition-all group border-muted">
+                <Card className="hover:shadow-md transition-all group border-muted rounded-2xl overflow-hidden">
                   <CardContent className="p-6 flex items-center justify-between">
                     <div className="flex items-center gap-4">
                       <div className={`h-12 w-12 ${isGroup ? 'bg-accent/10 text-accent' : 'bg-primary/10 text-primary'} rounded-full flex items-center justify-center group-hover:bg-primary group-hover:text-primary-foreground transition-colors`}>
@@ -92,7 +91,7 @@ export default function InboxPage() {
                           {isGroup && <span className="text-[10px] bg-accent/10 text-accent px-2 py-0.5 rounded font-bold uppercase">Secure Group</span>}
                         </div>
                         <p className="text-sm text-muted-foreground flex items-center gap-1">
-                          <Clock className="h-3 w-3" /> Last active: {chat.updatedAt ? new Date(chat.updatedAt.seconds * 1000).toLocaleDateString() : 'Recently'}
+                          <Clock className="h-3 w-3" /> {chat.lastMessage || 'Open to view conversation'}
                         </p>
                       </div>
                     </div>
@@ -108,11 +107,11 @@ export default function InboxPage() {
       ) : (
         <div className="text-center py-24 bg-muted/20 rounded-[2.5rem] border border-dashed">
           <MessageSquare className="h-16 w-16 text-muted-foreground/30 mx-auto mb-6" />
-          <h3 className="text-2xl font-bold mb-2">Your Network is Empty</h3>
-          <p className="text-muted-foreground mb-8 max-w-md mx-auto">Start building your institutional vertical by finding partners in the collaboration hub.</p>
-          <Link href="/institutions/collaboration">
+          <h3 className="text-2xl font-bold mb-2">No Private Hub Messages</h3>
+          <p className="text-muted-foreground mb-8 max-w-md mx-auto">Initiate a secure discussion within your vertical or browse partners to start collaborating.</p>
+          <Link href="/private-hub">
             <Button size="lg" className="bg-primary text-primary-foreground font-bold h-14 px-8 rounded-2xl shadow-xl">
-              Initiate Collaboration
+              Go to Private Hubs
             </Button>
           </Link>
         </div>
