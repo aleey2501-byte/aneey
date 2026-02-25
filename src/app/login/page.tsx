@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useState } from 'react';
@@ -9,8 +10,9 @@ import { PhoenixLogo } from '@/components/icons/phoenix-logo';
 import { Chrome, Mail, Apple, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { signInWithEmailAndPassword } from 'firebase/auth';
-import { useAuth } from '@/firebase';
+import { signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { useAuth, useFirestore } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 
 export default function LoginPage() {
@@ -19,6 +21,7 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
   const auth = useAuth();
+  const db = useFirestore();
   const { toast } = useToast();
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -46,6 +49,46 @@ export default function LoginPage() {
         variant: "destructive",
         title: "Authentication Failed",
         description: error.message || "Please check your credentials.",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    if (!auth || !db) return;
+    setIsLoading(true);
+    
+    const provider = new GoogleAuthProvider();
+    try {
+      const result = await signInWithPopup(auth, provider);
+      const user = result.user;
+
+      // Check if profile exists, if not create one
+      const userDocRef = doc(db, 'users', user.uid);
+      const userDoc = await getDoc(userDocRef);
+
+      if (!userDoc.exists()) {
+        await setDoc(userDocRef, {
+          uid: user.uid,
+          email: user.email,
+          name: user.displayName || 'New User',
+          role: 'seeker',
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        });
+      }
+
+      toast({
+        title: "Signed in with Google",
+        description: `Welcome, ${user.displayName || 'User'}!`,
+      });
+      router.push('/dashboard');
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Google Sign-in Failed",
+        description: error.message || "Could not complete Google authentication.",
       });
     } finally {
       setIsLoading(false);
@@ -106,15 +149,14 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-4">
-            <Button variant="outline" className="h-12">
-              <Chrome className="h-5 w-5" />
-            </Button>
-            <Button variant="outline" className="h-12">
-              <Apple className="h-5 w-5" />
-            </Button>
-            <Button variant="outline" className="h-12">
-              <Mail className="h-5 w-5" />
+          <div className="grid grid-cols-1 gap-4">
+            <Button 
+              variant="outline" 
+              className="h-12 gap-3 font-bold" 
+              onClick={handleGoogleLogin}
+              disabled={isLoading}
+            >
+              <Chrome className="h-5 w-5" /> Sign in with Google
             </Button>
           </div>
         </CardContent>

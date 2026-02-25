@@ -8,11 +8,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PhoenixLogo } from '@/components/icons/phoenix-logo';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Chrome } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { createUserWithEmailAndPassword } from 'firebase/auth';
-import { doc, setDoc } from 'firebase/firestore';
+import { createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
+import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { useAuth, useFirestore } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 
@@ -58,6 +58,7 @@ export default function SignupPage() {
         role: role,
         field: role === 'institution' ? field : null,
         createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
       });
 
       toast({
@@ -71,6 +72,45 @@ export default function SignupPage() {
         variant: "destructive",
         title: "Registration Failed",
         description: error.message || "An error occurred during signup.",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleGoogleSignup = async () => {
+    if (!auth || !db) return;
+    setIsLoading(true);
+    
+    const provider = new GoogleAuthProvider();
+    try {
+      const result = await signInWithPopup(auth, provider);
+      const user = result.user;
+
+      const userDocRef = doc(db, 'users', user.uid);
+      const userDoc = await getDoc(userDocRef);
+
+      if (!userDoc.exists()) {
+        await setDoc(userDocRef, {
+          uid: user.uid,
+          email: user.email,
+          name: user.displayName || 'New User',
+          role: role, // Use current selected role from tabs
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        });
+      }
+
+      toast({
+        title: "Signed up with Google",
+        description: `Welcome, ${user.displayName || 'User'}!`,
+      });
+      router.push('/dashboard');
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Google Sign-up Failed",
+        description: error.message || "Could not complete Google authentication.",
       });
     } finally {
       setIsLoading(false);
@@ -95,6 +135,25 @@ export default function SignupPage() {
               <TabsTrigger value="university">University Hub</TabsTrigger>
             </TabsList>
           </Tabs>
+
+          <div className="mb-8">
+            <Button 
+              variant="outline" 
+              className="w-full h-12 gap-3 font-bold" 
+              onClick={handleGoogleSignup}
+              disabled={isLoading}
+            >
+              <Chrome className="h-5 w-5" /> Sign up with Google
+            </Button>
+            <div className="relative my-6">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t border-muted" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-background px-2 text-muted-foreground font-bold">Or register with email</span>
+              </div>
+            </div>
+          </div>
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
