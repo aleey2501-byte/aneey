@@ -1,3 +1,4 @@
+
 "use client"
 
 import React from 'react';
@@ -6,7 +7,7 @@ import { doc, collection, query, where } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { LayoutDashboard, User, Briefcase, Bell, ArrowRight, Loader2, MapPin } from 'lucide-react';
+import { LayoutDashboard, User, Briefcase, Bell, ArrowRight, Loader2, MapPin, MessageSquare, Building2, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { JOBS } from '@/services/data-service';
 
@@ -43,6 +44,8 @@ export default function UserDashboard() {
       </div>
     );
   }
+
+  const isInstitutionOrUniversity = profile?.role === 'institution' || profile?.role === 'university';
 
   return (
     <div className="container mx-auto py-12 px-4">
@@ -87,80 +90,155 @@ export default function UserDashboard() {
             </div>
             
             <div className="space-y-4">
-              <div className="flex justify-between items-center text-sm">
-                <span className="text-muted-foreground">Applications sent</span>
-                <span className="font-bold">{applications?.length || 0}</span>
-              </div>
-              <div className="flex justify-between items-center text-sm">
-                <span className="text-muted-foreground">Profile completion</span>
-                <span className="font-bold text-primary">85%</span>
-              </div>
+              {!isInstitutionOrUniversity ? (
+                <>
+                  <div className="flex justify-between items-center text-sm">
+                    <span className="text-muted-foreground">Applications sent</span>
+                    <span className="font-bold">{applications?.length || 0}</span>
+                  </div>
+                  <div className="flex justify-between items-center text-sm">
+                    <span className="text-muted-foreground">Profile completion</span>
+                    <span className="font-bold text-primary">85%</span>
+                  </div>
+                </>
+              ) : (
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2 text-sm font-bold text-primary">
+                    <ShieldCheck className="h-4 w-4" /> Vetted Network Member
+                  </div>
+                  <p className="text-xs text-muted-foreground italic">Authorized to access private hubs and post institutional vacancies.</p>
+                </div>
+              )}
             </div>
 
             <Link href="/profile" className="block">
-              <Button variant="ghost" className="w-full text-primary font-bold">Complete your profile <ArrowRight className="ml-2 h-4 w-4" /></Button>
+              <Button variant="ghost" className="w-full text-primary font-bold">
+                {isInstitutionOrUniversity ? 'Manage Account' : 'Complete your profile'} <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
             </Link>
           </CardContent>
         </Card>
 
         {/* Main Activity Area */}
         <div className="md:col-span-2 space-y-8">
-          {/* Recent Applications */}
-          <Card className="border-none shadow-sm">
-            <CardHeader>
-              <CardTitle className="font-headline">My Applications</CardTitle>
-              <CardDescription>Keep track of your active job pursuits.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {applications && applications.length > 0 ? (
-                  applications.map((app: any) => (
-                    <div key={app.id} className="flex items-center justify-between p-4 rounded-lg bg-background border border-muted hover:border-primary/50 transition-colors">
-                      <div className="flex items-center gap-4">
-                        <div className="h-10 w-10 bg-muted rounded flex items-center justify-center">
-                          <Briefcase className="h-5 w-5 text-muted-foreground" />
+          {!isInstitutionOrUniversity ? (
+            <>
+              {/* Recent Applications */}
+              <Card className="border-none shadow-sm">
+                <CardHeader>
+                  <CardTitle className="font-headline">My Applications</CardTitle>
+                  <CardDescription>Keep track of your active job pursuits.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {applications && applications.length > 0 ? (
+                      applications.map((app: any) => (
+                        <div key={app.id} className="flex items-center justify-between p-4 rounded-lg bg-background border border-muted hover:border-primary/50 transition-colors">
+                          <div className="flex items-center gap-4">
+                            <div className="h-10 w-10 bg-muted rounded flex items-center justify-center">
+                              <Briefcase className="h-5 w-5 text-muted-foreground" />
+                            </div>
+                            <div>
+                              <p className="font-bold">{app.jobTitle}</p>
+                              <p className="text-xs text-muted-foreground">{app.company} • Applied {app.appliedAt ? new Date(app.appliedAt).toLocaleDateString() : 'Recently'}</p>
+                            </div>
+                          </div>
+                          <Badge variant={app.status === 'Shortlisted' ? 'default' : 'secondary'}>{app.status}</Badge>
                         </div>
-                        <div>
-                          <p className="font-bold">{app.jobTitle}</p>
-                          <p className="text-xs text-muted-foreground">{app.company} • Applied {app.appliedAt ? new Date(app.appliedAt).toLocaleDateString() : 'Recently'}</p>
-                        </div>
+                      ))
+                    ) : (
+                      <div className="text-center py-12">
+                        <p className="text-muted-foreground text-sm">You haven't applied for any jobs yet.</p>
+                        <Button variant="link" asChild><Link href="/browse">Start browsing</Link></Button>
                       </div>
-                      <Badge variant={app.status === 'Shortlisted' ? 'default' : 'secondary'}>{app.status}</Badge>
-                    </div>
-                  ))
-                ) : (
-                  <div className="text-center py-12">
-                    <p className="text-muted-foreground text-sm">You haven't applied for any jobs yet.</p>
-                    <Button variant="link" asChild><Link href="/browse">Start browsing</Link></Button>
+                    )}
                   </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
+                </CardContent>
+              </Card>
 
-          {/* Recommended Jobs */}
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-2xl font-headline font-bold">Recommended for You</h2>
-              <Link href="/browse" className="text-sm font-bold text-primary hover:underline">View all</Link>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {JOBS.slice(0, 2).map((job) => (
-                <Card key={job.id} className="group hover:shadow-md transition-shadow">
-                  <CardContent className="p-6">
-                    <h3 className="font-bold mb-1 group-hover:text-primary transition-colors">{job.title}</h3>
-                    <p className="text-xs text-muted-foreground mb-4">{job.company} • {job.location}</p>
-                    <div className="flex justify-between items-center">
-                      <Badge variant="outline" className="text-[10px]">{job.field}</Badge>
-                      <Button size="sm" variant="ghost" className="h-8 p-0 px-2 font-bold" asChild>
-                        <Link href="/browse">Apply <ArrowRight className="ml-1 h-3 w-3" /></Link>
-                      </Button>
+              {/* Recommended Jobs */}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-2xl font-headline font-bold">Recommended for You</h2>
+                  <Link href="/browse" className="text-sm font-bold text-primary hover:underline">View all</Link>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {JOBS.slice(0, 2).map((job) => (
+                    <Card key={job.id} className="group hover:shadow-md transition-shadow">
+                      <CardContent className="p-6">
+                        <h3 className="font-bold mb-1 group-hover:text-primary transition-colors">{job.title}</h3>
+                        <p className="text-xs text-muted-foreground mb-4">{job.company} • {job.location}</p>
+                        <div className="flex justify-between items-center">
+                          <Badge variant="outline" className="text-[10px]">{job.field}</Badge>
+                          <Button size="sm" variant="ghost" className="h-8 p-0 px-2 font-bold" asChild>
+                            <Link href="/browse">Apply <ArrowRight className="ml-1 h-3 w-3" /></Link>
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </div>
+            </>
+          ) : (
+            /* Institutional Management View */
+            <div className="grid gap-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
+              <Card className="border-none shadow-xl bg-primary/5 border border-primary/10 rounded-[2.5rem] overflow-hidden">
+                <div className="p-10">
+                  <div className="flex items-center gap-4 mb-6">
+                    <div className="h-12 w-12 bg-primary rounded-xl flex items-center justify-center text-primary-foreground">
+                      <Building2 className="h-6 w-6" />
                     </div>
-                  </CardContent>
-                </Card>
-              ))}
+                    <div>
+                      <h2 className="text-3xl font-headline font-bold">Management Central</h2>
+                      <p className="text-muted-foreground">Access your institutional tools and collaboration hubs.</p>
+                    </div>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4">
+                    <Link href="/pigeon-hole">
+                      <Card className="hover:shadow-2xl transition-all border-none bg-white group cursor-pointer rounded-3xl overflow-hidden p-8">
+                        <div className="h-14 w-14 bg-primary/10 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-all group-hover:bg-primary group-hover:text-white duration-500">
+                          <Briefcase className="h-8 w-8 text-primary group-hover:text-white" />
+                        </div>
+                        <h3 className="text-2xl font-headline font-bold mb-2">Pigeon Hole</h3>
+                        <p className="text-sm text-muted-foreground mb-6 leading-relaxed">Manage vacancies, track applications, and coordinate institutional issues.</p>
+                        <Button className="w-full bg-primary text-primary-foreground font-bold h-12 rounded-xl shadow-lg">Enter Dashboard</Button>
+                      </Card>
+                    </Link>
+
+                    <Link href="/inbox">
+                      <Card className="hover:shadow-2xl transition-all border-none bg-white group cursor-pointer rounded-3xl overflow-hidden p-8">
+                        <div className="h-14 w-14 bg-accent/10 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-all group-hover:bg-accent group-hover:text-white duration-500">
+                          <MessageSquare className="h-8 w-8 text-accent group-hover:text-white" />
+                        </div>
+                        <h3 className="text-2xl font-headline font-bold mb-2">Secure Inbox</h3>
+                        <p className="text-sm text-muted-foreground mb-6 leading-relaxed">Coordinate with industry partners and academic placement offices.</p>
+                        <Button className="w-full bg-accent text-accent-foreground font-bold h-12 rounded-xl shadow-lg">View Messages</Button>
+                      </Card>
+                    </Link>
+                  </div>
+                </div>
+              </Card>
+
+              <div className="bg-muted/30 p-8 rounded-[2rem] border border-muted flex flex-col md:flex-row items-center justify-between gap-6">
+                <div className="flex items-center gap-4">
+                  <div className="h-12 w-12 bg-white rounded-full flex items-center justify-center shadow-sm text-primary">
+                    <ShieldCheck className="h-6 w-6" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-lg">Vertical Synchronization</h4>
+                    <p className="text-sm text-muted-foreground">Your account is authorized for the <span className="text-primary font-bold">{profile?.field}</span> vertical.</p>
+                  </div>
+                </div>
+                <Link href={`/private-hub/${encodeURIComponent(profile?.field || '')}`}>
+                  <Button variant="outline" className="font-bold border-primary text-primary h-12 px-8 rounded-xl hover:bg-primary/5 transition-all">
+                    Go to Private Hub
+                  </Button>
+                </Link>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </div>
