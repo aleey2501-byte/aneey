@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState } from 'react';
@@ -7,13 +6,14 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PhoenixLogo } from '@/components/icons/phoenix-logo';
-import { Chrome, Mail, Apple, Loader2 } from 'lucide-react';
+import { Chrome, Mail, Apple, Loader2, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { useAuth, useFirestore } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -45,10 +45,11 @@ export default function LoginPage() {
         router.push('/dashboard');
       }
     } catch (error: any) {
+      console.error("Login error:", error);
       toast({
         variant: "destructive",
         title: "Authentication Failed",
-        description: error.message || "Please check your credentials.",
+        description: error.message || "Please check your credentials or ensure you have an account.",
       });
     } finally {
       setIsLoading(false);
@@ -64,7 +65,6 @@ export default function LoginPage() {
       const result = await signInWithPopup(auth, provider);
       const user = result.user;
 
-      // Check if profile exists, if not create one
       const userDocRef = doc(db, 'users', user.uid);
       const userDoc = await getDoc(userDocRef);
 
@@ -167,10 +167,18 @@ export default function LoginPage() {
               Create an account
             </Link>
           </p>
-          <div className="bg-accent/5 p-4 rounded-lg text-xs text-muted-foreground text-left w-full">
-            <p className="font-bold mb-1">Admin Access:</p>
-            <p>aleey2501@gmail.com / 12tommy</p>
-            <p>karaney734@gmail.com / 12karaney</p>
+          
+          <Alert variant="default" className="bg-primary/5 border-primary/20 mt-4 text-left">
+            <AlertCircle className="h-4 w-4 text-primary" />
+            <AlertTitle className="text-xs font-bold">Quick Tip</AlertTitle>
+            <AlertDescription className="text-[10px]">
+              If login fails, ensure you've enabled the "Email/Password" provider in your Firebase Console.
+            </AlertDescription>
+          </Alert>
+
+          <div className="bg-accent/5 p-4 rounded-lg text-xs text-muted-foreground text-left w-full mt-4">
+            <p className="font-bold mb-1">Testing Credentials:</p>
+            <p>Admin: aleey2501@gmail.com / 12tommy</p>
           </div>
         </CardFooter>
       </Card>
