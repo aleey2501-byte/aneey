@@ -1,7 +1,7 @@
 
 "use client"
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -17,16 +17,28 @@ import {
   Zap,
   Users,
   Building2,
-  FileText
+  FileText,
+  UserPlus,
+  KeyRound,
+  CheckCircle2
 } from 'lucide-react';
-import { useUser } from '@/firebase';
+import { useUser, useDoc, useFirestore } from '@/firebase';
 import { JOBS, INSTITUTIONAL_ISSUES, INSTITUTIONS } from '@/services/data-service';
+import { doc, updateDoc } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
 
 export default function SecureVerticalHubPage() {
   const { field } = useParams();
   const router = useRouter();
-  const { user, loading } = useUser();
+  const { user, loading: authLoading } = useUser();
+  const db = useFirestore();
+  const { toast } = useToast();
   const decodedField = decodeURIComponent(field as string);
+
+  const [isVerifying, setIsVerifying] = useState(false);
+
+  const userDocRef = React.useMemo(() => (db && user?.uid ? doc(db, 'users', user.uid) : null), [db, user?.uid]);
+  const { data: profile, loading: profileLoading } = useDoc(userDocRef);
 
   // Filter restricted data for this field
   const fieldJobs = JOBS.filter(j => j.field.toLowerCase().includes(decodedField.toLowerCase()) || decodedField.toLowerCase().includes(j.field.toLowerCase()));
@@ -36,7 +48,34 @@ export default function SecureVerticalHubPage() {
   const instNames = fieldInstitutions.map(i => i.name.toLowerCase());
   const fieldIssues = INSTITUTIONAL_ISSUES.filter(issue => instNames.includes(issue.institution.toLowerCase()));
 
-  if (loading) {
+  const handleRegisterHub = async () => {
+    if (!user || !db) return;
+    setIsVerifying(true);
+    
+    try {
+      // In a real app, this would add the user to a 'members' subcollection or update a 'joinedHubs' array.
+      // For this prototype, we update their primary field to match.
+      await updateDoc(doc(db, 'users', user.uid), {
+        field: decodedField,
+        updatedAt: new Date().toISOString()
+      });
+      
+      toast({
+        title: "Registration Successful",
+        description: `You have been registered for the ${decodedField} Secure Hub.`,
+      });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Registration Failed",
+        description: "Could not complete hub registration. Please try again.",
+      });
+    } finally {
+      setIsVerifying(false);
+    }
+  };
+
+  if (authLoading || profileLoading) {
     return (
       <div className="flex h-screen items-center justify-center">
         <div className="animate-pulse flex flex-col items-center gap-4">
@@ -53,14 +92,74 @@ export default function SecureVerticalHubPage() {
         <Lock className="h-16 w-16 text-destructive mx-auto mb-6" />
         <h1 className="text-3xl font-headline font-bold mb-4">Access Restricted</h1>
         <p className="text-muted-foreground mb-8">You must be a vetted member to enter the {decodedField} Secure Hub.</p>
-        <Button onClick={() => router.push('/login')}>Log In to Verify</Button>
+        <Button onClick={() => router.push('/login')} className="bg-primary">Log In to Verify</Button>
       </div>
     );
   }
 
+  // Vetting Check: If the user hasn't "registered" for this field, show the choice screen
+  const isMember = profile?.field === decodedField || profile?.role === 'admin';
+
+  if (!isMember) {
+    return (
+      <div className="min-h-[80vh] flex flex-col items-center justify-center p-4 bg-muted/20">
+        <div className="max-w-2xl w-full text-center space-y-12">
+          <div className="space-y-4">
+            <div className="h-20 w-20 bg-primary/10 rounded-3xl flex items-center justify-center mx-auto shadow-sm">
+              <ShieldCheck className="h-10 w-10 text-primary" />
+            </div>
+            <h1 className="text-4xl md:text-5xl font-headline font-bold tracking-tight">Vetting Gateway</h1>
+            <p className="text-xl text-muted-foreground">
+              To access the <span className="text-primary font-bold">{decodedField}</span> Private Hub, you must confirm your professional standing.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            {/* Option 1: Register */}
+            <Card className="hover:shadow-2xl transition-all border-none bg-white group cursor-pointer" onClick={handleRegisterHub}>
+              <CardContent className="p-10 flex flex-col items-center">
+                <div className="h-16 w-16 bg-accent/10 text-accent rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                  <UserPlus className="h-8 w-8" />
+                </div>
+                <h3 className="text-2xl font-headline font-bold mb-4">Register Now</h3>
+                <p className="text-sm text-muted-foreground mb-8 text-center">
+                  Request to join this industry vertical. Your profile will be submitted for institutional vetting.
+                </p>
+                <Button className="w-full bg-accent text-accent-foreground font-bold h-12 rounded-xl" disabled={isVerifying}>
+                  {isVerifying ? 'Processing...' : 'Register for Hub'}
+                </Button>
+              </CardContent>
+            </Card>
+
+            {/* Option 2: Already Registered */}
+            <Card className="hover:shadow-2xl transition-all border-none bg-white group cursor-pointer" onClick={() => router.push('/dashboard')}>
+              <CardContent className="p-10 flex flex-col items-center">
+                <div className="h-16 w-16 bg-primary/10 text-primary rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                  <KeyRound className="h-8 w-8" />
+                </div>
+                <h3 className="text-2xl font-headline font-bold mb-4">Already Registered</h3>
+                <p className="text-sm text-muted-foreground mb-8 text-center">
+                  Verify your existing access tokens or switch to your primary professional hub dashboard.
+                </p>
+                <Button variant="outline" className="w-full border-primary text-primary hover:bg-primary hover:text-white font-bold h-12 rounded-xl">
+                  Check Credentials
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+
+          <Button variant="ghost" onClick={() => router.back()} className="text-muted-foreground gap-2">
+            <ArrowLeft className="h-4 w-4" /> Return to Vertical Directory
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  // Full Secure Hub Content (Only shown if isMember is true)
   return (
     <div className="min-h-screen bg-muted/20 py-12 px-4">
-      <div className="container mx-auto max-w-7xl">
+      <div className="container mx-auto max-w-7xl animate-in fade-in duration-700">
         {/* Header */}
         <div className="flex flex-col md:flex-row items-center justify-between mb-12 gap-6">
           <div className="flex items-center gap-6">
@@ -71,8 +170,11 @@ export default function SecureVerticalHubPage() {
               <ShieldCheck className="h-8 w-8" />
             </div>
             <div>
-              <h1 className="text-4xl font-headline font-bold">{decodedField} Secure Hub</h1>
-              <div className="flex items-center gap-2 mt-1">
+              <div className="flex items-center gap-2 mb-1">
+                <h1 className="text-4xl font-headline font-bold">{decodedField} Secure Hub</h1>
+                <CheckCircle2 className="h-5 w-5 text-green-500" />
+              </div>
+              <div className="flex items-center gap-2">
                 <Badge className="bg-green-500/10 text-green-600 border-green-200 text-[10px] uppercase font-bold">Vetted Access</Badge>
                 <span className="text-xs text-muted-foreground">• Internal Institutional Network</span>
               </div>
