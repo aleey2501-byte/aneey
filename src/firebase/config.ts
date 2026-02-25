@@ -4,17 +4,15 @@ import { getFirestore, type Firestore } from 'firebase/firestore';
 
 /**
  * FIREBASE CONFIGURATION:
- * 1. Go to Firebase Console > Project Settings > General.
- * 2. Scroll to "Your apps" > Web App.
- * 3. Copy the object and paste the values into the strings below.
+ * Values updated with your project credentials.
  */
 const firebaseConfig = {
-  apiKey: "PASTE_YOUR_API_KEY_HERE",
-  authDomain: "PASTE_YOUR_AUTH_DOMAIN_HERE",
-  projectId: "PASTE_YOUR_PROJECT_ID_HERE",
-  storageBucket: "PASTE_YOUR_STORAGE_BUCKET_HERE",
-  messagingSenderId: "PASTE_YOUR_MESSAGING_SENDER_ID_HERE",
-  appId: "PASTE_YOUR_APP_ID_HERE"
+  apiKey: "AIzaSyCAs7NehnYfr3Tz0iUAuZlAWX4B6fRzPWg",
+  authDomain: "studio-4579168944-971c5.firebaseapp.com",
+  projectId: "studio-4579168944-971c5",
+  storageBucket: "studio-4579168944-971c5.firebasestorage.app",
+  messagingSenderId: "609600145186",
+  appId: "1:609600145186:web:d22eccddbd6ba92883477b"
 };
 
 let app: FirebaseApp;
