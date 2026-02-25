@@ -1,3 +1,4 @@
+
 "use client"
 
 import React from 'react';
@@ -11,7 +12,7 @@ import {
   NavigationMenuList,
   navigationMenuTriggerStyle
 } from '@/components/ui/navigation-menu';
-import { Briefcase, GraduationCap, Building2, ShieldCheck, LayoutDashboard, User, UserCircle } from 'lucide-react';
+import { Briefcase, GraduationCap, Building2, ShieldCheck, LayoutDashboard, User, UserCircle, Building } from 'lucide-react';
 import { useUser, useDoc, useFirestore } from '@/firebase';
 import { doc } from 'firebase/firestore';
 
@@ -27,6 +28,7 @@ export function Navbar() {
   const { data: profile } = useDoc(userDocRef);
 
   const isAdmin = user?.email === 'aleey2501@gmail.com' || user?.email === 'karaney734@gmail.com' || profile?.role === 'admin';
+  const isInstitution = profile?.role === 'institution';
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -38,49 +40,59 @@ export function Navbar() {
           </Link>
         </div>
 
-        <nav className="hidden md:flex items-center space-x-2">
+        <nav className="hidden lg:flex items-center space-x-2">
           <NavigationMenu>
             <NavigationMenuList>
               <NavigationMenuItem>
-                <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
-                  <Link href="/browse">
+                <Link href="/browse" legacyBehavior passHref>
+                  <NavigationMenuLink className={navigationMenuTriggerStyle()}>
                     <Briefcase className="mr-2 h-4 w-4" />
                     Browse Jobs
-                  </Link>
-                </NavigationMenuLink>
+                  </NavigationMenuLink>
+                </Link>
               </NavigationMenuItem>
               <NavigationMenuItem>
-                <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
-                  <Link href="/institutions">
+                <Link href="/institutions" legacyBehavior passHref>
+                  <NavigationMenuLink className={navigationMenuTriggerStyle()}>
                     <Building2 className="mr-2 h-4 w-4" />
                     Institutions
-                  </Link>
-                </NavigationMenuLink>
+                  </NavigationMenuLink>
+                </Link>
               </NavigationMenuItem>
               <NavigationMenuItem>
-                <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
-                  <Link href="/universities">
+                <Link href="/universities" legacyBehavior passHref>
+                  <NavigationMenuLink className={navigationMenuTriggerStyle()}>
                     <GraduationCap className="mr-2 h-4 w-4" />
                     University Hub
-                  </Link>
-                </NavigationMenuLink>
+                  </NavigationMenuLink>
+                </Link>
               </NavigationMenuItem>
               <NavigationMenuItem>
-                <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
-                  <Link href="/private-hub">
+                <Link href="/private-hub" legacyBehavior passHref>
+                  <NavigationMenuLink className={navigationMenuTriggerStyle()}>
                     <ShieldCheck className="mr-2 h-4 w-4" />
                     Private Hub
-                  </Link>
-                </NavigationMenuLink>
+                  </NavigationMenuLink>
+                </Link>
               </NavigationMenuItem>
+              {isInstitution && (
+                <NavigationMenuItem>
+                  <Link href="/pigeon-hole" legacyBehavior passHref>
+                    <NavigationMenuLink className={navigationMenuTriggerStyle()}>
+                      <Building className="mr-2 h-4 w-4 text-accent" />
+                      Pigeon Hole
+                    </NavigationMenuLink>
+                  </Link>
+                </NavigationMenuItem>
+              )}
               {isAdmin && (
                 <NavigationMenuItem>
-                  <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
-                    <Link href="/admin">
+                  <Link href="/admin" legacyBehavior passHref>
+                    <NavigationMenuLink className={navigationMenuTriggerStyle()}>
                       <LayoutDashboard className="mr-2 h-4 w-4 text-primary" />
                       Admin
-                    </Link>
-                  </NavigationMenuLink>
+                    </NavigationMenuLink>
+                  </Link>
                 </NavigationMenuItem>
               )}
             </NavigationMenuList>

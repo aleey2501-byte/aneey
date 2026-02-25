@@ -14,7 +14,10 @@
           "enum": ["seeker", "institution", "admin"],
           "description": "The user's access level."
         },
-        "institutionId": { "type": "string", "description": "Optional link to an institution entity." }
+        "institutionId": { "type": "string", "description": "Optional link to an institution entity." },
+        "bio": { "type": "string" },
+        "location": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "email", "role"]
     },
@@ -29,8 +32,24 @@
         "type": { "type": "string" },
         "posted": { "type": "string" },
         "description": { "type": "string" },
-        "status": { "type": "string", "enum": ["active", "pending", "closed"] }
-      }
+        "status": { "type": "string", "enum": ["active", "pending", "closed"] },
+        "postedBy": { "type": "string", "description": "UID of the user who posted the job." }
+      },
+      "required": ["title", "company", "field", "status"]
+    },
+    "Application": {
+      "title": "Job Application",
+      "description": "A user's application for a specific job.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "jobId": { "type": "string" },
+        "jobTitle": { "type": "string" },
+        "company": { "type": "string" },
+        "status": { "type": "string", "enum": ["In Review", "Shortlisted", "Rejected"] },
+        "appliedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "jobId", "status"]
     }
   },
   "auth": {
@@ -44,6 +63,10 @@
     "/jobs/{jobId}": {
       "schema": "Job",
       "description": "Global job listings."
+    },
+    "/applications/{applicationId}": {
+      "schema": "Application",
+      "description": "User job applications tracker."
     }
   }
 }

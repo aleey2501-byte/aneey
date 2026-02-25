@@ -1,7 +1,7 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Helper function to check if the user is a platform admin
     function isAdmin() {
       return request.auth != null && (
         request.auth.token.email == 'aleey2501@gmail.com' || 
@@ -9,18 +9,29 @@ service cloud.firestore {
       );
     }
 
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
     match /users/{userId} {
-      // Users can read and write their own profile
-      // Admins can read and write any profile
-      allow read: if request.auth != null && (request.auth.uid == userId || isAdmin());
-      allow write: if request.auth != null && (request.auth.uid == userId || isAdmin());
+      allow read: if request.auth != null && (isOwner(userId) || isAdmin());
+      allow write: if request.auth != null && (isOwner(userId) || isAdmin());
     }
 
     match /jobs/{jobId} {
-      // Any authenticated user can browse jobs
       allow read: if request.auth != null;
-      // Only admins can create or modify job listings
-      allow write: if isAdmin();
+      // Allow institutions or admins to create/update jobs
+      allow write: if request.auth != null && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'institution' || isAdmin());
+    }
+
+    match /applications/{applicationId} {
+      // Users can read their own applications
+      allow read: if request.auth != null && (request.resource.data.userId == request.auth.uid || resource.data.userId == request.auth.uid || isAdmin());
+      // Users can create applications
+      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      // Admins and potentially institutions can update status
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
     }
   }
 }

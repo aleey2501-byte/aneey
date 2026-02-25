@@ -1,12 +1,13 @@
+
 "use client"
 
 import React from 'react';
-import { useUser, useDoc, useFirestore } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { useUser, useDoc, useFirestore, useCollection } from '@/firebase';
+import { doc, collection, query, where } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { LayoutDashboard, User, Briefcase, Bell, Settings, ArrowRight, Loader2, MapPin } from 'lucide-react';
+import { LayoutDashboard, User, Briefcase, Bell, ArrowRight, Loader2, MapPin } from 'lucide-react';
 import Link from 'next/link';
 import { JOBS } from '@/services/data-service';
 
@@ -19,9 +20,15 @@ export default function UserDashboard() {
     return doc(db, 'users', user.uid);
   }, [db, user?.uid]);
 
-  const { data: profile, loading: profileLoading } = useDoc(userDocRef);
+  const appsQuery = React.useMemo(() => {
+    if (!db || !user?.uid) return null;
+    return query(collection(db, 'applications'), where('userId', '==', user.uid));
+  }, [db, user?.uid]);
 
-  if (authLoading || profileLoading) {
+  const { data: profile, loading: profileLoading } = useDoc(userDocRef);
+  const { data: applications, loading: appsLoading } = useCollection(appsQuery);
+
+  if (authLoading || profileLoading || appsLoading) {
     return (
       <div className="flex h-[80vh] items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -37,12 +44,6 @@ export default function UserDashboard() {
       </div>
     );
   }
-
-  // Mock application data
-  const recentApplications = [
-    { id: '1', title: 'Financial Analyst', company: 'Equity Bank', status: 'In Review', date: '2 days ago' },
-    { id: '2', title: 'Senior Developer', company: 'Safaricom', status: 'Shortlisted', date: '1 week ago' },
-  ];
 
   return (
     <div className="container mx-auto py-12 px-4">
@@ -89,7 +90,7 @@ export default function UserDashboard() {
             <div className="space-y-4">
               <div className="flex justify-between items-center text-sm">
                 <span className="text-muted-foreground">Applications sent</span>
-                <span className="font-bold">2</span>
+                <span className="font-bold">{applications?.length || 0}</span>
               </div>
               <div className="flex justify-between items-center text-sm">
                 <span className="text-muted-foreground">Profile completion</span>
@@ -108,25 +109,32 @@ export default function UserDashboard() {
           {/* Recent Applications */}
           <Card className="border-none shadow-sm">
             <CardHeader>
-              <CardTitle className="font-headline">Recent Applications</CardTitle>
+              <CardTitle className="font-headline">My Applications</CardTitle>
               <CardDescription>Keep track of your active job pursuits.</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {recentApplications.map((app) => (
-                  <div key={app.id} className="flex items-center justify-between p-4 rounded-lg bg-background border border-muted hover:border-primary/50 transition-colors">
-                    <div className="flex items-center gap-4">
-                      <div className="h-10 w-10 bg-muted rounded flex items-center justify-center">
-                        <Briefcase className="h-5 w-5 text-muted-foreground" />
+                {applications && applications.length > 0 ? (
+                  applications.map((app: any) => (
+                    <div key={app.id} className="flex items-center justify-between p-4 rounded-lg bg-background border border-muted hover:border-primary/50 transition-colors">
+                      <div className="flex items-center gap-4">
+                        <div className="h-10 w-10 bg-muted rounded flex items-center justify-center">
+                          <Briefcase className="h-5 w-5 text-muted-foreground" />
+                        </div>
+                        <div>
+                          <p className="font-bold">{app.jobTitle}</p>
+                          <p className="text-xs text-muted-foreground">{app.company} • Applied {app.appliedAt ? new Date(app.appliedAt).toLocaleDateString() : 'Recently'}</p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="font-bold">{app.title}</p>
-                        <p className="text-xs text-muted-foreground">{app.company} • Applied {app.date}</p>
-                      </div>
+                      <Badge variant={app.status === 'Shortlisted' ? 'default' : 'secondary'}>{app.status}</Badge>
                     </div>
-                    <Badge variant={app.status === 'Shortlisted' ? 'default' : 'secondary'}>{app.status}</Badge>
+                  ))
+                ) : (
+                  <div className="text-center py-12">
+                    <p className="text-muted-foreground text-sm">You haven't applied for any jobs yet.</p>
+                    <Button variant="link" asChild><Link href="/browse">Start browsing</Link></Button>
                   </div>
-                ))}
+                )}
               </div>
             </CardContent>
           </Card>
@@ -145,7 +153,9 @@ export default function UserDashboard() {
                     <p className="text-xs text-muted-foreground mb-4">{job.company} • {job.location}</p>
                     <div className="flex justify-between items-center">
                       <Badge variant="outline" className="text-[10px]">{job.field}</Badge>
-                      <Button size="sm" variant="ghost" className="h-8 p-0 px-2 font-bold">Apply <ArrowRight className="ml-1 h-3 w-3" /></Button>
+                      <Button size="sm" variant="ghost" className="h-8 p-0 px-2 font-bold" asChild>
+                        <Link href="/browse">Apply <ArrowRight className="ml-1 h-3 w-3" /></Link>
+                      </Button>
                     </div>
                   </CardContent>
                 </Card>
