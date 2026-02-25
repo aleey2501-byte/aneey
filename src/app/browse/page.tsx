@@ -6,13 +6,11 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Building2, MapPin, Search, Filter, Clock, Loader2, Map } from 'lucide-react';
+import { Building2, MapPin, Search, Filter, Clock, Loader2 } from 'lucide-react';
 import { useCollection, useUser, useFirestore } from '@/firebase';
 import { collection } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { JOBS as STATIC_JOBS } from '@/services/data-service';
-import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError, type SecurityRuleContext } from '@/firebase/errors';
 import Link from 'next/link';
 
 export default function BrowsePage() {
@@ -45,8 +43,6 @@ export default function BrowsePage() {
       });
       return;
     }
-    // Application logic is handled in the individual job view usually, 
-    // but here we keep the toast for UX feedback.
     toast({
       title: "Opening Application",
       description: "Redirecting you to the institutional portal...",
@@ -60,11 +56,6 @@ export default function BrowsePage() {
           <h1 className="text-5xl font-headline font-bold mb-4">Explore Opportunities</h1>
           <p className="text-xl text-muted-foreground font-body">Discover your next career move across Kenya's leading institutional network.</p>
         </div>
-        <Link href="/counties">
-          <Button size="lg" className="bg-accent hover:bg-accent/90 text-accent-foreground font-bold gap-2 rounded-full px-8 shadow-lg phoenix-glow transition-all">
-            <Map className="h-5 w-5" /> View all opportunities by county
-          </Button>
-        </Link>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
