@@ -22,10 +22,7 @@ service cloud.firestore {
     }
 
     match /jobs/{jobId} {
-      // Allow everyone to view job listings so the browse page works for guests
       allow read: if true;
-      
-      // Allow institutions or admins to create/update jobs
       allow write: if isSignedIn() && (
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'institution' || 
         isAdmin()
@@ -33,14 +30,11 @@ service cloud.firestore {
     }
 
     match /applications/{applicationId} {
-      // Users can read their own applications, admins can read all
       allow read: if isSignedIn() && (
         resource.data.userId == request.auth.uid || 
         isAdmin()
       );
-      // Users can create their own applications
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      // Admins and potentially institutions can update status
       allow update, delete: if isAdmin();
     }
   }

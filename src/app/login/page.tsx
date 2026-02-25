@@ -185,7 +185,7 @@ export default function LoginPage() {
           <div className="bg-accent/5 p-4 rounded-lg text-xs text-muted-foreground text-left w-full mt-4">
             <p className="font-bold mb-1">Testing Credentials:</p>
             <p>Admin 1: aleey2501@gmail.com / 12tommy</p>
-            <p>Admin 2: karaney734@gmail.com</p>
+            <p>Admin 2: karaney734@gmail.com / 12karaney</p>
           </div>
         </CardFooter>
       </Card>
