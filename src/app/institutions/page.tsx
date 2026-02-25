@@ -3,7 +3,7 @@
 
 import React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
-import { Building2, GraduationCap, Handshake, ArrowRight } from 'lucide-react';
+import { Building2, GraduationCap, Handshake, ArrowRight, PlusCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 
@@ -20,7 +20,7 @@ export default function InstitutionsPage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto w-full">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto w-full mb-20">
         {/* Institution to Institution */}
         <Link href="/institutions/collaboration" className="group">
           <Card className="h-full border-none bg-muted/30 hover:bg-primary transition-all duration-500 rounded-[2.5rem] overflow-hidden group-hover:shadow-2xl group-hover:-translate-y-2">
@@ -56,6 +56,24 @@ export default function InstitutionsPage() {
             </CardContent>
           </Card>
         </Link>
+      </div>
+
+      {/* Registration CTA Section */}
+      <div className="max-w-4xl mx-auto w-full bg-foreground text-background p-12 md:p-16 rounded-[3rem] relative overflow-hidden shadow-2xl">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-primary/20 rounded-full blur-[80px] -translate-y-1/2 translate-x-1/2" />
+        <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-10">
+          <div className="flex-1 space-y-6">
+            <h2 className="text-4xl font-headline font-bold leading-tight">Ready to join the <br /><span className="text-primary italic">Institutional Network?</span></h2>
+            <p className="text-muted-foreground text-lg max-w-md">
+              Register your organization to post vacancies, find collaborative partners, and access vetted talent from Kenya's top universities.
+            </p>
+          </div>
+          <Link href="/signup?role=institution">
+            <Button size="lg" className="h-20 px-10 text-xl font-bold bg-primary text-primary-foreground hover:scale-110 transition-all shadow-2xl rounded-3xl gap-3">
+              <PlusCircle className="h-6 w-6" /> Register Institution
+            </Button>
+          </Link>
+        </div>
       </div>
 
       <div className="mt-20 text-center">
