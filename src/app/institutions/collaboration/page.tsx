@@ -2,13 +2,12 @@
 "use client"
 
 import React, { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Building2, MapPin, Handshake, ChevronRight, ArrowLeft, Search, Loader2 } from 'lucide-react';
-import Link from 'next/link';
+import { Building2, MapPin, Handshake, ChevronRight, ArrowLeft, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useUser, useFirestore, useCollection } from '@/firebase';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where, doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { CAREER_FIELDS, COUNTIES } from '@/services/data-service';
 
@@ -21,8 +20,7 @@ export default function CollaborationFlowPage() {
   const [selectedField, setSelectedField] = useState('');
   const [selectedCounty, setSelectedCounty] = useState('');
 
-  // Fetch institutions based on field and county
-  const institutionsQuery = React.useMemo(() => {
+  const institutionsQuery = useMemoFirebase(() => {
     if (!db || step !== 3) return null;
     return query(
       collection(db, 'users'), 
@@ -32,22 +30,26 @@ export default function CollaborationFlowPage() {
     );
   }, [db, step, selectedField, selectedCounty]);
 
-  const { data: institutions, loading: loadingInsts } = useCollection(institutionsQuery);
+  const { data: institutions, isLoading } = useCollection(institutionsQuery);
 
   const startChat = async (targetInst: any) => {
     if (!user || !db) return;
     
     // Create a deterministic chatId based on sorted UIDs
     const chatId = [user.uid, targetInst.uid].sort().join('_');
-    const chatRef = doc(db, 'chats', chatId);
+    const chatRef = doc(db, 'conversations', chatId);
 
-    // Initialize chat if it doesn't exist
+    // Initialize conversation with required members map for security rules
     await setDoc(chatRef, {
-      participants: [user.uid, targetInst.uid],
+      members: {
+        [user.uid]: true,
+        [targetInst.uid]: true
+      },
       participantNames: {
         [user.uid]: user.displayName || 'Me',
         [targetInst.uid]: targetInst.name
       },
+      type: 'i2i',
       updatedAt: serverTimestamp()
     }, { merge: true });
 
@@ -130,7 +132,7 @@ export default function CollaborationFlowPage() {
             </div>
           </div>
 
-          {loadingInsts ? (
+          {isLoading ? (
             <div className="flex justify-center py-24">
               <Loader2 className="h-12 w-12 animate-spin text-primary" />
             </div>

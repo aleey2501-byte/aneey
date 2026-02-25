@@ -3,13 +3,13 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { useUser, useFirestore, useDoc, useCollection } from '@/firebase';
+import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, addDoc, serverTimestamp, doc } from 'firebase/firestore';
-import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Handshake, Send, ArrowLeft, Loader2, Building2 } from 'lucide-react';
+import { Send, ArrowLeft, Loader2, Building2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export default function InstitutionChatPage() {
@@ -20,12 +20,12 @@ export default function InstitutionChatPage() {
   const [input, setInput] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const chatRef = React.useMemo(() => (db ? doc(db, 'chats', chatId as string) : null), [db, chatId]);
-  const { data: chat, loading: chatLoading } = useDoc(chatRef);
+  const chatRef = useMemoFirebase(() => (db ? doc(db, 'conversations', chatId as string) : null), [db, chatId]);
+  const { data: chat, isLoading: chatLoading } = useDoc(chatRef);
 
-  const messagesQuery = React.useMemo(() => {
+  const messagesQuery = useMemoFirebase(() => {
     if (!db) return null;
-    return query(collection(db, 'chats', chatId as string, 'messages'), orderBy('timestamp', 'asc'));
+    return query(collection(db, 'conversations', chatId as string, 'messages'), orderBy('timestamp', 'asc'));
   }, [db, chatId]);
 
   const { data: messages } = useCollection(messagesQuery);
@@ -38,12 +38,14 @@ export default function InstitutionChatPage() {
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!input.trim() || !user || !db) return;
+    if (!input.trim() || !user || !db || !chat) return;
 
     const text = input;
     setInput('');
 
-    await addDoc(collection(db, 'chats', chatId as string, 'messages'), {
+    // Denormalize members map into message for security rule compliance
+    await addDoc(collection(db, 'conversations', chatId as string, 'messages'), {
+      members: chat.members,
       senderId: user.uid,
       senderName: chat?.participantNames?.[user.uid] || 'Me',
       text: text,
@@ -59,8 +61,8 @@ export default function InstitutionChatPage() {
     );
   }
 
-  const partnerId = chat?.participants?.find((p: string) => p !== user?.uid);
-  const partnerName = chat?.participantNames?.[partnerId] || 'Partner Institution';
+  const partnerId = Object.keys(chat?.members || {}).find((p: string) => p !== user?.uid);
+  const partnerName = chat?.participantNames?.[partnerId!] || 'Partner Institution';
 
   return (
     <div className="container mx-auto py-8 px-4 h-[calc(100vh-120px)] flex flex-col">

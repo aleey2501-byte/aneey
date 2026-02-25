@@ -2,12 +2,12 @@
 "use client"
 
 import React, { useState } from 'react';
-import { useUser, useFirestore, useCollection } from '@/firebase';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where, orderBy } from 'firebase/firestore';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { GraduationCap, ArrowRight, Loader2, Clock, Users, UserCheck, MessageSquare, ArrowLeft } from 'lucide-react';
+import { GraduationCap, ArrowRight, Loader2, Clock, Users, UserCheck, MessageSquare } from 'lucide-react';
 import Link from 'next/link';
 
 export default function InboxUniversityPage() {
@@ -15,18 +15,19 @@ export default function InboxUniversityPage() {
   const db = useFirestore();
   const [activeTab, setActiveTab] = useState('pre-graduate');
 
-  const chatsQuery = React.useMemo(() => {
+  const chatsQuery = useMemoFirebase(() => {
     if (!db || !user) return null;
+    // Use 'conversations' instead of 'chats' and map-based query for security rules
     return query(
-      collection(db, 'chats'),
-      where('participants', 'array-contains', user.uid),
-      where('type', '==', 'i2u'), // Filter for institution-to-university chats
+      collection(db, 'conversations'),
+      where(`members.${user.uid}`, '==', true),
+      where('type', '==', 'i2u'),
       where('pool', '==', activeTab),
       orderBy('updatedAt', 'desc')
     );
-  }, [db, user, activeTab]);
+  }, [db, user?.uid, activeTab]);
 
-  const { data: chats, loading } = useCollection(chatsQuery);
+  const { data: conversations, isLoading } = useCollection(chatsQuery);
 
   return (
     <div className="container mx-auto py-12 px-4 max-w-4xl">
@@ -60,15 +61,15 @@ export default function InboxUniversityPage() {
         </TabsList>
 
         <TabsContent value={activeTab} className="mt-0">
-          {loading ? (
+          {isLoading ? (
             <div className="flex justify-center py-24">
               <Loader2 className="h-12 w-12 animate-spin text-accent" />
             </div>
-          ) : chats && chats.length > 0 ? (
+          ) : conversations && conversations.length > 0 ? (
             <div className="space-y-4">
-              {chats.map((chat: any) => {
-                const partnerId = chat.participants.find((p: string) => p !== user?.uid);
-                const partnerName = chat.participantNames?.[partnerId] || 'University Hub Partner';
+              {conversations.map((chat: any) => {
+                const partnerId = Object.keys(chat.members || {}).find((p: string) => p !== user?.uid);
+                const partnerName = chat.participantNames?.[partnerId!] || 'University Hub Partner';
                 
                 return (
                   <Link key={chat.id} href={`/institutions/chat/${chat.id}`}>
@@ -98,7 +99,7 @@ export default function InboxUniversityPage() {
             <div className="text-center py-24 bg-muted/20 rounded-[2.5rem] border border-dashed">
               {activeTab === 'pre-graduate' ? <Users className="h-16 w-16 text-muted-foreground/30 mx-auto mb-6" /> : <UserCheck className="h-16 w-16 text-muted-foreground/30 mx-auto mb-6" />}
               <h3 className="text-2xl font-bold mb-2">No {activeTab.replace('-', ' ')} Links</h3>
-              <p className="text-muted-foreground mb-8">Start a talent partnership by connecting with a University Hub in the {activeTab.replace('-', ' ')} pool.</p>
+              <p className="text-muted-foreground mb-8 max-w-md mx-auto">Start a talent partnership by connecting with a University Hub in the {activeTab.replace('-', ' ')} pool.</p>
               <Link href="/universities">
                 <Button size="lg" className="bg-accent text-accent-foreground font-bold h-14 px-10 rounded-2xl shadow-xl">
                   Browse University Hubs

@@ -25,25 +25,21 @@ import {
   AlertCircle, 
   Briefcase, 
   MessageSquare, 
-  Zap,
   Users,
   Building2,
-  FileText,
   UserPlus,
   KeyRound,
   CheckCircle2,
   Loader2,
-  Send,
   MapPin,
   Users2,
   Plus,
   ArrowRight,
-  Check,
   AlertTriangle
 } from 'lucide-react';
-import { useUser, useDoc, useFirestore, useCollection } from '@/firebase';
+import { useUser, useDoc, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { JOBS, INSTITUTIONAL_ISSUES, INSTITUTIONS as STATIC_INSTITUTIONS } from '@/services/data-service';
-import { doc, updateDoc, collection, query, where, setDoc, serverTimestamp, addDoc, orderBy } from 'firebase/firestore';
+import { doc, collection, query, where, setDoc, serverTimestamp, addDoc, orderBy } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -68,11 +64,11 @@ export default function SecureVerticalHubPage() {
   const [passwordToVerify, setPasswordToVerify] = useState('');
   const [activeGroupToEnter, setActiveGroupToVerify] = useState<any>(null);
 
-  const userDocRef = React.useMemo(() => (db && user?.uid ? doc(db, 'users', user.uid) : null), [db, user?.uid]);
-  const { data: profile, loading: profileLoading } = useDoc(userDocRef);
+  const userDocRef = useMemoFirebase(() => (db && user?.uid ? doc(db, 'users', user.uid) : null), [db, user?.uid]);
+  const { data: profile, isLoading: profileLoading } = useDoc(userDocRef);
 
   // Fetch registered institutions for this vertical
-  const institutionsQuery = React.useMemo(() => {
+  const institutionsQuery = useMemoFirebase(() => {
     if (!db || !decodedField) return null;
     return query(
       collection(db, 'users'), 
@@ -81,21 +77,21 @@ export default function SecureVerticalHubPage() {
     );
   }, [db, decodedField]);
 
-  const { data: registeredInstitutions, loading: loadingInsts } = useCollection(institutionsQuery);
+  const { data: registeredInstitutions } = useCollection(institutionsQuery);
 
   // Fetch existing groups for this user in this vertical
-  const myGroupsQuery = React.useMemo(() => {
+  const myGroupsQuery = useMemoFirebase(() => {
     if (!db || !user?.uid) return null;
     return query(
-      collection(db, 'chats'),
-      where('participants', 'array-contains', user.uid),
+      collection(db, 'conversations'),
+      where(`members.${user.uid}`, '==', true),
       where('type', '==', 'group'),
       where('field', '==', decodedField),
       orderBy('updatedAt', 'desc')
     );
   }, [db, user?.uid, decodedField]);
 
-  const { data: myGroups, loading: loadingGroups } = useCollection(myGroupsQuery);
+  const { data: myGroups, isLoading: loadingGroups } = useCollection(myGroupsQuery);
 
   const fieldJobs = JOBS.filter(j => j.field.toLowerCase().includes(decodedField.toLowerCase()) || decodedField.toLowerCase().includes(j.field.toLowerCase()));
   const fieldInstitutions = STATIC_INSTITUTIONS.filter(inst => inst.sector.toLowerCase().includes(decodedField.toLowerCase()) || decodedField.toLowerCase().includes(inst.sector.toLowerCase()));
@@ -105,11 +101,14 @@ export default function SecureVerticalHubPage() {
   const startDirectChat = async (targetInst: any) => {
     if (!user || !db) return;
     const chatId = [user.uid, targetInst.uid].sort().join('_');
-    const chatRef = doc(db, 'chats', chatId);
+    const chatRef = doc(db, 'conversations', chatId);
 
     try {
       await setDoc(chatRef, {
-        participants: [user.uid, targetInst.uid],
+        members: {
+          [user.uid]: true,
+          [targetInst.uid]: true
+        },
         participantNames: {
           [user.uid]: profile?.name || user.displayName || 'Vetted Member',
           [targetInst.uid]: targetInst.name
@@ -133,18 +132,19 @@ export default function SecureVerticalHubPage() {
 
     setIsCreatingGroup(true);
     try {
-      const participants = [user.uid, ...selectedForGroup];
+      const members: Record<string, boolean> = { [user.uid]: true };
       const participantNames: Record<string, string> = {
         [user.uid]: profile?.name || 'Me'
       };
       
       selectedForGroup.forEach(id => {
-        const inst = registeredInstitutions.find(i => i.uid === id);
+        members[id] = true;
+        const inst = registeredInstitutions?.find(i => i.uid === id);
         if (inst) participantNames[id] = inst.name;
       });
 
-      const newChatRef = await addDoc(collection(db, 'chats'), {
-        participants,
+      const newChatRef = await addDoc(collection(db, 'conversations'), {
+        members,
         participantNames,
         type: 'group',
         groupName: groupName.trim(),
@@ -199,7 +199,6 @@ export default function SecureVerticalHubPage() {
     );
   }
 
-  // Enforcement: Admins can enter any hub. Institutions/Specialized Users MUST match the field.
   const isMember = profile?.role === 'admin' || profile?.field === decodedField;
   const isWrongHub = profile?.role === 'institution' && profile?.field && profile?.field !== decodedField;
 
@@ -390,7 +389,7 @@ export default function SecureVerticalHubPage() {
                                     <div>
                                       <h4 className="font-bold text-lg">{chat.groupName}</h4>
                                       <div className="flex items-center gap-3 text-xs text-muted-foreground font-bold uppercase tracking-widest mt-1">
-                                        <span>{chat.participants.length} Members</span>
+                                        <span>{Object.keys(chat.members || {}).length} Members</span>
                                         {chat.password && <span className="flex items-center gap-1 text-primary"><Lock className="h-3 w-3" /> Protected</span>}
                                       </div>
                                     </div>

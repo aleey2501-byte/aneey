@@ -5,9 +5,9 @@ import React, { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Building2, MapPin, GraduationCap, ChevronRight, ArrowLeft, Loader2 } from 'lucide-react';
+import { GraduationCap, ChevronRight, ArrowLeft, Loader2, MapPin } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useUser, useFirestore, useCollection } from '@/firebase';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where, doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { CAREER_FIELDS, COUNTIES } from '@/services/data-service';
 
@@ -20,7 +20,7 @@ export default function UniversityCollaborationPage() {
   const [selectedField, setSelectedField] = useState('');
   const [selectedCounty, setSelectedCounty] = useState('');
 
-  const universityQuery = React.useMemo(() => {
+  const universityQuery = useMemoFirebase(() => {
     if (!db || step !== 3) return null;
     return query(
       collection(db, 'users'), 
@@ -30,16 +30,19 @@ export default function UniversityCollaborationPage() {
     );
   }, [db, step, selectedField, selectedCounty]);
 
-  const { data: universities, loading: loadingUnis } = useCollection(universityQuery);
+  const { data: universities, isLoading } = useCollection(universityQuery);
 
   const startChat = async (targetUni: any) => {
     if (!user || !db) return;
     
     const chatId = [user.uid, targetUni.uid].sort().join('_');
-    const chatRef = doc(db, 'chats', chatId);
+    const chatRef = doc(db, 'conversations', chatId);
 
     await setDoc(chatRef, {
-      participants: [user.uid, targetUni.uid],
+      members: {
+        [user.uid]: true,
+        [targetUni.uid]: true
+      },
       participantNames: {
         [user.uid]: user.displayName || 'Me',
         [targetUni.uid]: targetUni.name
@@ -127,7 +130,7 @@ export default function UniversityCollaborationPage() {
             </div>
           </div>
 
-          {loadingUnis ? (
+          {isLoading ? (
             <div className="flex justify-center py-24">
               <Loader2 className="h-12 w-12 animate-spin text-primary" />
             </div>

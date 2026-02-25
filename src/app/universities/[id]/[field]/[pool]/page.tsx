@@ -3,7 +3,7 @@
 
 import React, { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { useCollection, useFirestore, useUser, useDoc } from '@/firebase';
+import { useCollection, useFirestore, useUser, useDoc, useMemoFirebase } from '@/firebase';
 import { collection, query, where, doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -48,12 +48,12 @@ export default function StudentListingPage() {
   const [selectedStudent, setSelectedStudent] = useState<any>(null);
   const [personalMsg, setPersonalMsg] = useState('');
 
-  const userDocRef = React.useMemo(() => (db && user?.uid ? doc(db, 'users', user.uid) : null), [db, user?.uid]);
+  const userDocRef = useMemoFirebase(() => (db && user?.uid ? doc(db, 'users', user.uid) : null), [db, user?.uid]);
   const { data: profile } = useDoc(userDocRef);
 
   // Fetch students from the specific university's student subcollection
-  const studentsRef = React.useMemo(() => (db ? collection(db, 'universities', id as string, 'students') : null), [db, id]);
-  const studentsQuery = React.useMemo(() => {
+  const studentsRef = useMemoFirebase(() => (db ? collection(db, 'universities', id as string, 'students') : null), [db, id]);
+  const studentsQuery = useMemoFirebase(() => {
     if (!studentsRef || !decodedField || !pool) return null;
     return query(
       studentsRef, 
@@ -62,7 +62,7 @@ export default function StudentListingPage() {
     );
   }, [studentsRef, decodedField, pool]);
 
-  const { data: students, loading } = useCollection(studentsQuery);
+  const { data: students, isLoading: loading } = useCollection(studentsQuery);
 
   const handleRequestStudentGeneral = async () => {
     if (!user || !db) {
@@ -77,11 +77,14 @@ export default function StudentListingPage() {
     const partnerId = id as string;
     const poolType = pool as string;
     const chatId = [user.uid, partnerId, poolType].sort().join('_');
-    const chatRef = doc(db, 'chats', chatId);
+    const chatRef = doc(db, 'conversations', chatId);
 
     try {
       await setDoc(chatRef, {
-        participants: [user.uid, partnerId],
+        members: {
+          [user.uid]: true,
+          [partnerId]: true
+        },
         participantNames: {
           [user.uid]: profile?.name || user.displayName || 'Institution Rep',
           [partnerId]: university?.name || 'Placement Officer'

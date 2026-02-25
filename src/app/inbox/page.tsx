@@ -2,7 +2,7 @@
 "use client"
 
 import React from 'react';
-import { useUser, useFirestore, useCollection } from '@/firebase';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where, orderBy } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -13,17 +13,18 @@ export default function InboxPage() {
   const { user } = useUser();
   const db = useFirestore();
 
-  const chatsQuery = React.useMemo(() => {
+  const chatsQuery = useMemoFirebase(() => {
     if (!db || !user) return null;
+    // Use 'conversations' instead of 'chats' and map-based query for security rules
     return query(
-      collection(db, 'chats'),
-      where('participants', 'array-contains', user.uid),
-      where('type', 'in', ['i2i', 'group']), // focus on private hub discussions
+      collection(db, 'conversations'),
+      where(`members.${user.uid}`, '==', true),
+      where('type', 'in', ['i2i', 'group']),
       orderBy('updatedAt', 'desc')
     );
-  }, [db, user]);
+  }, [db, user?.uid]);
 
-  const { data: chats, loading } = useCollection(chatsQuery);
+  const { data: conversations, isLoading } = useCollection(chatsQuery);
 
   return (
     <div className="container mx-auto py-12 px-4 max-w-4xl">
@@ -66,15 +67,15 @@ export default function InboxPage() {
         </Link>
       </div>
 
-      {loading ? (
+      {isLoading ? (
         <div className="flex justify-center py-24">
           <Loader2 className="h-12 w-12 animate-spin text-primary" />
         </div>
-      ) : chats && chats.length > 0 ? (
+      ) : conversations && conversations.length > 0 ? (
         <div className="space-y-4">
-          {chats.map((chat: any) => {
-            const partnerId = chat.participants.find((p: string) => p !== user?.uid);
-            const partnerName = chat.participantNames?.[partnerId] || (chat.type === 'group' ? chat.groupName : 'Partner Institution');
+          {conversations.map((chat: any) => {
+            const partnerId = Object.keys(chat.members || {}).find((p: string) => p !== user?.uid);
+            const partnerName = chat.participantNames?.[partnerId!] || (chat.type === 'group' ? chat.groupName : 'Partner Institution');
             const isGroup = chat.type === 'group';
             
             return (
