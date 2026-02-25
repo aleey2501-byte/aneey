@@ -1,4 +1,3 @@
-
 "use client"
 
 import React from 'react';
@@ -59,7 +58,7 @@ export default function SetupGuidePage() {
           </CardHeader>
           <CardContent className="pt-6">
             <p className="mb-4">
-              In <strong>Project Settings > General</strong>, scroll down to "Your apps". 
+              In <strong>Project Settings &gt; General</strong>, scroll down to "Your apps". 
               Select your Web App and copy the <code>firebaseConfig</code> object.
             </p>
             <div className="bg-foreground text-background p-4 rounded-lg font-mono text-sm">
