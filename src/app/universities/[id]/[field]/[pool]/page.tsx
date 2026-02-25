@@ -1,0 +1,148 @@
+
+"use client"
+
+import React from 'react';
+import { useParams } from 'next/navigation';
+import { useCollection, useFirestore } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { GraduationCap, ArrowLeft, Loader2, User, ExternalLink, Mail, Zap } from 'lucide-react';
+import Link from 'next/link';
+import { UNIVERSITIES } from '@/services/data-service';
+
+export default function StudentListingPage() {
+  const { id, field, pool } = useParams();
+  const decodedField = decodeURIComponent(field as string);
+  const university = UNIVERSITIES.find(u => u.id === id);
+  const db = useFirestore();
+
+  // Fetch students from the specific university's student subcollection
+  // Filtering by field and pool status
+  const studentsRef = React.useMemo(() => (db ? collection(db, 'universities', id as string, 'students') : null), [db, id]);
+  const studentsQuery = React.useMemo(() => {
+    if (!studentsRef || !decodedField || !pool) return null;
+    return query(
+      studentsRef, 
+      where('field', '==', decodedField),
+      where('pool', '==', pool)
+    );
+  }, [studentsRef, decodedField, pool]);
+
+  const { data: students, loading } = useCollection(studentsQuery);
+
+  if (!university) {
+    return (
+      <div className="container mx-auto py-24 text-center">
+        <h1 className="text-3xl font-bold mb-4">University not found</h1>
+        <Button asChild><Link href="/universities">Back to Hubs</Link></Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="container mx-auto py-16 px-4">
+      <Link href={`/universities/${id}/${encodeURIComponent(decodedField)}`}>
+        <Button variant="ghost" className="mb-8 gap-2">
+          <ArrowLeft className="h-4 w-4" /> Back to Pool Selection
+        </Button>
+      </Link>
+
+      <div className="flex flex-col md:flex-row items-center justify-between mb-12 gap-6">
+        <div>
+          <h1 className="text-4xl font-headline font-bold capitalize">{pool?.toString().replace('-', ' ')} Pool</h1>
+          <p className="text-xl text-muted-foreground font-body">
+            Verified talent from {university.name} specializing in {decodedField}.
+          </p>
+        </div>
+        <Badge variant="outline" className="px-4 py-1 text-lg border-primary text-primary">
+          {students?.length || 0} Profiles Available
+        </Badge>
+      </div>
+
+      {loading ? (
+        <div className="flex flex-col items-center justify-center py-24">
+          <Loader2 className="h-12 w-12 animate-spin text-primary mb-4" />
+          <p className="text-muted-foreground animate-pulse">Retrieving learner profiles...</p>
+        </div>
+      ) : students && students.length > 0 ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          {students.map((student: any) => (
+            <Card key={student.id} className="group hover:shadow-2xl transition-all border-muted overflow-hidden flex flex-col">
+              <CardHeader className="bg-primary/5 pb-4">
+                <div className="flex items-center gap-4">
+                  <Avatar className="h-16 w-16 border-2 border-white shadow-sm">
+                    <AvatarImage src={`https://picsum.photos/seed/${student.id}/200`} />
+                    <AvatarFallback><User /></AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <CardTitle className="text-xl font-bold">{student.name}</CardTitle>
+                    <CardDescription className="text-xs flex items-center gap-1">
+                      <Mail className="h-3 w-3" /> {student.email}
+                    </CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="pt-6 flex-1 space-y-4">
+                <div className="space-y-1">
+                  <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">About Candidate</p>
+                  <p className="text-sm text-muted-foreground line-clamp-3 leading-relaxed">
+                    {student.bio || `Specializing in ${decodedField} at ${university.name}. Looking for opportunities to apply professional skills.`}
+                  </p>
+                </div>
+                
+                {student.skills && student.skills.length > 0 && (
+                  <div className="space-y-2">
+                    <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Core Competencies</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {student.skills.map((skill: string) => (
+                        <Badge key={skill} className="bg-primary/10 text-primary border-none text-[10px]">
+                          {skill}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+              <div className="p-6 pt-0 mt-auto border-t bg-muted/5">
+                <div className="flex justify-between items-center pt-4">
+                  <span className="text-[10px] font-bold text-muted-foreground uppercase">Class of {student.graduationYear || '2025'}</span>
+                  <Button size="sm" className="gap-2 bg-primary text-primary-foreground font-bold group">
+                    View Portfolio <ExternalLink className="h-3.5 w-3.5 group-hover:scale-110 transition-transform" />
+                  </Button>
+                </div>
+              </div>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <div className="text-center py-24 bg-muted/20 rounded-[2.5rem] border border-dashed border-muted-foreground/30">
+          <GraduationCap className="h-20 w-20 text-muted-foreground/20 mx-auto mb-6" />
+          <h3 className="text-2xl font-bold mb-2">No Profiles Uploaded Yet</h3>
+          <p className="text-muted-foreground max-w-md mx-auto mb-8">
+            {university.name} has not yet registered candidates for the {pool?.toString().replace('-', ' ')} {decodedField} pool.
+          </p>
+          <div className="flex justify-center gap-4">
+             <Button variant="outline" onClick={() => window.history.back()}>Go Back</Button>
+             <Button className="bg-primary">Request Talent Access</Button>
+          </div>
+        </div>
+      )}
+
+      <div className="mt-20 p-8 bg-accent/5 rounded-3xl border border-accent/20 flex flex-col md:flex-row items-center justify-between gap-6">
+        <div className="flex items-center gap-4">
+          <div className="h-12 w-12 bg-white rounded-2xl flex items-center justify-center shadow-sm">
+            <Zap className="h-6 w-6 text-accent" />
+          </div>
+          <div>
+            <h4 className="font-bold text-lg">Direct Sourcing</h4>
+            <p className="text-sm text-muted-foreground">Institutions can request private interviews with these candidates through the University Hub.</p>
+          </div>
+        </div>
+        <Button className="bg-foreground text-background font-bold px-8 h-12 rounded-xl">Contact Placement Officer</Button>
+      </div>
+    </div>
+  );
+}

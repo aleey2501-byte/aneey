@@ -3,7 +3,7 @@
 
 import React from 'react';
 import { useParams } from 'next/navigation';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { GraduationCap, ArrowLeft, Users, UserCheck } from 'lucide-react';
 import Link from 'next/link';
@@ -46,9 +46,11 @@ export default function LearnerPoolSelectionPage() {
             <p className="text-muted-foreground mb-10 leading-relaxed group-hover:text-primary-foreground/80">
               Access profiles of current students seeking internships, industrial attachments, and part-time placements.
             </p>
-            <Button className="w-full h-14 bg-white text-primary hover:bg-white/90 font-bold rounded-2xl shadow-lg border-none">
-              Explore Pre-grads
-            </Button>
+            <Link href={`/universities/${id}/${encodeURIComponent(decodedField)}/pre-graduate`} className="w-full">
+              <Button className="w-full h-14 bg-white text-primary hover:bg-white/90 font-bold rounded-2xl shadow-lg border-none">
+                Explore Pre-grads
+              </Button>
+            </Link>
           </CardContent>
         </Card>
 
@@ -61,9 +63,11 @@ export default function LearnerPoolSelectionPage() {
             <p className="text-muted-foreground mb-10 leading-relaxed group-hover:text-accent-foreground/80">
               Direct talent pipeline for recent graduates ready for full-time professional entry and graduate clerkships.
             </p>
-            <Button className="w-full h-14 bg-white text-accent hover:bg-white/90 font-bold rounded-2xl shadow-lg border-none">
-              Explore Graduates
-            </Button>
+            <Link href={`/universities/${id}/${encodeURIComponent(decodedField)}/post-graduate`} className="w-full">
+              <Button className="w-full h-14 bg-white text-accent hover:bg-white/90 font-bold rounded-2xl shadow-lg border-none">
+                Explore Graduates
+              </Button>
+            </Link>
           </CardContent>
         </Card>
       </div>

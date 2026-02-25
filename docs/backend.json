@@ -11,7 +11,7 @@
         "name": { "type": "string" },
         "role": { 
           "type": "string", 
-          "enum": ["seeker", "institution", "university", "admin"],
+          "enum": ["seeker", "institution", "university", "admin", "student"],
           "description": "The user's access level."
         },
         "institutionId": { "type": "string", "description": "Optional link to an institution entity." },
@@ -22,6 +22,20 @@
         "county": { "type": "string" }
       },
       "required": ["uid", "email", "role"]
+    },
+    "Student": {
+      "title": "Student Profile",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "field": { "type": "string" },
+        "pool": { "type": "string", "enum": ["pre-graduate", "post-graduate"] },
+        "bio": { "type": "string" },
+        "skills": { "type": "array", "items": { "type": "string" } },
+        "graduationYear": { "type": "string" }
+      },
+      "required": ["name", "field", "pool"]
     },
     "Job": {
       "title": "Job Listing",
@@ -100,6 +114,10 @@
     "/chats/{chatId}/messages/{messageId}": {
       "schema": "ChatMessage",
       "description": "Individual messages within a chat."
+    },
+    "/universities/{universityId}/students/{studentId}": {
+      "schema": "Student",
+      "description": "Students associated with a specific university hub."
     }
   }
 }
