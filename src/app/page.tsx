@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { PhoenixLogo } from '@/components/icons/phoenix-logo';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { ArrowRight, Globe, ShieldCheck, Users, Briefcase, Zap } from 'lucide-react';
+import { ArrowRight, Globe, ShieldCheck, Users, Briefcase, Zap, MapPin } from 'lucide-react';
 
 export default function LandingPage() {
   const [year, setYear] = useState<number | null>(null);
@@ -44,9 +44,9 @@ export default function LandingPage() {
                 Find Your Path
               </Button>
             </Link>
-            <Link href="/signup">
-              <Button size="lg" variant="outline" className="h-14 px-8 text-lg font-bold border-2 rounded-full hover:bg-secondary transition-all">
-                Register Institution
+            <Link href="/counties">
+              <Button size="lg" variant="outline" className="h-14 px-8 text-lg font-bold border-2 rounded-full hover:bg-secondary transition-all gap-2">
+                <MapPin className="h-5 w-5" /> View by County
               </Button>
             </Link>
           </div>
@@ -109,20 +109,27 @@ export default function LandingPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {['Banking', 'Medicine', 'IT & Cloud', 'Aviation'].map((sector, i) => (
-              <Card key={sector} className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all border-none">
-                <div className="relative h-48 overflow-hidden">
-                  <img 
-                    src={`https://picsum.photos/seed/sector-${i}/600/400`} 
-                    alt={sector}
-                    className="object-cover w-full h-full transition-transform duration-500 group-hover:scale-110"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
-                  <div className="absolute bottom-4 left-4">
-                    <h3 className="text-white text-xl font-headline font-bold">{sector}</h3>
+            {[
+              { name: 'Banking', slug: 'Banking' },
+              { name: 'Medicine', slug: 'Medicine' },
+              { name: 'IT & Cloud', slug: 'IT' },
+              { name: 'Aviation', slug: 'Aviation' }
+            ].map((sector, i) => (
+              <Link key={sector.slug} href={`/browse/${sector.slug}`}>
+                <Card className="group overflow-hidden cursor-pointer hover:shadow-xl transition-all border-none h-full">
+                  <div className="relative h-48 overflow-hidden">
+                    <img 
+                      src={`https://picsum.photos/seed/sector-${i}/600/400`} 
+                      alt={sector.name}
+                      className="object-cover w-full h-full transition-transform duration-500 group-hover:scale-110"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
+                    <div className="absolute bottom-4 left-4">
+                      <h3 className="text-white text-xl font-headline font-bold">{sector.name}</h3>
+                    </div>
                   </div>
-                </div>
-              </Card>
+                </Card>
+              </Link>
             ))}
           </div>
         </div>
@@ -144,9 +151,9 @@ export default function LandingPage() {
             <h4 className="font-headline font-bold mb-4 text-primary">Quick Links</h4>
             <ul className="space-y-2 text-muted-foreground">
               <li><Link href="/browse">Browse Vacancies</Link></li>
+              <li><Link href="/counties">View by County</Link></li>
               <li><Link href="/institutions">Institution Directory</Link></li>
               <li><Link href="/universities">University Hub</Link></li>
-              <li><Link href="/about">About Us</Link></li>
             </ul>
           </div>
           <div>
