@@ -1,127 +1,965 @@
-
 {
   "entities": {
-    "UserProfile": {
-      "title": "User Profile",
-      "description": "Extended user information stored in Firestore.",
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
       "type": "object",
+      "description": "Represents any individual user of the platform, including job seekers, institution managers, and university managers.",
       "properties": {
-        "uid": { "type": "string" },
-        "email": { "type": "string", "format": "email" },
-        "name": { "type": "string" },
-        "role": { 
-          "type": "string", 
-          "enum": ["seeker", "institution", "university", "admin", "student"],
-          "description": "The user's access level."
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
         },
-        "institutionId": { "type": "string", "description": "Optional link to an institution entity." },
-        "bio": { "type": "string" },
-        "location": { "type": "string" },
-        "updatedAt": { "type": "string", "format": "date-time" },
-        "field": { "type": "string" },
-        "county": { "type": "string" }
+        "email": {
+          "type": "string",
+          "description": "The user's email address, used for login and communication.",
+          "format": "email"
+        },
+        "firstName": {
+          "type": "string",
+          "description": "The user's first name."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "The user's last name."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "The user's contact phone number."
+        },
+        "userType": {
+          "type": "string",
+          "description": "The type of user (e.g., 'JobSeeker', 'InstitutionManager', 'UniversityManager')."
+        },
+        "institutionId": {
+          "type": "string",
+          "description": "Reference to the Institution this user manages, if `userType` is 'InstitutionManager'. (Relationship: Institution 1:N User)"
+        },
+        "universityId": {
+          "type": "string",
+          "description": "Reference to the University this user manages, if `userType` is 'UniversityManager'. (Relationship: University 1:N User)"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the user account was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the user account was last updated.",
+          "format": "date-time"
+        }
       },
-      "required": ["uid", "email", "role"]
+      "required": [
+        "id",
+        "email",
+        "firstName",
+        "lastName",
+        "phoneNumber",
+        "userType",
+        "createdAt",
+        "updatedAt"
+      ]
     },
-    "Student": {
-      "title": "Student Profile",
+    "UserProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserProfile",
       "type": "object",
+      "description": "Stores job seeker specific details such as their biography, skills, and references to uploaded documents.",
       "properties": {
-        "name": { "type": "string" },
-        "email": { "type": "string", "format": "email" },
-        "field": { "type": "string" },
-        "pool": { "type": "string", "enum": ["pre-graduate", "post-graduate"] },
-        "bio": { "type": "string" },
-        "skills": { "type": "array", "items": { "type": "string" } },
-        "graduationYear": { "type": "string" }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the UserProfile entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the associated User (job seeker). (Relationship: User 1:1 UserProfile)"
+        },
+        "bio": {
+          "type": "string",
+          "description": "A brief biography or summary of the job seeker."
+        },
+        "currentJobTitle": {
+          "type": "string",
+          "description": "The job seeker's current or most recent job title."
+        },
+        "desiredJobTitles": {
+          "type": "array",
+          "description": "A list of job titles the seeker is interested in.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "location": {
+          "type": "string",
+          "description": "The job seeker's preferred work location."
+        },
+        "skillTags": {
+          "type": "array",
+          "description": "A list of skills the job seeker possesses.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "documentIds": {
+          "type": "array",
+          "description": "References to documents (e.g., CVs, academic certificates) uploaded by the job seeker. (Relationship: UserProfile 1:N Document)",
+          "items": {
+            "type": "string"
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the profile was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the profile was last updated.",
+          "format": "date-time"
+        }
       },
-      "required": ["name", "field", "pool"]
+      "required": [
+        "id",
+        "userId",
+        "createdAt",
+        "updatedAt"
+      ]
     },
-    "Job": {
-      "title": "Job Listing",
+    "Institution": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Institution",
       "type": "object",
+      "description": "Represents a company, hospital, bank, or other organization that posts jobs and issues.",
       "properties": {
-        "title": { "type": "string" },
-        "company": { "type": "string" },
-        "location": { "type": "string" },
-        "county": { "type": "string" },
-        "field": { "type": "string" },
-        "discipline": { "type": "string" },
-        "type": { "type": "string" },
-        "posted": { "type": "string" },
-        "description": { "type": "string" },
-        "status": { "type": "string", "enum": ["active", "pending", "closed"] },
-        "postedBy": { "type": "string" }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Institution entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The official name of the institution."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description of the institution."
+        },
+        "industry": {
+          "type": "string",
+          "description": "The industry or sector the institution primarily belongs to (e.g., 'Banking', 'Healthcare')."
+        },
+        "location": {
+          "type": "string",
+          "description": "The primary geographical location of the institution."
+        },
+        "websiteUrl": {
+          "type": "string",
+          "description": "The official website URL of the institution.",
+          "format": "uri"
+        },
+        "contactEmail": {
+          "type": "string",
+          "description": "General contact email for the institution.",
+          "format": "email"
+        },
+        "careerFieldIds": {
+          "type": "array",
+          "description": "References to the CareerFields this institution operates within. (Relationship: CareerField N:N Institution)",
+          "items": {
+            "type": "string"
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the institution profile was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the institution profile was last updated.",
+          "format": "date-time"
+        }
       },
-      "required": ["title", "company", "field", "discipline", "status", "county"]
+      "required": [
+        "id",
+        "name",
+        "description",
+        "industry",
+        "location",
+        "contactEmail",
+        "createdAt",
+        "updatedAt"
+      ]
     },
-    "Application": {
-      "title": "Job Application",
-      "description": "A user's application for a specific job.",
+    "University": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "University",
       "type": "object",
+      "description": "Represents a registered Kenyan university capable of posting learner profiles.",
       "properties": {
-        "userId": { "type": "string" },
-        "jobId": { "type": "string" },
-        "jobTitle": { "type": "string" },
-        "company": { "type": "string" },
-        "status": { "type": "string", "enum": ["In Review", "Shortlisted", "Rejected"] },
-        "appliedAt": { "type": "string", "format": "date-time" }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the University entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The official name of the university."
+        },
+        "country": {
+          "type": "string",
+          "description": "The country where the university is located (e.g., 'Kenya')."
+        },
+        "location": {
+          "type": "string",
+          "description": "The city or region of the university."
+        },
+        "websiteUrl": {
+          "type": "string",
+          "description": "The official website URL of the university.",
+          "format": "uri"
+        },
+        "contactEmail": {
+          "type": "string",
+          "description": "General contact email for the university.",
+          "format": "email"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the university profile was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the university profile was last updated.",
+          "format": "date-time"
+        }
       },
-      "required": ["userId", "jobId", "status"]
+      "required": [
+        "id",
+        "name",
+        "country",
+        "location",
+        "contactEmail",
+        "createdAt",
+        "updatedAt"
+      ]
     },
-    "Chat": {
-      "title": "Private Chat",
+    "JobVacancy": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "JobVacancy",
       "type": "object",
+      "description": "Represents a job posting made by an institution.",
       "properties": {
-        "participants": { "type": "array", "items": { "type": "string" } },
-        "participantNames": { "type": "object" },
-        "lastMessage": { "type": "string" },
-        "type": { "type": "string", "enum": ["i2i", "i2u", "group"] },
-        "groupName": { "type": "string" },
-        "password": { "type": "string", "description": "Optional access password for group channels." },
-        "pool": { "type": "string", "enum": ["pre-graduate", "post-graduate"] },
-        "field": { "type": "string", "description": "The professional vertical this chat belongs to." },
-        "updatedAt": { "type": "string", "format": "date-time" }
-      }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the JobVacancy entity."
+        },
+        "institutionId": {
+          "type": "string",
+          "description": "Reference to the Institution that posted the vacancy. (Relationship: Institution 1:N JobVacancy)"
+        },
+        "title": {
+          "type": "string",
+          "description": "The job title."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of the job responsibilities and requirements."
+        },
+        "employmentType": {
+          "type": "string",
+          "description": "Type of employment (e.g., 'Full-time', 'Part-time', 'Contract', 'Internship')."
+        },
+        "location": {
+          "type": "string",
+          "description": "The geographical location of the job."
+        },
+        "requiredSkills": {
+          "type": "array",
+          "description": "A list of skills required for the job.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "experienceLevel": {
+          "type": "string",
+          "description": "Required experience level (e.g., 'Entry-level', 'Mid-senior level', 'Director')."
+        },
+        "applicationDeadline": {
+          "type": "string",
+          "description": "The deadline for submitting applications.",
+          "format": "date-time"
+        },
+        "postedAt": {
+          "type": "string",
+          "description": "Timestamp when the job vacancy was posted.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the job vacancy was last updated.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "Current status of the job vacancy (e.g., 'Open', 'Closed', 'Filled')."
+        }
+      },
+      "required": [
+        "id",
+        "institutionId",
+        "title",
+        "description",
+        "employmentType",
+        "location",
+        "requiredSkills",
+        "postedAt",
+        "status"
+      ]
     },
-    "ChatMessage": {
-      "title": "Chat Message",
+    "InstitutionalIssue": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "InstitutionalIssue",
       "type": "object",
+      "description": "Represents an issue or challenge posted by an institution within its 'Pigeon Hole' dashboard.",
       "properties": {
-        "senderId": { "type": "string" },
-        "senderName": { "type": "string" },
-        "text": { "type": "string" },
-        "timestamp": { "type": "string", "format": "date-time" }
-      }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the InstitutionalIssue entity."
+        },
+        "institutionId": {
+          "type": "string",
+          "description": "Reference to the Institution that posted the issue. (Relationship: Institution 1:N InstitutionalIssue)"
+        },
+        "title": {
+          "type": "string",
+          "description": "A concise title for the institutional issue (e.g., 'Short-staffed in radiology')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of the institutional issue."
+        },
+        "relevantSkills": {
+          "type": "array",
+          "description": "A list of skills that would help address this issue.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "careerFieldId": {
+          "type": "string",
+          "description": "Reference to the CareerField this issue relates to. (Relationship: CareerField 1:N InstitutionalIssue)"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the issue (e.g., 'Open', 'In Progress', 'Resolved')."
+        },
+        "postedAt": {
+          "type": "string",
+          "description": "Timestamp when the issue was posted.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the issue was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "institutionId",
+        "title",
+        "description",
+        "status",
+        "postedAt"
+      ]
+    },
+    "CareerField": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "CareerField",
+      "type": "object",
+      "description": "Defines a broad occupational category (e.g., 'Accounting', 'Medicine', 'IT') used for categorizing institutions and jobs.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the CareerField entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the career field."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the career field."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the career field was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the career field was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CareerFieldGroup": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "CareerFieldGroup",
+      "type": "object",
+      "description": "Represents a private, exclusive hub for institutions within the same career field to communicate and collaborate.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the CareerFieldGroup entity."
+        },
+        "careerFieldId": {
+          "type": "string",
+          "description": "Reference to the associated CareerField this group represents. (Relationship: CareerField 1:1 CareerFieldGroup)"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the private account/hub for this career field (e.g., 'Banking & Finance Private Hub')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of this private collaboration space."
+        },
+        "memberInstitutionIds": {
+          "type": "array",
+          "description": "References to Institutions that are members of this private group. (Relationship: Institution N:N CareerFieldGroup)",
+          "items": {
+            "type": "string"
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the group was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the group was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "careerFieldId",
+        "name",
+        "description",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LearnerProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "LearnerProfile",
+      "type": "object",
+      "description": "Represents a student or intern profile posted by a university, specifying their course, skills, and desired placement.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the LearnerProfile entity."
+        },
+        "universityId": {
+          "type": "string",
+          "description": "Reference to the University that posted the learner profile. (Relationship: University 1:N LearnerProfile)"
+        },
+        "learnerName": {
+          "type": "string",
+          "description": "The full name of the learner (student/intern)."
+        },
+        "courseName": {
+          "type": "string",
+          "description": "The name of the course the learner is currently pursuing."
+        },
+        "academicYear": {
+          "type": "number",
+          "description": "The current academic year or level of the learner."
+        },
+        "skills": {
+          "type": "array",
+          "description": "A list of skills the learner possesses.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "desiredPlacementInstitutionType": {
+          "type": "string",
+          "description": "The type of institution the learner desires for placement/internship (e.g., 'Bank', 'Hospital', 'IT Company')."
+        },
+        "desiredPlacementLocation": {
+          "type": "string",
+          "description": "The preferred geographical location for placement/internship."
+        },
+        "documentIds": {
+          "type": "array",
+          "description": "References to documents (e.g., academic transcripts, CV) associated with the learner. (Relationship: LearnerProfile 1:N Document)",
+          "items": {
+            "type": "string"
+          }
+        },
+        "postedAt": {
+          "type": "string",
+          "description": "Timestamp when the learner profile was posted.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the learner profile was last updated.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the learner's placement (e.g., 'Seeking', 'Placed', 'Completed')."
+        }
+      },
+      "required": [
+        "id",
+        "universityId",
+        "learnerName",
+        "courseName",
+        "academicYear",
+        "skills",
+        "desiredPlacementInstitutionType",
+        "postedAt",
+        "status"
+      ]
+    },
+    "JobApplication": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "JobApplication",
+      "type": "object",
+      "description": "Represents a job seeker's application to a specific job vacancy.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the JobApplication entity."
+        },
+        "jobVacancyId": {
+          "type": "string",
+          "description": "Reference to the JobVacancy the user is applying for. (Relationship: JobVacancy 1:N JobApplication)"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User (job seeker) who submitted the application. (Relationship: User 1:N JobApplication)"
+        },
+        "applicationDate": {
+          "type": "string",
+          "description": "Timestamp when the application was submitted.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the application (e.g., 'Submitted', 'Under Review', 'Interview Scheduled', 'Rejected', 'Hired')."
+        },
+        "coverLetterText": {
+          "type": "string",
+          "description": "The text content of the cover letter submitted with the application."
+        },
+        "documentIds": {
+          "type": "array",
+          "description": "References to documents (e.g., CV) specific to this application. (Relationship: JobApplication 1:N Document)",
+          "items": {
+            "type": "string"
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the application was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the application was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "jobVacancyId",
+        "userId",
+        "applicationDate",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Document": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Document",
+      "type": "object",
+      "description": "Stores metadata and URLs for uploaded files such as CVs, academic certificates, or transcripts, linked to various owning entities.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Document entity."
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Reference to the ID of the entity that owns this document (e.g., a UserProfileId, JobApplicationId, or LearnerProfileId)."
+        },
+        "ownerType": {
+          "type": "string",
+          "description": "Specifies the type of entity that owns this document (e.g., 'UserProfile', 'JobApplication', 'LearnerProfile')."
+        },
+        "documentType": {
+          "type": "string",
+          "description": "The type of document (e.g., 'CV', 'AcademicCertificate', 'Transcript', 'Other')."
+        },
+        "fileName": {
+          "type": "string",
+          "description": "The original file name of the document."
+        },
+        "fileUrl": {
+          "type": "string",
+          "description": "The URL where the document is stored (e.g., cloud storage link).",
+          "format": "uri"
+        },
+        "uploadedAt": {
+          "type": "string",
+          "description": "Timestamp when the document was uploaded.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the document was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "ownerType",
+        "documentType",
+        "fileName",
+        "fileUrl",
+        "uploadedAt",
+        "updatedAt"
+      ]
+    },
+    "Message": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Message",
+      "type": "object",
+      "description": "Facilitates all internal platform communication, including direct messages, partnership inquiries, and group discussions.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Message entity."
+        },
+        "senderId": {
+          "type": "string",
+          "description": "Reference to the ID of the entity that sent the message (e.g., UserId, InstitutionId, CareerFieldGroupId)."
+        },
+        "senderType": {
+          "type": "string",
+          "description": "Specifies the type of sender (e.g., 'User', 'Institution', 'CareerFieldGroup')."
+        },
+        "recipientId": {
+          "type": "string",
+          "description": "Reference to the ID of the primary recipient entity (e.g., UserId, InstitutionId, CareerFieldGroupId)."
+        },
+        "recipientType": {
+          "type": "string",
+          "description": "Specifies the type of recipient (e.g., 'User', 'Institution', 'CareerFieldGroup')."
+        },
+        "messageType": {
+          "type": "string",
+          "description": "The type of message (e.g., 'DirectMessage', 'PartnershipInquiry', 'GroupDiscussionPost', 'JobSeekerInquiryToGroup')."
+        },
+        "subject": {
+          "type": "string",
+          "description": "The subject line of the message."
+        },
+        "content": {
+          "type": "string",
+          "description": "The main body/content of the message."
+        },
+        "sentAt": {
+          "type": "string",
+          "description": "Timestamp when the message was sent.",
+          "format": "date-time"
+        },
+        "readAt": {
+          "type": "string",
+          "description": "Timestamp when the message was read by the recipient (optional).",
+          "format": "date-time"
+        },
+        "conversationId": {
+          "type": "string",
+          "description": "Optional: Reference to a conversation thread ID if messages are part of a longer exchange. This ID can be used to group related messages."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the message record was created in the system.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the message record was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "senderId",
+        "senderType",
+        "recipientId",
+        "recipientType",
+        "messageType",
+        "content",
+        "sentAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Notification": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Notification",
+      "type": "object",
+      "description": "Represents system-generated alerts or updates for users.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Notification entity."
+        },
+        "recipientUserId": {
+          "type": "string",
+          "description": "Reference to the User who should receive the notification. (Relationship: User 1:N Notification)"
+        },
+        "notificationType": {
+          "type": "string",
+          "description": "The type of notification (e.g., 'NewJobApplication', 'NewMessage', 'IssueUpdate', 'LearnerProfileView')."
+        },
+        "sourceEntityId": {
+          "type": "string",
+          "description": "Reference to the ID of the entity that triggered the notification (e.g., JobApplicationId, MessageId, InstitutionalIssueId)."
+        },
+        "sourceEntityType": {
+          "type": "string",
+          "description": "The type of the entity that triggered the notification (e.g., 'JobApplication', 'Message', 'InstitutionalIssue')."
+        },
+        "message": {
+          "type": "string",
+          "description": "The human-readable message content of the notification."
+        },
+        "isRead": {
+          "type": "boolean",
+          "description": "Indicates if the notification has been read by the user."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the notification was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the notification was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "recipientUserId",
+        "notificationType",
+        "sourceEntityId",
+        "sourceEntityType",
+        "message",
+        "isRead",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "auth": {
-    "providers": ["password", "google"]
+    "providers": [
+      "password",
+      "anonymous"
+    ]
   },
   "firestore": {
-    "/users/{userId}": {
-      "schema": "UserProfile",
-      "description": "User profiles and roles."
-    },
-    "/jobs/{jobId}": {
-      "schema": "Job",
-      "description": "Global job listings."
-    },
-    "/applications/{applicationId}": {
-      "schema": "Application",
-      "description": "User job applications tracker."
-    },
-    "/chats/{chatId}": {
-      "schema": "Chat",
-      "description": "Private institutional and university conversations."
-    },
-    "/chats/{chatId}/messages/{messageId}": {
-      "schema": "ChatMessage",
-      "description": "Individual messages within a chat."
-    },
-    "/universities/{universityId}/students/{studentId}": {
-      "schema": "Student",
-      "description": "Students associated with a specific university hub."
-    }
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user account information. The document ID matches `request.auth.uid`. Also includes fields like `institutionId` or `universityId` for managers, which are critical for determining roles. Write access is restricted to the owner (`userId == request.auth.uid`)."
+        }
+      },
+      {
+        "path": "/super_admins/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "A collection to identify super-admin users (like the two developer accounts). The existence of a document here with `userId` matching `request.auth.uid` grants elevated permissions across the system. This provides a DBAC mechanism for global roles."
+        }
+      },
+      {
+        "path": "/users/{userId}/user_profiles/{userProfileId}",
+        "definition": {
+          "entityName": "UserProfile",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "Stores job seeker specific details. Nested under the user to establish clear ownership. `userProfileId` is the document ID. Read/write access is restricted to the `userId` matching `request.auth.uid`. The document contains `userId` as specified in schema, which matches the path parameter for security rules."
+        }
+      },
+      {
+        "path": "/institutions/{institutionId}",
+        "definition": {
+          "entityName": "Institution",
+          "schema": {
+            "$ref": "#/backend/entities/Institution"
+          },
+          "description": "Publicly browsable information about institutions. The document also includes `ownerUserId: string` (or `managerUserIds: {uid: true}` if multiple managers) denormalized from the `User` entity to grant write access to the associated `InstitutionManager`. Public users can read and list these documents."
+        }
+      },
+      {
+        "path": "/universities/{universityId}",
+        "definition": {
+          "entityName": "University",
+          "schema": {
+            "$ref": "#/backend/entities/University"
+          },
+          "description": "Publicly browsable information about universities. The document also includes `ownerUserId: string` (or `managerUserIds: {uid: true}`) denormalized from the `User` entity to grant write access to the associated `UniversityManager`. Public users can read and list these documents."
+        }
+      },
+      {
+        "path": "/job_vacancies/{jobVacancyId}",
+        "definition": {
+          "entityName": "JobVacancy",
+          "schema": {
+            "$ref": "#/backend/entities/JobVacancy"
+          },
+          "description": "Public job postings. The document includes `institutionId` (from schema) and additionally denormalizes `institutionOwnerUserId: string` (the `userId` of the manager who owns the institution) for authorization independence. Public users can read and list vacancies. Only the `institutionOwnerUserId` can create, update, or delete."
+        }
+      },
+      {
+        "path": "/institutional_issues/{issueId}",
+        "definition": {
+          "entityName": "InstitutionalIssue",
+          "schema": {
+            "$ref": "#/backend/entities/InstitutionalIssue"
+          },
+          "description": "Issues posted by institutions for collaboration. The document includes `institutionId` and `careerFieldId` (from schema), and additionally denormalizes `institutionOwnerUserId: string` (for write access) and `careerFieldGroupMembers: { [uid: string]: boolean }` (the members of the related `CareerFieldGroup` for read access). This allows `list` queries to be filtered by `careerFieldGroupMembers`."
+        }
+      },
+      {
+        "path": "/career_fields/{careerFieldId}",
+        "definition": {
+          "entityName": "CareerField",
+          "schema": {
+            "$ref": "#/backend/entities/CareerField"
+          },
+          "description": "Static lookup data for career categories. Publicly readable and listable. Write access is restricted to system administrators (e.g., via `/super_admins/{userId}`)."
+        }
+      },
+      {
+        "path": "/career_field_groups/{careerFieldGroupId}",
+        "definition": {
+          "entityName": "CareerFieldGroup",
+          "schema": {
+            "$ref": "#/backend/entities/CareerFieldGroup"
+          },
+          "description": "Private collaboration hubs for institutions within the same career field. The `memberInstitutionIds` from the schema is denormalized into `memberUserIds: { [uid: string]: boolean }` to directly include the UIDs of all authorized managers. Read/write access is restricted to members listed in `memberUserIds`. Supports `list` queries filtered by membership."
+        }
+      },
+      {
+        "path": "/learner_profiles/{learnerProfileId}",
+        "definition": {
+          "entityName": "LearnerProfile",
+          "schema": {
+            "$ref": "#/backend/entities/LearnerProfile"
+          },
+          "description": "Profiles of students/interns posted by universities. The document includes `universityId` (from schema) and additionally denormalizes `universityOwnerUserId: string` (the `userId` of the manager who owns the university) for authorization independence. Public users can read and list these profiles. Only the `universityOwnerUserId` can create, update, or delete."
+        }
+      },
+      {
+        "path": "/job_applications/{jobApplicationId}",
+        "definition": {
+          "entityName": "JobApplication",
+          "schema": {
+            "$ref": "#/backend/entities/JobApplication"
+          },
+          "description": "Job applications submitted by job seekers. The document includes `userId` (applicant) and `jobVacancyId` (from schema). For authorization independence, it denormalizes `institutionOwnerUserId: string` (the `userId` of the manager of the institution owning the job vacancy). Read/write access is for the `applicantUserId` or the `institutionOwnerUserId`. Supports `list` queries for both applicant and institution manager roles."
+        }
+      },
+      {
+        "path": "/user_documents/{documentId}",
+        "definition": {
+          "entityName": "Document",
+          "schema": {
+            "$ref": "#/backend/entities/Document"
+          },
+          "description": "Documents (e.g., CVs, certificates) directly owned by a UserProfile. This collection ensures homogeneous security posture. Each document contains `ownerUserId: string` (the `userId` of the owner) for authorization independence. Read/write access restricted to `ownerUserId`. Supports `list` queries by `ownerUserId`."
+        }
+      },
+      {
+        "path": "/job_application_documents/{documentId}",
+        "definition": {
+          "entityName": "Document",
+          "schema": {
+            "$ref": "#/backend/entities/Document"
+          },
+          "description": "Documents specifically attached to a JobApplication (e.g., application-specific CVs). This collection ensures homogeneous security posture. Each document contains `applicantUserId: string` and `institutionOwnerUserId: string` (denormalized from the associated JobApplication) for authorization independence. Read/write access restricted to these UIDs. Supports `list` queries by either UID."
+        }
+      },
+      {
+        "path": "/learner_profile_documents/{documentId}",
+        "definition": {
+          "entityName": "Document",
+          "schema": {
+            "$ref": "#/backend/entities/Document"
+          },
+          "description": "Documents specifically attached to a LearnerProfile (e.g., academic transcripts). This collection ensures homogeneous security posture. Each document contains `universityOwnerUserId: string` (denormalized from the associated LearnerProfile and University) for authorization independence. Read/write access restricted to `universityOwnerUserId`. Supports `list` queries by `universityOwnerUserId`."
+        }
+      },
+      {
+        "path": "/conversations/{conversationId}",
+        "definition": {
+          "entityName": "Message",
+          "schema": {
+            "$ref": "#/backend/entities/Message"
+          },
+          "description": "Represents a communication thread (e.g., direct messages, partnership inquiries). This collection replaces the problematic 'chats' endpoint. Each document stores metadata about the conversation, crucially including `members: { [uid: string]: boolean }` (a map of user IDs who are part of this conversation). This denormalization is CRITICAL for authorization independence and QAPs, allowing `list` queries for conversations a user is a part of via `where('members.' + request.auth.uid, '==', true)`."
+        }
+      },
+      {
+        "path": "/conversations/{conversationId}/messages/{messageId}",
+        "definition": {
+          "entityName": "Message",
+          "schema": {
+            "$ref": "#/backend/entities/Message"
+          },
+          "description": "Actual messages within a conversation thread. Nested under `conversations/{conversationId}`. Each message document denormalizes `members: { [uid: string]: boolean }` from its parent `Conversation` document. This allows security rules to check membership directly on the `Message` document, ensuring authorization independence and enabling `list` operations (QAPs) for messages within a specific conversation."
+        }
+      },
+      {
+        "path": "/users/{userId}/notifications/{notificationId}",
+        "definition": {
+          "entityName": "Notification",
+          "schema": {
+            "$ref": "#/backend/entities/Notification"
+          },
+          "description": "System-generated alerts and updates for individual users. Nested under the user to establish clear ownership. Read/write access is restricted to the `userId` matching `request.auth.uid`. Supports trivial `list` queries for the authenticated user."
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to rigorously adhere to the core design principles, especially Authorization Independence (CRITICAL) and Structural Segregation, to ensure robust, debuggable, and scalable security rules. The primary issue reported, 'FirestorePermissionError: Missing or insufficient permissions: The following request was denied by Firestore Security Rules: {\"path\": \"chats\", \"operation\": \"list\"}', indicates that the current data model for messages (likely referred to as 'chats' on the client-side) does not properly support list queries under the defined security rules.\n\nTo resolve this and provide a comprehensive, secure structure:\n\n1.  **Authorization Independence through Denormalization:**\n    *   For entities where access depends on a related entity's ownership or membership (e.g., a `JobVacancy` posted by an `Institution`, or a `Message` within a `Conversation`), the authorization context (e.g., `ownerUserId`, `members` map) is explicitly denormalized into the document itself. This eliminates the need for `get()` calls in security rules, making rules atomic, simpler, and less prone to performance issues or race conditions in transactions.\n    *   For example, `JobVacancy` documents will include `institutionOwnerUserId`, and `Message` documents (nested under `conversations`) will include a `members` map derived from their parent `Conversation`.\n\n2.  **Structural Segregation (Homogeneous Security Posture):**\n    *   Data with different access requirements is separated into distinct collections or subcollections. This simplifies security rules significantly because all documents within a given path will have the same authorization logic.\n    *   For instance, instead of a single 'documents' collection with varied access rules based on `ownerType`, we now have `user_documents`, `job_application_documents`, and `learner_profile_documents`, each with a clear and consistent authorization model.\n    *   The problematic 'chats' collection is replaced by a structured `/conversations/{conversationId}/messages/{messageId}` hierarchy. This segregates messages by their conversational context, allowing distinct security rules based on conversation membership.\n\n3.  **QAPs (Rules are not Filters) Support for `list` operations:**\n    *   **Conversations (Solving 'chats' error):** The `conversations` collection will include a `members` map (e.g., `members: { 'uid1': true, 'uid2': true }`). This allows users to perform `list` operations on `/conversations` using `where('members.' + request.auth.uid, '==', true)`. For messages within a conversation, the `Message` documents themselves will denormalize this `members` map, enabling `list` on `/conversations/{conversationId}/messages` by checking `resource.data.members[request.auth.uid] == true` directly within the rule.\n    *   **User-Owned Data:** Paths like `/users/{userId}/user_profiles/{userProfileId}` or `/users/{userId}/notifications/{notificationId}` inherently support `list` operations for the authenticated user, as `request.auth.uid` matches `userId` in the path.\n    *   **Public Data:** Collections like `/institutions`, `/universities`, `/job_vacancies`, `/career_fields`, and `/learner_profiles` are designed for public `list` and `get` operations, with write access restricted to relevant managers (whose `ownerUserId` is denormalized within the document).\n    *   **Collaborative/Private Data:** For `CareerFieldGroups` and `InstitutionalIssues`, a `members` map (or `careerFieldGroupMembers` map for issues) is denormalized. This allows `list` queries filtered by membership using `where('memberUserIds.' + request.auth.uid, '==', true)` or `where('careerFieldGroupMembers.' + request.auth.uid, '==', true)`.\n    *   **Job Applications:** The `/job_applications/{jobApplicationId}` collection will include both `applicantUserId` and `institutionOwnerUserId`, allowing applicants to `list` their own applications (`where('applicantUserId', '==', request.auth.uid)`) and institution managers to `list` applications relevant to their institution (`where('institutionOwnerUserId', '==', request.auth.uid)`).\n\n4.  **DBAC (Database Access Control):** Roles like `InstitutionManager` or `UniversityManager` are implicitly derived from fields within the `User` document (`institutionId`, `universityId`) or explicitly through dedicated role collections like `/super_admins/{userId}`. Authorization rules rely on `request.auth.uid` matching specific document fields (like `ownerUserId`) or checking for membership in denormalized `members` maps.\n\nThis design ensures that client-side queries for `list` operations can be performed securely and efficiently, without complex server-side filtering or inefficient security rules that break atomic operations. The denormalization is crucial for maintaining authorization independence and supporting QAPs."
   }
 }

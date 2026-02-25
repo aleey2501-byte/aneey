@@ -1,67 +1,270 @@
-
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    /**
+     * CORE PHILOSOPHY
+     * This ruleset enforces a strict hybrid access model combining User-Ownership, Role-Based Access (RBAC), 
+     * and Shared Collaboration maps. It prioritizes Authorization Independence by ensuring all data 
+     * required for a security decision is denormalized directly onto the document.
+     *
+     * DATA STRUCTURE
+     * - User-specific data is nested under /users/{userId} for path-based security.
+     * - Public entities (Institutions, Vacancies) are top-level and publicly readable but owner-writable.
+     * - Collaborative entities (Conversations, Groups) use UID-to-boolean maps for member access.
+     * - Documents are segregated into specialized collections (user_documents, job_application_documents) 
+     *   to maintain a homogeneous security posture per collection.
+     *
+     * KEY SECURITY DECISIONS
+     * - Structural Segregation: Replaces generic 'chats' with a structured 'conversations' hierarchy 
+     *   to resolve permission errors during listing.
+     * - Relational Integrity: On creation, documents must link their internal owner IDs to the 
+     *   authenticated user's UID.
+     * - Global Admin: Uses a /super_admins collection check for system-wide management.
+     * - Prototyping Flexibility: Logic enforces "who" can access data but does not restrict the "shape" 
+     *   of the data fields (e.g., strings vs numbers).
+     */
+
+    // --- HELPER FUNCTIONS ---
+
+    /** @description Checks if the request is from an authenticated user. */
     function isSignedIn() {
       return request.auth != null;
     }
 
-    function isAdmin() {
-      return isSignedIn() && (
-        request.auth.token.email == 'aleey2501@gmail.com' || 
-        request.auth.token.email == 'karaney734@gmail.com'
-      );
-    }
-
+    /** @description Checks if the authenticated user matches the provided userId. */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    /** @description Checks if the user is a super admin via a database lookup. */
+    function isSuperAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/super_admins/$(request.auth.uid));
+    }
+
+    /** @description Validates membership in a document-level map (e.g., members: { uid: true }). */
+    function isMember(membersMap) {
+      return isSignedIn() && membersMap != null && membersMap[request.auth.uid] == true;
+    }
+
+    /** @description Checks ownership and ensures the document exists for destructive operations. */
+    function isExistingOwner(ownerId) {
+      return resource != null && isOwner(ownerId);
+    }
+
+    /** @description Checks membership and ensures document existence. */
+    function isExistingMember(membersMap) {
+      return resource != null && isMember(membersMap);
+    }
+
+    // --- COLLECTION RULES ---
+
+    /**
+     * @description Rules for the User collection. Owners manage their own profile.
+     * @path /users/{userId}
+     * @allow (create) if the user's UID matches the new document ID.
+     * @deny (update) if the user attempts to modify another user's profile.
+     * @principle Ownership - Restricts access to a user's own data tree.
+     */
     match /users/{userId} {
-      allow read: if isSignedIn();
-      allow write: if isSignedIn() && (isOwner(userId) || isAdmin());
-    }
+      allow get: if isSignedIn();
+      allow list: if isSuperAdmin();
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId);
+      allow delete: if isOwner(userId);
 
-    match /jobs/{jobId} {
-      allow read: if true;
-      allow write: if isSignedIn() && (
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'institution' || 
-        isAdmin()
-      );
-    }
+      /**
+       * @description Specialized profiles for job seekers nested under the user.
+       * @path /users/{userId}/user_profiles/{userProfileId}
+       * @allow (get) if the authenticated user is the parent user.
+       * @deny (create) if the userId in the path doesn't match the requester.
+       */
+      match /user_profiles/{userProfileId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.userId == userId;
+        allow update: if isOwner(userId) && request.resource.data.userId == userId;
+        allow delete: if isExistingOwner(userId);
+      }
 
-    match /applications/{applicationId} {
-      allow read: if isSignedIn() && (
-        resource.data.userId == request.auth.uid || 
-        isAdmin()
-      );
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if isAdmin();
-    }
-
-    match /chats/{chatId} {
-      // Allow read if user is a participant OR an admin
-      // Note: resource.data might be null on creation, handled by create rule
-      allow read: if isSignedIn() && (request.auth.uid in resource.data.participants || isAdmin());
-      allow write: if isSignedIn() && (request.auth.uid in resource.data.participants || isAdmin());
-      
-      // Allow create if the user is one of the participants
-      allow create: if isSignedIn();
-      
-      match /messages/{messageId} {
-        allow read, write: if isSignedIn() && (
-          request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants || 
-          isAdmin()
-        );
+      /**
+       * @description User-specific notifications.
+       * @path /users/{userId}/notifications/{notificationId}
+       */
+      match /notifications/{notificationId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId);
+        allow update: if isOwner(userId);
+        allow delete: if isExistingOwner(userId);
       }
     }
 
-    match /universities/{universityId}/students/{studentId} {
-      allow read: if isSignedIn();
-      allow write: if isSignedIn() && (
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'university' || 
-        isAdmin()
-      );
+    /**
+     * @description System-wide administrators.
+     * @path /super_admins/{userId}
+     */
+    match /super_admins/{userId} {
+      allow get: if isSignedIn();
+      allow list, write: if false; // Managed via console for security
+    }
+
+    /**
+     * @description Institutions are publicly viewable; writes restricted to the assigned manager.
+     * @path /institutions/{institutionId}
+     * @allow (list) for any authenticated user.
+     * @deny (update) if the ownerUserId doesn't match the requester's UID.
+     */
+    match /institutions/{institutionId} {
+      allow get, list: if true;
+      allow create: if isSignedIn() && request.resource.data.ownerUserId == request.auth.uid;
+      allow update: if isExistingOwner(resource.data.ownerUserId);
+      allow delete: if isSuperAdmin();
+    }
+
+    /**
+     * @description Universities are publicly viewable; managed by university owners.
+     * @path /universities/{universityId}
+     */
+    match /universities/{universityId} {
+      allow get, list: if true;
+      allow create: if isSignedIn() && request.resource.data.ownerUserId == request.auth.uid;
+      allow update: if isExistingOwner(resource.data.ownerUserId);
+      allow delete: if isSuperAdmin();
+    }
+
+    /**
+     * @description Job postings. Writes require institution ownership.
+     * @path /job_vacancies/{jobVacancyId}
+     * @principle Denormalization for Authorization - Uses institutionOwnerUserId on the document.
+     */
+    match /job_vacancies/{jobVacancyId} {
+      allow get, list: if true;
+      allow create: if isSignedIn() && request.resource.data.institutionOwnerUserId == request.auth.uid;
+      allow update: if isExistingOwner(resource.data.institutionOwnerUserId);
+      allow delete: if isExistingOwner(resource.data.institutionOwnerUserId);
+    }
+
+    /**
+     * @description Collaborative issues. Viewable by the poster or members of the career group.
+     * @path /institutional_issues/{issueId}
+     */
+    match /institutional_issues/{issueId} {
+      allow get: if isSignedIn() && (isMember(resource.data.careerFieldGroupMembers) || resource.data.institutionOwnerUserId == request.auth.uid);
+      allow list: if isSignedIn(); // Filtered by client query (where careerFieldGroupMembers.{uid} == true)
+      allow create: if isSignedIn() && request.resource.data.institutionOwnerUserId == request.auth.uid;
+      allow update: if isExistingOwner(resource.data.institutionOwnerUserId);
+      allow delete: if isExistingOwner(resource.data.institutionOwnerUserId);
+    }
+
+    /**
+     * @description Static career field definitions.
+     * @path /career_fields/{careerFieldId}
+     */
+    match /career_fields/{careerFieldId} {
+      allow get, list: if true;
+      allow create, update, delete: if isSuperAdmin();
+    }
+
+    /**
+     * @description Private hubs for institutions. Member-only access.
+     * @path /career_field_groups/{careerFieldGroupId}
+     */
+    match /career_field_groups/{careerFieldGroupId} {
+      allow get: if isMember(resource.data.memberUserIds);
+      allow list: if isSignedIn(); // Filtered by client query
+      allow create: if isSuperAdmin(); 
+      allow update: if isExistingMember(resource.data.memberUserIds);
+      allow delete: if isSuperAdmin();
+    }
+
+    /**
+     * @description Learner profiles posted by universities.
+     * @path /learner_profiles/{learnerProfileId}
+     */
+    match /learner_profiles/{learnerProfileId} {
+      allow get, list: if true;
+      allow create: if isSignedIn() && request.resource.data.universityOwnerUserId == request.auth.uid;
+      allow update: if isExistingOwner(resource.data.universityOwnerUserId);
+      allow delete: if isExistingOwner(resource.data.universityOwnerUserId);
+    }
+
+    /**
+     * @description Applications for jobs. Accessible by applicant or the hiring manager.
+     * @path /job_applications/{jobApplicationId}
+     */
+    match /job_applications/{jobApplicationId} {
+      allow get: if isSignedIn() && (resource.data.userId == request.auth.uid || resource.data.institutionOwnerUserId == request.auth.uid);
+      allow list: if isSignedIn(); // Filtered by userId or institutionOwnerUserId
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update: if isSignedIn() && (resource.data.userId == request.auth.uid || resource.data.institutionOwnerUserId == request.auth.uid);
+      allow delete: if isExistingOwner(resource.data.userId);
+    }
+
+    /**
+     * @description Shared conversation threads. Fixes legacy 'chats' permission issues.
+     * @path /conversations/{conversationId}
+     * @principle Shared Access (Closed Collaborators) - Uses a members map.
+     */
+    match /conversations/{conversationId} {
+      allow get: if isMember(resource.data.members);
+      allow list: if isSignedIn(); // Requires query: where('members.' + auth.uid, '==', true)
+      allow create: if isSignedIn() && isMember(request.resource.data.members);
+      allow update: if isExistingMember(resource.data.members);
+      allow delete: if isSuperAdmin();
+
+      /**
+       * @description Individual messages within a conversation.
+       * @path /conversations/{conversationId}/messages/{messageId}
+       */
+      match /messages/{messageId} {
+        allow get: if isMember(resource.data.members);
+        allow list: if isSignedIn();
+        allow create: if isSignedIn() && isMember(request.resource.data.members) && request.resource.data.senderId == request.auth.uid;
+        allow update: if false; // Messages are usually immutable
+        allow delete: if isExistingOwner(resource.data.senderId);
+      }
+    }
+
+    // --- DOCUMENT MANAGEMENT COLLECTIONS ---
+
+    /**
+     * @description User-owned documents (CVs, etc).
+     * @path /user_documents/{documentId}
+     */
+    match /user_documents/{documentId} {
+      allow get, list: if isSignedIn() && (resource == null || resource.data.ownerUserId == request.auth.uid);
+      allow create: if isSignedIn() && request.resource.data.ownerUserId == request.auth.uid;
+      allow update: if isExistingOwner(resource.data.ownerUserId);
+      allow delete: if isExistingOwner(resource.data.ownerUserId);
+    }
+
+    /**
+     * @description Documents attached to specific job applications.
+     * @path /job_application_documents/{documentId}
+     */
+    match /job_application_documents/{documentId} {
+      allow get: if isSignedIn() && (resource.data.applicantUserId == request.auth.uid || resource.data.institutionOwnerUserId == request.auth.uid);
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.applicantUserId == request.auth.uid;
+      allow update: if isExistingOwner(resource.data.applicantUserId);
+      allow delete: if isExistingOwner(resource.data.applicantUserId);
+    }
+
+    /**
+     * @description Documents attached to learner profiles.
+     * @path /learner_profile_documents/{documentId}
+     */
+    match /learner_profile_documents/{documentId} {
+      allow get, list: if isSignedIn() && (resource == null || resource.data.universityOwnerUserId == request.auth.uid);
+      allow create: if isSignedIn() && request.resource.data.universityOwnerUserId == request.auth.uid;
+      allow update: if isExistingOwner(resource.data.universityOwnerUserId);
+      allow delete: if isExistingOwner(resource.data.universityOwnerUserId);
+    }
+
+    /**
+     * @description Legacy path catch-all to prevent unhandled permission errors on 'chats'.
+     */
+    match /chats/{chatId} {
+      allow read, write: if false; // Replaced by /conversations hierarchy.
     }
   }
 }
