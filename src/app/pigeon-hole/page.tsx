@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { 
   Briefcase, 
@@ -18,7 +19,9 @@ import {
   Building,
   Loader2,
   Users,
-  Settings
+  Settings,
+  GraduationCap,
+  UserPlus
 } from 'lucide-react';
 import { useUser, useFirestore, useDoc, useCollection } from '@/firebase';
 import { doc, collection, addDoc, query, where, serverTimestamp } from 'firebase/firestore';
@@ -31,16 +34,28 @@ export default function PigeonHolePage() {
   const { toast } = useToast();
   const [isPosting, setIsPosting] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isStudentDialogOpen, setIsStudentDialogOpen] = useState(false);
   const [selectedField, setSelectedField] = useState(CAREER_FIELDS[0]);
 
   const userDocRef = React.useMemo(() => (db && user?.uid ? doc(db, 'users', user.uid) : null), [db, user?.uid]);
   const { data: profile } = useDoc(userDocRef);
 
+  const isUniversity = profile?.role === 'university';
+  const universityId = profile?.institutionId || user?.uid; // Fallback to UID if institutionId not set
+
+  // Fetch jobs if institution
   const jobsQuery = React.useMemo(() => {
-    if (!db || !user?.uid) return null;
+    if (!db || !user?.uid || isUniversity) return null;
     return query(collection(db, 'jobs'), where('postedBy', '==', user.uid));
-  }, [db, user?.uid]);
+  }, [db, user?.uid, isUniversity]);
   const { data: myJobs, loading: jobsLoading } = useCollection(jobsQuery);
+
+  // Fetch students if university
+  const studentsQuery = React.useMemo(() => {
+    if (!db || !universityId || !isUniversity) return null;
+    return collection(db, 'universities', universityId, 'students');
+  }, [db, universityId, isUniversity]);
+  const { data: myStudents, loading: studentsLoading } = useCollection(studentsQuery as any);
 
   const handlePostJob = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -82,91 +97,184 @@ export default function PigeonHolePage() {
     }
   };
 
+  const handleAddStudent = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!db || !universityId) return;
+
+    setIsPosting(true);
+    const formData = new FormData(e.currentTarget);
+    const skills = (formData.get('skills') as string).split(',').map(s => s.trim());
+
+    const newStudent = {
+      name: formData.get('name'),
+      email: formData.get('email'),
+      field: formData.get('field'),
+      pool: formData.get('pool'),
+      bio: formData.get('bio'),
+      graduationYear: formData.get('graduationYear'),
+      skills: skills,
+      createdAt: serverTimestamp()
+    };
+
+    try {
+      await addDoc(collection(db, 'universities', universityId, 'students'), newStudent);
+      toast({
+        title: "Student Added!",
+        description: "The learner profile has been added to your hub's directory.",
+      });
+      setIsStudentDialogOpen(false);
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Could not add student.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsPosting(false);
+    }
+  };
+
   return (
     <div className="container mx-auto py-12 px-4">
       <div className="flex flex-col md:flex-row items-center justify-between mb-12 gap-6">
         <div className="flex items-center gap-4">
           <div className="h-16 w-16 bg-primary rounded-2xl flex items-center justify-center text-primary-foreground shadow-lg">
-            <Building className="h-8 w-8" />
+            {isUniversity ? <GraduationCap className="h-8 w-8" /> : <Building className="h-8 w-8" />}
           </div>
           <div>
             <h1 className="text-4xl font-headline font-bold">Pigeon Hole Dashboard</h1>
-            <p className="text-muted-foreground">Managing: {profile?.name || 'My Institution'}</p>
+            <p className="text-muted-foreground">{isUniversity ? 'University Hub Management' : 'Institutional Management'}: {profile?.name || 'My Portal'}</p>
           </div>
         </div>
         <div className="flex gap-4">
           <Button variant="outline" className="gap-2">
             <Settings className="h-4 w-4" /> Settings
           </Button>
-          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-            <DialogTrigger asChild>
-              <Button className="bg-primary text-primary-foreground gap-2">
-                <Plus className="h-4 w-4" /> Post New Vacancy
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle>Post a New Vacancy</DialogTitle>
-                <DialogDescription>Fill in the details for your new institutional listing. Specify the career field and discipline.</DialogDescription>
-              </DialogHeader>
-              <form onSubmit={handlePostJob} className="space-y-4 pt-4">
-                <div className="grid gap-2">
-                  <Label htmlFor="title">Job Title</Label>
-                  <Input id="title" name="title" placeholder="e.g. Senior Accountant" required />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="grid gap-2">
-                    <Label htmlFor="field">Career Field</Label>
-                    <select 
-                      className="w-full h-10 px-3 bg-muted border-none rounded text-sm" 
-                      name="field" 
-                      required
-                      value={selectedField}
-                      onChange={(e) => setSelectedField(e.target.value)}
-                    >
-                      {CAREER_FIELDS.map(f => <option key={f} value={f}>{f}</option>)}
-                    </select>
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="discipline">Professional Discipline</Label>
-                    <select 
-                      className="w-full h-10 px-3 bg-muted border-none rounded text-sm" 
-                      name="discipline" 
-                      required
-                    >
-                      {DISCIPLINE_MAPPING[selectedField]?.map(d => (
-                        <option key={d} value={d}>{d}</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="grid gap-2">
-                    <Label htmlFor="county">County</Label>
-                    <select className="w-full h-10 px-3 bg-muted border-none rounded text-sm" name="county" required>
-                      {COUNTIES.map(c => <option key={c} value={c}>{c}</option>)}
-                    </select>
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="type">Employment Type</Label>
-                    <Input id="type" name="type" placeholder="Full-time / Contract" required />
-                  </div>
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="location">Specific Location</Label>
-                  <Input id="location" name="location" placeholder="e.g. Westlands" required />
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="description">Short Description</Label>
-                  <Input id="description" name="description" placeholder="Brief overview of the role" required />
-                </div>
-                <Button type="submit" className="w-full h-12 font-bold bg-primary text-primary-foreground" disabled={isPosting}>
-                  {isPosting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Plus className="h-4 w-4 mr-2" />}
-                  Publish Vacancy
+          
+          {isUniversity ? (
+            <Dialog open={isStudentDialogOpen} onOpenChange={setIsStudentDialogOpen}>
+              <DialogTrigger asChild>
+                <Button className="bg-accent text-accent-foreground gap-2">
+                  <UserPlus className="h-4 w-4" /> Add Student Profile
                 </Button>
-              </form>
-            </DialogContent>
-          </Dialog>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle>Add Student to Directory</DialogTitle>
+                  <DialogDescription>Register a new learner profile in your university hub.</DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleAddStudent} className="space-y-4 pt-4">
+                  <div className="grid gap-2">
+                    <Label htmlFor="name">Student Full Name</Label>
+                    <Input id="name" name="name" placeholder="John Doe" required />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="email">Email Address</Label>
+                    <Input id="email" name="email" type="email" placeholder="john.doe@university.ac.ke" required />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="grid gap-2">
+                      <Label htmlFor="field">Specialized Field</Label>
+                      <select className="w-full h-10 px-3 bg-muted border-none rounded text-sm" name="field" required>
+                        {CAREER_FIELDS.map(f => <option key={f} value={f}>{f}</option>)}
+                      </select>
+                    </div>
+                    <div className="grid gap-2">
+                      <Label htmlFor="pool">Student Pool</Label>
+                      <select className="w-full h-10 px-3 bg-muted border-none rounded text-sm" name="pool" required>
+                        <option value="pre-graduate">Pre-graduate (Intern/Attaché)</option>
+                        <option value="post-graduate">Post-graduate (Graduate)</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="grid gap-2">
+                      <Label htmlFor="graduationYear">Graduation Year</Label>
+                      <Input id="graduationYear" name="graduationYear" placeholder="e.g. 2024" required />
+                    </div>
+                    <div className="grid gap-2">
+                      <Label htmlFor="skills">Skills (Comma separated)</Label>
+                      <Input id="skills" name="skills" placeholder="React, Accounting, Teamwork" required />
+                    </div>
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="bio">Student Bio</Label>
+                    <Textarea id="bio" name="bio" placeholder="Brief professional overview of the student..." required />
+                  </div>
+                  <Button type="submit" className="w-full h-12 font-bold bg-accent text-accent-foreground" disabled={isPosting}>
+                    {isPosting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Plus className="h-4 w-4 mr-2" />}
+                    Register Student Profile
+                  </Button>
+                </form>
+              </DialogContent>
+            </Dialog>
+          ) : (
+            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+              <DialogTrigger asChild>
+                <Button className="bg-primary text-primary-foreground gap-2">
+                  <Plus className="h-4 w-4" /> Post New Vacancy
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle>Post a New Vacancy</DialogTitle>
+                  <DialogDescription>Fill in the details for your new institutional listing.</DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handlePostJob} className="space-y-4 pt-4">
+                  <div className="grid gap-2">
+                    <Label htmlFor="title">Job Title</Label>
+                    <Input id="title" name="title" placeholder="e.g. Senior Accountant" required />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="grid gap-2">
+                      <Label htmlFor="field">Career Field</Label>
+                      <select 
+                        className="w-full h-10 px-3 bg-muted border-none rounded text-sm" 
+                        name="field" 
+                        required
+                        value={selectedField}
+                        onChange={(e) => setSelectedField(e.target.value)}
+                      >
+                        {CAREER_FIELDS.map(f => <option key={f} value={f}>{f}</option>)}
+                      </select>
+                    </div>
+                    <div className="grid gap-2">
+                      <Label htmlFor="discipline">Professional Discipline</Label>
+                      <select className="w-full h-10 px-3 bg-muted border-none rounded text-sm" name="discipline" required>
+                        {DISCIPLINE_MAPPING[selectedField]?.map(d => (
+                          <option key={d} value={d}>{d}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="grid gap-2">
+                      <Label htmlFor="county">County</Label>
+                      <select className="w-full h-10 px-3 bg-muted border-none rounded text-sm" name="county" required>
+                        {COUNTIES.map(c => <option key={c} value={c}>{c}</option>)}
+                      </select>
+                    </div>
+                    <div className="grid gap-2">
+                      <Label htmlFor="type">Employment Type</Label>
+                      <Input id="type" name="type" placeholder="Full-time / Contract" required />
+                    </div>
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="location">Specific Location</Label>
+                    <Input id="location" name="location" placeholder="e.g. Westlands" required />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="description">Short Description</Label>
+                    <Input id="description" name="description" placeholder="Brief overview of the role" required />
+                  </div>
+                  <Button type="submit" className="w-full h-12 font-bold bg-primary text-primary-foreground" disabled={isPosting}>
+                    {isPosting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Plus className="h-4 w-4 mr-2" />}
+                    Publish Vacancy
+                  </Button>
+                </form>
+              </DialogContent>
+            </Dialog>
+          )}
         </div>
       </div>
 
@@ -174,27 +282,33 @@ export default function PigeonHolePage() {
         <div className="lg:col-span-1 space-y-6">
           <Card className="border-none bg-muted/30">
             <CardHeader>
-              <CardTitle className="text-lg font-headline">Institutional Status</CardTitle>
+              <CardTitle className="text-lg font-headline">Portal Status</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex justify-between items-center">
-                <span className="text-sm text-muted-foreground">My Listings</span>
-                <Badge variant="secondary">{myJobs?.length || 0}</Badge>
+                <span className="text-sm text-muted-foreground">{isUniversity ? 'Managed Profiles' : 'Active Listings'}</span>
+                <Badge variant="secondary">{isUniversity ? (myStudents?.length || 0) : (myJobs?.length || 0)}</Badge>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-sm text-muted-foreground">Partner Institutions</span>
-                <Badge variant="secondary">4</Badge>
+                <span className="text-sm text-muted-foreground">Network Links</span>
+                <Badge variant="secondary">Active</Badge>
               </div>
             </CardContent>
           </Card>
         </div>
 
         <div className="lg:col-span-3">
-          <Tabs defaultValue="vacancies" className="w-full">
+          <Tabs defaultValue={isUniversity ? "students" : "vacancies"} className="w-full">
             <TabsList className="grid w-full grid-cols-4 h-14 bg-muted/30">
-              <TabsTrigger value="vacancies" className="data-[state=active]:bg-white h-10 gap-2">
-                <Briefcase className="h-4 w-4" /> Vacancies
-              </TabsTrigger>
+              {isUniversity ? (
+                <TabsTrigger value="students" className="data-[state=active]:bg-white h-10 gap-2">
+                  <Users className="h-4 w-4" /> Learner Pool
+                </TabsTrigger>
+              ) : (
+                <TabsTrigger value="vacancies" className="data-[state=active]:bg-white h-10 gap-2">
+                  <Briefcase className="h-4 w-4" /> Vacancies
+                </TabsTrigger>
+              )}
               <TabsTrigger value="issues" className="data-[state=active]:bg-white h-10 gap-2">
                 <AlertCircle className="h-4 w-4" /> Issues
               </TabsTrigger>
@@ -207,48 +321,81 @@ export default function PigeonHolePage() {
             </TabsList>
             
             <TabsContent value="vacancies" className="mt-8">
-              <div className="grid gap-4">
-                {jobsLoading ? (
-                  <div className="flex justify-center py-12"><Loader2 className="animate-spin h-8 w-8 text-primary" /></div>
-                ) : myJobs && myJobs.length > 0 ? (
-                  myJobs.map((job: any) => (
-                    <Card key={job.id} className="hover:border-primary/50 transition-colors">
-                      <CardContent className="p-6 flex items-center justify-between">
-                        <div>
-                          <h3 className="text-xl font-bold mb-1">{job.title}</h3>
-                          <div className="flex gap-4 text-sm text-muted-foreground">
-                            <span>{job.field}</span>
-                            <span>{job.discipline}</span>
-                            <span>{job.county}</span>
-                            <Badge variant="outline">{job.status}</Badge>
+              {!isUniversity && (
+                <div className="grid gap-4">
+                  {jobsLoading ? (
+                    <div className="flex justify-center py-12"><Loader2 className="animate-spin h-8 w-8 text-primary" /></div>
+                  ) : myJobs && myJobs.length > 0 ? (
+                    myJobs.map((job: any) => (
+                      <Card key={job.id} className="hover:border-primary/50 transition-colors">
+                        <CardContent className="p-6 flex items-center justify-between">
+                          <div>
+                            <h3 className="text-xl font-bold mb-1">{job.title}</h3>
+                            <div className="flex gap-4 text-sm text-muted-foreground">
+                              <span>{job.field}</span>
+                              <span>{job.discipline}</span>
+                              <Badge variant="outline">{job.status}</Badge>
+                            </div>
                           </div>
-                        </div>
-                        <Button variant="ghost">Manage</Button>
-                      </CardContent>
-                    </Card>
-                  ))
-                ) : (
-                  <div className="text-center py-12 border-2 border-dashed rounded-xl bg-muted/10">
-                    <Briefcase className="h-10 w-10 text-muted-foreground/30 mx-auto mb-4" />
-                    <p className="text-muted-foreground mb-4">You haven't posted any jobs yet.</p>
-                    <Button onClick={() => setIsDialogOpen(true)} variant="outline">Post your first job</Button>
-                  </div>
-                )}
-              </div>
+                          <Button variant="ghost">Manage</Button>
+                        </CardContent>
+                      </Card>
+                    ))
+                  ) : (
+                    <div className="text-center py-12 border-2 border-dashed rounded-xl bg-muted/10">
+                      <Briefcase className="h-10 w-10 text-muted-foreground/30 mx-auto mb-4" />
+                      <p className="text-muted-foreground mb-4">You haven't posted any jobs yet.</p>
+                      <Button onClick={() => setIsDialogOpen(true)} variant="outline">Post your first job</Button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </TabsContent>
+
+            <TabsContent value="students" className="mt-8">
+              {isUniversity && (
+                <div className="grid gap-4">
+                  {studentsLoading ? (
+                    <div className="flex justify-center py-12"><Loader2 className="animate-spin h-8 w-8 text-accent" /></div>
+                  ) : myStudents && myStudents.length > 0 ? (
+                    myStudents.map((student: any) => (
+                      <Card key={student.id} className="hover:border-accent/50 transition-colors">
+                        <CardContent className="p-6 flex items-center justify-between">
+                          <div>
+                            <h3 className="text-xl font-bold mb-1">{student.name}</h3>
+                            <div className="flex gap-4 text-sm text-muted-foreground">
+                              <span>{student.field}</span>
+                              <Badge variant="secondary" className="capitalize">{student.pool.replace('-', ' ')}</Badge>
+                              <span>Class of {student.graduationYear}</span>
+                            </div>
+                          </div>
+                          <Button variant="ghost">View Details</Button>
+                        </CardContent>
+                      </Card>
+                    ))
+                  ) : (
+                    <div className="text-center py-12 border-2 border-dashed rounded-xl bg-muted/10">
+                      <Users className="h-10 w-10 text-muted-foreground/30 mx-auto mb-4" />
+                      <p className="text-muted-foreground mb-4">No learner profiles registered yet.</p>
+                      <Button onClick={() => setIsStudentDialogOpen(true)} variant="outline">Add your first student</Button>
+                    </div>
+                  )}
+                </div>
+              )}
             </TabsContent>
 
             <TabsContent value="issues" className="mt-8">
               <Card>
                 <CardHeader>
-                  <CardTitle>Institutional Issues</CardTitle>
+                  <CardTitle>Internal Challenges</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="p-4 rounded-lg bg-destructive/5 border border-destructive/10">
                     <div className="flex items-center gap-2 mb-2">
                       <AlertCircle className="h-4 w-4 text-destructive" />
-                      <span className="font-bold">Urgent: Short-staffed in Cyber Operations</span>
+                      <span className="font-bold">Active Observation</span>
                     </div>
-                    <p className="text-sm text-muted-foreground">Seeking temporary secondment of 2 mid-level analysts to support peak audit season.</p>
+                    <p className="text-sm text-muted-foreground">Monitor platform inquiries and institutional needs here.</p>
                   </div>
                 </CardContent>
               </Card>
@@ -257,13 +404,13 @@ export default function PigeonHolePage() {
             <TabsContent value="partnerships" className="mt-8">
               <Card>
                 <CardHeader>
-                  <CardTitle>Partnership Management</CardTitle>
+                  <CardTitle>Network Hub</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-6">
                   <div className="space-y-4">
-                    <h4 className="font-bold text-sm uppercase tracking-wider text-muted-foreground">Send Pass-out Email</h4>
-                    <Button className="bg-accent text-accent-foreground gap-2">
-                      <Send className="h-4 w-4" /> Send Inquiry to Network
+                    <h4 className="font-bold text-sm uppercase tracking-wider text-muted-foreground">Reach Out</h4>
+                    <Button className={`${isUniversity ? 'bg-accent text-accent-foreground' : 'bg-primary text-primary-foreground'} gap-2`}>
+                      <Send className="h-4 w-4" /> Broadcast to Network
                     </Button>
                   </div>
                 </CardContent>
