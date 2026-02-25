@@ -119,9 +119,11 @@ export default function UniversityHubPage() {
             Register your institution to start posting learner profiles, managing internships, and connecting your graduates with top-tier Kenyan banks, hospitals, and tech firms.
           </p>
           <div className="flex flex-wrap gap-6">
-            <Button size="lg" className="bg-primary text-primary-foreground font-bold px-10 h-14 rounded-full shadow-xl hover:scale-105 transition-transform">
-              Register University Hub
-            </Button>
+            <Link href="/signup?role=university">
+              <Button size="lg" className="bg-primary text-primary-foreground font-bold px-10 h-14 rounded-full shadow-xl hover:scale-105 transition-transform">
+                Register University Hub
+              </Button>
+            </Link>
             <Button size="lg" variant="outline" className="text-background border-white/20 hover:bg-white/10 h-14 px-10 rounded-full">
               Partnership Inquiry
             </Button>
