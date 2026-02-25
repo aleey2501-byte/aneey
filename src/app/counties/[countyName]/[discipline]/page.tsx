@@ -4,27 +4,43 @@
 import React from 'react';
 import { useParams } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { Building2, MapPin, ArrowRight, ArrowLeft, Briefcase } from 'lucide-react';
+import { Building2, MapPin, ArrowRight, ArrowLeft, Briefcase, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { INSTITUTIONS, JOBS } from '@/services/data-service';
+import { INSTITUTIONS, JOBS as STATIC_JOBS } from '@/services/data-service';
 import { Badge } from '@/components/ui/badge';
+import { useCollection, useFirestore } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
 
 export default function CountyDisciplineInstitutionsPage() {
   const { countyName, discipline } = useParams();
   const decodedCounty = decodeURIComponent(countyName as string);
   const decodedDiscipline = decodeURIComponent(discipline as string);
+  const db = useFirestore();
   
-  // Find institutions in this county that have jobs in this discipline
-  // For mock data, we check if any job matches the institution name and field
-  const matchingInstitutions = INSTITUTIONS.filter(inst => {
-    const isSameCounty = inst.county.toLowerCase() === decodedCounty.toLowerCase();
-    const hasJobsInField = JOBS.some(job => 
-      job.company.toLowerCase().includes(inst.name.toLowerCase()) && 
-      job.field.toLowerCase().includes(decodedDiscipline.toLowerCase())
-    );
-    return isSameCounty; // Filter by county primarily, then show relevancy
-  });
+  // Fetch real-time jobs in this county for this discipline/field
+  const jobsRef = React.useMemo(() => (db ? collection(db, 'jobs') : null), [db]);
+  const jobsQuery = React.useMemo(() => {
+    if (!jobsRef || !decodedCounty || !decodedDiscipline) return null;
+    return query(jobsRef, where('county', '==', decodedCounty), where('field', '==', decodedDiscipline));
+  }, [jobsRef, decodedCounty, decodedDiscipline]);
+  
+  const { data: dbJobs, loading: jobsLoading } = useCollection(jobsQuery);
+
+  const matchingInstitutions = React.useMemo(() => {
+    return INSTITUTIONS.filter(inst => {
+      const isSameCounty = inst.county.toLowerCase() === decodedCounty.toLowerCase();
+      // An institution matches if it's in the county and has either static or real-time jobs
+      const hasStaticJobs = STATIC_JOBS.some(job => 
+        job.company.toLowerCase().includes(inst.name.toLowerCase()) && 
+        job.field.toLowerCase().includes(decodedDiscipline.toLowerCase())
+      );
+      const hasRealJobs = dbJobs?.some(job => 
+        job.company.toLowerCase().includes(inst.name.toLowerCase())
+      );
+      return isSameCounty && (hasStaticJobs || hasRealJobs || inst.sector.includes(decodedDiscipline));
+    });
+  }, [dbJobs, decodedCounty, decodedDiscipline]);
 
   return (
     <div className="container mx-auto py-16 px-4">
@@ -37,9 +53,15 @@ export default function CountyDisciplineInstitutionsPage() {
       <div className="mb-12">
         <h1 className="text-5xl font-headline font-bold mb-4">{decodedDiscipline} in {decodedCounty}</h1>
         <p className="text-xl text-muted-foreground font-body">
-          Explore registered institutions in {decodedCounty} specialized in {decodedDiscipline}.
+          Explore registered institutions and real-time vacancies in {decodedCounty} for {decodedDiscipline}.
         </p>
       </div>
+
+      {jobsLoading && (
+        <div className="flex justify-center py-12">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
         {matchingInstitutions.map((inst) => (
@@ -76,7 +98,7 @@ export default function CountyDisciplineInstitutionsPage() {
         ))}
       </div>
 
-      {matchingInstitutions.length === 0 && (
+      {!jobsLoading && matchingInstitutions.length === 0 && (
         <div className="text-center py-24 bg-muted/20 rounded-3xl border border-dashed">
           <Briefcase className="h-16 w-16 text-muted-foreground/30 mx-auto mb-6" />
           <h2 className="text-2xl font-bold mb-2">No matching institutions</h2>

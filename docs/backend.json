@@ -28,6 +28,7 @@
         "title": { "type": "string" },
         "company": { "type": "string" },
         "location": { "type": "string" },
+        "county": { "type": "string" },
         "field": { "type": "string" },
         "type": { "type": "string" },
         "posted": { "type": "string" },
@@ -35,7 +36,7 @@
         "status": { "type": "string", "enum": ["active", "pending", "closed"] },
         "postedBy": { "type": "string", "description": "UID of the user who posted the job." }
       },
-      "required": ["title", "company", "field", "status"]
+      "required": ["title", "company", "field", "status", "county"]
     },
     "Application": {
       "title": "Job Application",

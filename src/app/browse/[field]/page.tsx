@@ -1,24 +1,39 @@
+
 "use client"
 
 import React from 'react';
 import { useParams } from 'next/navigation';
 import { Card, CardContent } from '@/components/ui/card';
-import { Building2, MapPin, Briefcase, Zap, ArrowLeft, Clock, Map, GraduationCap } from 'lucide-react';
+import { Building2, MapPin, Briefcase, Zap, ArrowLeft, Clock, Map, GraduationCap, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
-import { JOBS, DISCIPLINE_MAPPING } from '@/services/data-service';
+import { JOBS as STATIC_JOBS, DISCIPLINE_MAPPING } from '@/services/data-service';
+import { useCollection, useFirestore } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
 
 export default function FieldJobsPage() {
   const { field } = useParams();
   const decodedField = decodeURIComponent(field as string);
+  const db = useFirestore();
+
+  // Fetch Firestore jobs for this field
+  const jobsRef = React.useMemo(() => (db ? collection(db, 'jobs') : null), [db]);
+  const jobsQuery = React.useMemo(() => {
+    if (!jobsRef || !decodedField) return null;
+    return query(jobsRef, where('field', '==', decodedField));
+  }, [jobsRef, decodedField]);
   
-  const fieldJobs = JOBS.filter(job => 
-    job.field.toLowerCase().includes(decodedField.toLowerCase())
-  );
+  const { data: dbJobs, loading: jobsLoading } = useCollection(jobsQuery);
+
+  const allJobs = React.useMemo(() => {
+    const staticFieldJobs = STATIC_JOBS.filter(job => 
+      job.field.toLowerCase().includes(decodedField.toLowerCase())
+    );
+    return [...(dbJobs || []), ...staticFieldJobs];
+  }, [dbJobs, decodedField]);
 
   // Find targeted disciplines for this career field
-  // Try exact match first, then partial
   const matchedCategory = Object.keys(DISCIPLINE_MAPPING).find(key => 
     key.toLowerCase() === decodedField.toLowerCase() ||
     decodedField.toLowerCase().includes(key.toLowerCase()) ||
@@ -45,7 +60,7 @@ export default function FieldJobsPage() {
       <div className="mb-12">
         <h1 className="text-5xl font-headline font-bold mb-4">Recent {decodedField} Opportunities</h1>
         <p className="text-xl text-muted-foreground font-body">
-          {fieldJobs.length} active roles found in the {decodedField} sector.
+          {allJobs.length} active roles found in the {decodedField} sector.
         </p>
       </div>
 
@@ -66,16 +81,19 @@ export default function FieldJobsPage() {
                 </div>
               ))}
             </div>
-            <p className="mt-6 text-xs text-muted-foreground italic font-medium">
-              Candidates with backgrounds in these {matchedCategory} disciplines are highly encouraged to apply for the listings below.
-            </p>
           </CardContent>
         </Card>
       )}
 
+      {jobsLoading && (
+        <div className="flex justify-center py-12">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      )}
+
       <div className="grid grid-cols-1 gap-6">
-        {fieldJobs.map((job) => (
-          <Card key={job.id} className="hover:shadow-xl transition-all border-muted/50 group overflow-hidden">
+        {allJobs.map((job, idx) => (
+          <Card key={job.id || idx} className="hover:shadow-xl transition-all border-muted/50 group overflow-hidden">
             <CardContent className="p-0">
               <div className="flex flex-col md:flex-row">
                 <div className="md:w-1/4 bg-muted/30 p-8 flex flex-col items-center justify-center border-r border-muted/50">
@@ -84,7 +102,7 @@ export default function FieldJobsPage() {
                   </div>
                   <p className="font-bold text-center">{job.company}</p>
                   <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1">
-                    <MapPin className="h-3 w-3" /> {job.location}
+                    <MapPin className="h-3 w-3" /> {job.location}, {job.county}
                   </p>
                 </div>
                 <div className="flex-1 p-8">
@@ -97,23 +115,22 @@ export default function FieldJobsPage() {
                   </div>
                   <p className="text-muted-foreground mb-6 leading-relaxed">{job.description}</p>
                   
-                  <div className="space-y-3">
-                    <h4 className="text-sm font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-                      <Zap className="h-3.5 w-3.5 text-accent" /> Essential Skills Needed:
-                    </h4>
-                    <div className="flex flex-wrap gap-2">
-                      {job.skills.map((skill) => (
-                        <Badge key={skill} className="bg-primary/5 text-primary border-primary/10">
-                          {skill}
-                        </Badge>
-                      ))}
+                  {job.skills && job.skills.length > 0 && (
+                    <div className="space-y-3">
+                      <h4 className="text-sm font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+                        <Zap className="h-3.5 w-3.5 text-accent" /> Essential Skills Needed:
+                      </h4>
+                      <div className="flex flex-wrap gap-2">
+                        {job.skills.map((skill: string) => (
+                          <Badge key={skill} className="bg-primary/5 text-primary border-primary/10">
+                            {skill}
+                          </Badge>
+                        ))}
+                      </div>
                     </div>
-                  </div>
+                  )}
                   
                   <div className="mt-8 flex justify-end gap-3">
-                    <Link href={`/browse?job=${job.id}`}>
-                      <Button variant="ghost" className="font-bold">View Details</Button>
-                    </Link>
                     <Button className="bg-primary text-primary-foreground font-bold px-8">Apply Now</Button>
                   </div>
                 </div>
@@ -122,7 +139,7 @@ export default function FieldJobsPage() {
           </Card>
         ))}
 
-        {fieldJobs.length === 0 && (
+        {!jobsLoading && allJobs.length === 0 && (
           <div className="text-center py-32 bg-muted/20 rounded-3xl border border-dashed">
             <Briefcase className="h-20 w-20 text-muted-foreground/30 mx-auto mb-6" />
             <h2 className="text-3xl font-bold mb-2">No jobs in {decodedField} right now</h2>

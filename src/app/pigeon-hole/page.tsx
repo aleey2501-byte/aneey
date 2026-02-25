@@ -2,7 +2,7 @@
 "use client"
 
 import React, { useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
@@ -14,7 +14,6 @@ import {
   AlertCircle, 
   Handshake, 
   Plus, 
-  Mail,
   Send,
   Building,
   Loader2,
@@ -24,25 +23,7 @@ import {
 import { useUser, useFirestore, useDoc, useCollection } from '@/firebase';
 import { doc, collection, addDoc, query, where, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-
-const CAREER_FIELDS = [
-  "Banking & Finance", 
-  "Medicine & Healthcare", 
-  "Information Technology", 
-  "Aviation & Logistics", 
-  "Legal Services",
-  "Agriculture",
-  "Engineering",
-  "Education",
-  "Media",
-  "Hospitality",
-  "Security & Defense",
-  "Construction & Built Environment",
-  "Transport & Logistics",
-  "Science & Research",
-  "Social Sciences & Humanities",
-  "Creative & Emerging Fields"
-];
+import { CAREER_FIELDS, COUNTIES } from '@/services/data-service';
 
 export default function PigeonHolePage() {
   const { user } = useUser();
@@ -71,6 +52,7 @@ export default function PigeonHolePage() {
       title: formData.get('title'),
       company: profile?.name || "Independent Institution",
       location: formData.get('location'),
+      county: formData.get('county'),
       field: formData.get('field'),
       type: formData.get('type'),
       description: formData.get('description'),
@@ -134,23 +116,31 @@ export default function PigeonHolePage() {
                   <div className="grid gap-2">
                     <Label htmlFor="field">Career Field</Label>
                     <select className="w-full h-10 px-3 bg-muted border-none rounded text-sm" name="field" required>
-                      {CAREER_FIELDS.map(f => <option key={f}>{f}</option>)}
+                      {CAREER_FIELDS.map(f => <option key={f} value={f}>{f}</option>)}
                     </select>
                   </div>
                   <div className="grid gap-2">
-                    <Label htmlFor="location">Location</Label>
-                    <Input id="location" name="location" placeholder="Nairobi" required />
+                    <Label htmlFor="county">County</Label>
+                    <select className="w-full h-10 px-3 bg-muted border-none rounded text-sm" name="county" required>
+                      {COUNTIES.map(c => <option key={c} value={c}>{c}</option>)}
+                    </select>
                   </div>
                 </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="type">Employment Type</Label>
-                  <Input id="type" name="type" placeholder="Full-time / Contract" required />
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="grid gap-2">
+                    <Label htmlFor="location">Specific Location</Label>
+                    <Input id="location" name="location" placeholder="e.g. Westlands" required />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="type">Employment Type</Label>
+                    <Input id="type" name="type" placeholder="Full-time / Contract" required />
+                  </div>
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="description">Short Description</Label>
                   <Input id="description" name="description" placeholder="Brief overview of the role" required />
                 </div>
-                <Button type="submit" className="w-full" disabled={isPosting}>
+                <Button type="submit" className="w-full h-12 font-bold bg-primary text-primary-foreground" disabled={isPosting}>
                   {isPosting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Plus className="h-4 w-4 mr-2" />}
                   Publish Vacancy
                 </Button>
@@ -161,7 +151,6 @@ export default function PigeonHolePage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-        {/* Sidebar Info */}
         <div className="lg:col-span-1 space-y-6">
           <Card className="border-none bg-muted/30">
             <CardHeader>
@@ -180,7 +169,6 @@ export default function PigeonHolePage() {
           </Card>
         </div>
 
-        {/* Main Content Area */}
         <div className="lg:col-span-3">
           <Tabs defaultValue="vacancies" className="w-full">
             <TabsList className="grid w-full grid-cols-4 h-14 bg-muted/30">
@@ -201,7 +189,7 @@ export default function PigeonHolePage() {
             <TabsContent value="vacancies" className="mt-8">
               <div className="grid gap-4">
                 {jobsLoading ? (
-                  <div className="flex justify-center py-12"><Loader2 className="animate-spin" /></div>
+                  <div className="flex justify-center py-12"><Loader2 className="animate-spin h-8 w-8 text-primary" /></div>
                 ) : myJobs && myJobs.length > 0 ? (
                   myJobs.map((job: any) => (
                     <Card key={job.id} className="hover:border-primary/50 transition-colors">
@@ -209,7 +197,8 @@ export default function PigeonHolePage() {
                         <div>
                           <h3 className="text-xl font-bold mb-1">{job.title}</h3>
                           <div className="flex gap-4 text-sm text-muted-foreground">
-                            <span>Field: {job.field}</span>
+                            <span>{job.field}</span>
+                            <span>{job.county}</span>
                             <Badge variant="outline">{job.status}</Badge>
                           </div>
                         </div>
@@ -218,7 +207,8 @@ export default function PigeonHolePage() {
                     </Card>
                   ))
                 ) : (
-                  <div className="text-center py-12 border-2 border-dashed rounded-xl">
+                  <div className="text-center py-12 border-2 border-dashed rounded-xl bg-muted/10">
+                    <Briefcase className="h-10 w-10 text-muted-foreground/30 mx-auto mb-4" />
                     <p className="text-muted-foreground mb-4">You haven't posted any jobs yet.</p>
                     <Button onClick={() => setIsDialogOpen(true)} variant="outline">Post your first job</Button>
                   </div>
@@ -230,7 +220,6 @@ export default function PigeonHolePage() {
               <Card>
                 <CardHeader>
                   <CardTitle>Institutional Issues</CardTitle>
-                  <CardDescription>Track internal challenges or areas needing collaboration.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="p-4 rounded-lg bg-destructive/5 border border-destructive/10">
@@ -240,7 +229,6 @@ export default function PigeonHolePage() {
                     </div>
                     <p className="text-sm text-muted-foreground">Seeking temporary secondment of 2 mid-level analysts to support peak audit season.</p>
                   </div>
-                  <Button className="w-full mt-4" variant="outline">Log New Issue</Button>
                 </CardContent>
               </Card>
             </TabsContent>
@@ -249,22 +237,13 @@ export default function PigeonHolePage() {
               <Card>
                 <CardHeader>
                   <CardTitle>Partnership Management</CardTitle>
-                  <CardDescription>Manage 'Pass-out' emails and employee exchange programs.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
                   <div className="space-y-4">
                     <h4 className="font-bold text-sm uppercase tracking-wider text-muted-foreground">Send Pass-out Email</h4>
-                    <div className="grid gap-4">
-                      <div className="space-y-2">
-                        <Label className="text-xs font-bold">Recipient Institution Field</Label>
-                        <select className="w-full h-10 px-3 bg-muted border-none rounded">
-                          {CAREER_FIELDS.map(f => <option key={f}>{f} Hub</option>)}
-                        </select>
-                      </div>
-                      <Button className="bg-accent text-accent-foreground gap-2">
-                        <Send className="h-4 w-4" /> Send Inquiry
-                      </Button>
-                    </div>
+                    <Button className="bg-accent text-accent-foreground gap-2">
+                      <Send className="h-4 w-4" /> Send Inquiry to Network
+                    </Button>
                   </div>
                 </CardContent>
               </Card>
