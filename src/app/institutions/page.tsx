@@ -2,88 +2,85 @@
 "use client"
 
 import React from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Building2, MapPin, Search, Filter, ArrowRight } from 'lucide-react';
-import { Input } from '@/components/ui/input';
+import { Card, CardContent } from '@/components/ui/card';
+import { Building2, GraduationCap, Handshake, PlusCircle, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
-import { INSTITUTIONS } from '@/services/data-service';
 
 export default function InstitutionsPage() {
-  const [search, setSearch] = React.useState('');
-  
-  const filteredInstitutions = INSTITUTIONS.filter(inst => 
-    inst.name.toLowerCase().includes(search.toLowerCase()) ||
-    inst.sector.toLowerCase().includes(search.toLowerCase()) ||
-    inst.county.toLowerCase().includes(search.toLowerCase())
-  );
-
   return (
-    <div className="container mx-auto py-16 px-4">
+    <div className="container mx-auto py-16 px-4 min-h-[80vh] flex flex-col justify-center">
       <div className="max-w-4xl mx-auto text-center mb-16">
-        <div className="h-16 w-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-6">
-          <Building2 className="h-8 w-8 text-primary" />
+        <div className="h-20 w-20 bg-primary/10 rounded-3xl flex items-center justify-center mx-auto mb-8 shadow-sm">
+          <Building2 className="h-10 w-10 text-primary" />
         </div>
-        <h1 className="text-5xl font-headline font-bold mb-6">Institutional Network</h1>
-        <p className="text-xl text-muted-foreground font-body">
-          Explore the corporate and public institutions bridging the career gap across Kenya.
+        <h1 className="text-5xl md:text-6xl font-headline font-bold mb-6 tracking-tight">Institutional Network</h1>
+        <p className="text-xl text-muted-foreground font-body max-w-2xl mx-auto">
+          Manage collaborative partnerships, bridge academic gaps, and register your organization to join Kenya's leading institutional ecosystem.
         </p>
       </div>
 
-      <div className="max-w-2xl mx-auto mb-12 relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-        <Input 
-          className="pl-10 h-14 text-lg shadow-sm" 
-          placeholder="Search by institution name, sector, or county..." 
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-        {filteredInstitutions.map((inst) => (
-          <Card key={inst.id} className="group hover:shadow-xl transition-all border-muted overflow-hidden flex flex-col">
-            <div className="h-40 bg-muted relative overflow-hidden">
-               <img 
-                src={`https://picsum.photos/seed/${inst.imageSeed}/600/400`} 
-                alt={inst.name}
-                className="object-cover w-full h-full opacity-70 group-hover:scale-105 transition-transform duration-500"
-              />
-              <div className="absolute top-4 right-4">
-                <Badge className="bg-white/90 text-foreground backdrop-blur-sm border-none shadow-sm">{inst.sector}</Badge>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto w-full">
+        {/* Institution to Institution */}
+        <Link href="/private-hub" className="group">
+          <Card className="h-full border-none bg-muted/30 hover:bg-primary transition-all duration-500 rounded-[2.5rem] overflow-hidden group-hover:shadow-2xl group-hover:-translate-y-2">
+            <CardContent className="p-10 flex flex-col items-center text-center h-full">
+              <div className="mb-8 p-5 bg-background rounded-2xl shadow-sm group-hover:scale-110 transition-transform duration-500 text-primary">
+                <Handshake className="h-10 w-10" />
               </div>
-            </div>
-            <CardHeader className="pt-6">
-              <CardTitle className="text-xl font-headline font-bold">{inst.name}</CardTitle>
-              <div className="flex items-center text-sm text-muted-foreground gap-1">
-                <MapPin className="h-3 w-3" /> {inst.location}, {inst.county} County
-              </div>
-            </CardHeader>
-            <CardContent className="flex-1">
-              <p className="text-sm text-muted-foreground line-clamp-2">
-                {inst.description}
+              <h3 className="text-2xl font-headline font-bold mb-4 group-hover:text-primary-foreground">Institution to Institution</h3>
+              <p className="text-muted-foreground mb-8 flex-1 leading-relaxed group-hover:text-primary-foreground/80">
+                Foster inter-institutional collaboration, staff secondment, and shared industry challenges across verticals.
               </p>
+              <Button variant="outline" className="w-full h-12 rounded-xl border-primary text-primary group-hover:bg-white group-hover:text-primary group-hover:border-white font-bold uppercase tracking-widest text-xs">
+                Enter Private Hubs <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
             </CardContent>
-            <div className="p-6 pt-0 mt-auto">
-              <Link href={`/institutions/${inst.id}/vacancies`} className="w-full">
-                <Button className="w-full bg-primary text-primary-foreground font-bold gap-2 group">
-                  View Vacancy Table <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
-                </Button>
-              </Link>
-            </div>
           </Card>
-        ))}
+        </Link>
+
+        {/* Institution to University */}
+        <Link href="/universities" className="group">
+          <Card className="h-full border-none bg-muted/30 hover:bg-accent transition-all duration-500 rounded-[2.5rem] overflow-hidden group-hover:shadow-2xl group-hover:-translate-y-2">
+            <CardContent className="p-10 flex flex-col items-center text-center h-full">
+              <div className="mb-8 p-5 bg-background rounded-2xl shadow-sm group-hover:scale-110 transition-transform duration-500 text-accent">
+                <GraduationCap className="h-10 w-10" />
+              </div>
+              <h3 className="text-2xl font-headline font-bold mb-4 group-hover:text-accent-foreground">Institution to University</h3>
+              <p className="text-muted-foreground mb-8 flex-1 leading-relaxed group-hover:text-accent-foreground/80">
+                Access learner profiles for placements, internships, and direct talent sourcing from higher learning centers.
+              </p>
+              <Button variant="outline" className="w-full h-12 rounded-xl border-accent text-accent group-hover:bg-white group-hover:text-accent group-hover:border-white font-bold uppercase tracking-widest text-xs">
+                Explore Universities <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+            </CardContent>
+          </Card>
+        </Link>
+
+        {/* Register Institution */}
+        <Link href="/signup?role=institution" className="group">
+          <Card className="h-full border-none bg-muted/30 hover:bg-foreground transition-all duration-500 rounded-[2.5rem] overflow-hidden group-hover:shadow-2xl group-hover:-translate-y-2">
+            <CardContent className="p-10 flex flex-col items-center text-center h-full">
+              <div className="mb-8 p-5 bg-background rounded-2xl shadow-sm group-hover:scale-110 transition-transform duration-500 text-primary">
+                <PlusCircle className="h-10 w-10" />
+              </div>
+              <h3 className="text-2xl font-headline font-bold mb-4 group-hover:text-background">Register Institution</h3>
+              <p className="text-muted-foreground mb-8 flex-1 leading-relaxed group-hover:text-background/80">
+                Join the network to post vacancies, find collaborators, and access specialized career verticals.
+              </p>
+              <Button variant="outline" className="w-full h-12 rounded-xl border-foreground text-foreground group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary font-bold uppercase tracking-widest text-xs">
+                Join the Network <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+            </CardContent>
+          </Card>
+        </Link>
       </div>
 
-      {filteredInstitutions.length === 0 && (
-        <div className="text-center py-24 bg-muted/20 rounded-3xl border border-dashed border-muted">
-          <Building2 className="h-16 w-16 text-muted-foreground/30 mx-auto mb-6" />
-          <h2 className="text-2xl font-bold mb-2">No institutions found</h2>
-          <p className="text-muted-foreground mb-8">Try adjusting your search criteria or explore by county.</p>
-          <Button variant="link" onClick={() => setSearch('')}>Clear search</Button>
-        </div>
-      )}
+      <div className="mt-20 text-center">
+        <p className="text-sm text-muted-foreground font-medium uppercase tracking-[0.2em]">
+          Empowering Kenya's Institutional Ecosystem
+        </p>
+      </div>
     </div>
   );
 }
