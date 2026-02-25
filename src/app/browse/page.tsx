@@ -8,9 +8,11 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Building2, MapPin, Search, Filter, Clock, Loader2 } from 'lucide-react';
 import { useCollection, useUser, useFirestore } from '@/firebase';
-import { collection, addDoc, query, where, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { JOBS as STATIC_JOBS } from '@/services/data-service';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError, type SecurityRuleContext } from '@/firebase/errors';
 
 export default function BrowsePage() {
   const { user } = useUser();
@@ -45,28 +47,31 @@ export default function BrowsePage() {
 
     if (!db) return;
 
-    try {
-      const appsRef = collection(db, 'applications');
-      await addDoc(appsRef, {
-        userId: user.uid,
-        jobId: job.id || 'static-' + Math.random(),
-        jobTitle: job.title,
-        company: job.company,
-        status: "In Review",
-        appliedAt: new Date().toISOString()
-      });
+    const appsRef = collection(db, 'applications');
+    const applicationData = {
+      userId: user.uid,
+      jobId: job.id || 'static-' + Math.random(),
+      jobTitle: job.title,
+      company: job.company,
+      status: "In Review",
+      appliedAt: new Date().toISOString()
+    };
 
-      toast({
-        title: "Application Sent!",
-        description: `You have successfully applied for ${job.title} at ${job.company}.`,
+    addDoc(appsRef, applicationData)
+      .then(() => {
+        toast({
+          title: "Application Sent!",
+          description: `You have successfully applied for ${job.title} at ${job.company}.`,
+        });
+      })
+      .catch(async (error) => {
+        const permissionError = new FirestorePermissionError({
+          path: appsRef.path,
+          operation: 'create',
+          requestResourceData: applicationData,
+        } satisfies SecurityRuleContext);
+        errorEmitter.emit('permission-error', permissionError);
       });
-    } catch (error: any) {
-      toast({
-        title: "Application Failed",
-        description: error.message || "Could not process application.",
-        variant: "destructive"
-      });
-    }
   };
 
   return (
