@@ -38,10 +38,15 @@ export default function LandingPage() {
           <p className="max-w-2xl mx-auto text-2xl text-muted-foreground mb-12 font-body leading-relaxed">
             A hybrid platform fostering inter-institutional collaboration while matching top talent with high-impact careers in Kenya.
           </p>
-          <div className="flex flex-col sm:flex-row gap-6 justify-center">
+          <div className="flex flex-col sm:flex-row gap-6 justify-center flex-wrap">
             <Link href="/browse">
               <Button size="lg" className="h-16 px-12 text-xl font-bold bg-primary hover:bg-primary/90 rounded-full shadow-2xl hover:scale-110 transition-all phoenix-glow">
                 Find Your Path
+              </Button>
+            </Link>
+            <Link href="/pigeon-hole">
+              <Button size="lg" className="h-16 px-10 text-xl font-bold bg-accent text-accent-foreground hover:bg-accent/90 rounded-full shadow-xl hover:scale-105 transition-all gap-3">
+                <Briefcase className="h-6 w-6" /> Post Vacancies
               </Button>
             </Link>
             <Link href="/counties">
