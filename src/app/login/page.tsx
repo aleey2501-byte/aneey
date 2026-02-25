@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useState } from 'react';
@@ -6,37 +7,50 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PhoenixLogo } from '@/components/icons/phoenix-logo';
-import { Chrome, Mail, Apple, Github, ArrowRight, Loader2 } from 'lucide-react';
+import { Chrome, Mail, Apple, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { signInWithEmailAndPassword } from 'firebase/auth';
+import { useAuth } from '@/firebase';
+import { useToast } from '@/hooks/use-toast';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
+  const auth = useAuth();
+  const { toast } = useToast();
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsLoading(true);
+    if (!auth) return;
     
-    // Developer account logic as requested
-    const devAccounts = [
-      { email: 'aleey2501@gmail.com', pass: '12tommy' },
-      { email: 'karaney734@gmail.com', pass: '12karaney' }
-    ];
+    setIsLoading(true);
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+      
+      const isAdmin = email === 'aleey2501@gmail.com' || email === 'karaney734@gmail.com';
+      
+      toast({
+        title: "Successfully logged in",
+        description: `Welcome back, ${email.split('@')[0]}!`,
+      });
 
-    setTimeout(() => {
-      const match = devAccounts.find(acc => acc.email === email && acc.pass === password);
-      if (match) {
-        // Mock session and redirect
-        router.push('/pigeon-hole');
+      if (isAdmin) {
+        router.push('/admin');
       } else {
-        // For demo purposes, allow any redirect or just navigate
-        router.push('/browse');
+        router.push('/pigeon-hole');
       }
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Authentication Failed",
+        description: error.message || "Please check your credentials.",
+      });
+    } finally {
       setIsLoading(false);
-    }, 1500);
+    }
   };
 
   return (
@@ -112,10 +126,10 @@ export default function LoginPage() {
               Create an account
             </Link>
           </p>
-          <div className="bg-accent/5 p-4 rounded-lg text-xs text-muted-foreground text-left">
-            <p className="font-bold mb-1">Developer Accounts:</p>
-            <p>Email: aleey2501@gmail.com / Pass: 12tommy</p>
-            <p>Email: karaney734@gmail.com / Pass: 12karaney</p>
+          <div className="bg-accent/5 p-4 rounded-lg text-xs text-muted-foreground text-left w-full">
+            <p className="font-bold mb-1">Admin Access:</p>
+            <p>aleey2501@gmail.com / 12tommy</p>
+            <p>karaney734@gmail.com / 12karaney</p>
           </div>
         </CardFooter>
       </Card>

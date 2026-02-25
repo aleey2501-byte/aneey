@@ -1,0 +1,49 @@
+
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Extended user information stored in Firestore.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "name": { "type": "string" },
+        "role": { 
+          "type": "string", 
+          "enum": ["seeker", "institution", "admin"],
+          "description": "The user's access level."
+        },
+        "institutionId": { "type": "string", "description": "Optional link to an institution entity." }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "Job": {
+      "title": "Job Listing",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "company": { "type": "string" },
+        "location": { "type": "string" },
+        "field": { "type": "string" },
+        "type": { "type": "string" },
+        "posted": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "pending", "closed"] }
+      }
+    }
+  },
+  "auth": {
+    "providers": ["password", "google"]
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profiles and roles."
+    },
+    "/jobs/{jobId}": {
+      "schema": "Job",
+      "description": "Global job listings."
+    }
+  }
+}

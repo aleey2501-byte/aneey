@@ -1,3 +1,4 @@
+
 "use client"
 
 import React from 'react';
@@ -11,10 +12,15 @@ import {
   NavigationMenuList,
   navigationMenuTriggerStyle
 } from '@/components/ui/navigation-menu';
-import { Search, Briefcase, GraduationCap, Building2, ShieldCheck, UserCircle } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { Search, Briefcase, GraduationCap, Building2, ShieldCheck, UserCircle, LayoutDashboard } from 'lucide-react';
+import { useUser } from '@/firebase';
 
 export function Navbar() {
+  const { user } = useUser();
+  // In a real app, we'd fetch the profile role from Firestore. 
+  // For this demo, we'll treat the dev emails as admins.
+  const isAdmin = user?.email === 'aleey2501@gmail.com' || user?.email === 'karaney734@gmail.com';
+
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container mx-auto flex h-20 items-center justify-between px-4">
@@ -29,37 +35,47 @@ export function Navbar() {
           <NavigationMenu>
             <NavigationMenuList>
               <NavigationMenuItem>
-                <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
-                  <Link href="/browse">
+                <Link href="/browse" passHref legacyBehavior>
+                  <NavigationMenuLink className={navigationMenuTriggerStyle()}>
                     <Briefcase className="mr-2 h-4 w-4" />
                     Browse Jobs
-                  </Link>
-                </NavigationMenuLink>
+                  </NavigationMenuLink>
+                </Link>
               </NavigationMenuItem>
               <NavigationMenuItem>
-                <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
-                  <Link href="/institutions">
+                <Link href="/institutions" passHref legacyBehavior>
+                  <NavigationMenuLink className={navigationMenuTriggerStyle()}>
                     <Building2 className="mr-2 h-4 w-4" />
                     Institutions
-                  </Link>
-                </NavigationMenuLink>
+                  </NavigationMenuLink>
+                </Link>
               </NavigationMenuItem>
               <NavigationMenuItem>
-                <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
-                  <Link href="/universities">
+                <Link href="/universities" passHref legacyBehavior>
+                  <NavigationMenuLink className={navigationMenuTriggerStyle()}>
                     <GraduationCap className="mr-2 h-4 w-4" />
                     University Hub
-                  </Link>
-                </NavigationMenuLink>
+                  </NavigationMenuLink>
+                </Link>
               </NavigationMenuItem>
               <NavigationMenuItem>
-                <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
-                  <Link href="/private-hub">
+                <Link href="/private-hub" passHref legacyBehavior>
+                  <NavigationMenuLink className={navigationMenuTriggerStyle()}>
                     <ShieldCheck className="mr-2 h-4 w-4" />
                     Private Hub
-                  </Link>
-                </NavigationMenuLink>
+                  </NavigationMenuLink>
+                </Link>
               </NavigationMenuItem>
+              {isAdmin && (
+                <NavigationMenuItem>
+                  <Link href="/admin" passHref legacyBehavior>
+                    <NavigationMenuLink className={navigationMenuTriggerStyle()}>
+                      <LayoutDashboard className="mr-2 h-4 w-4 text-primary" />
+                      Admin
+                    </NavigationMenuLink>
+                  </Link>
+                </NavigationMenuItem>
+              )}
             </NavigationMenuList>
           </NavigationMenu>
         </nav>
@@ -72,17 +88,28 @@ export function Navbar() {
               className="bg-transparent border-none outline-none text-sm w-40 xl:w-60"
             />
           </div>
-          <Link href="/login">
-            <Button variant="ghost" className="hidden sm:flex gap-2">
-              <UserCircle className="h-4 w-4" />
-              Log In
-            </Button>
-          </Link>
-          <Link href="/signup">
-            <Button className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold">
-              Join Now
-            </Button>
-          </Link>
+          {user ? (
+             <Link href="/pigeon-hole">
+              <Button variant="ghost" className="gap-2">
+                <UserCircle className="h-4 w-4" />
+                Dashboard
+              </Button>
+            </Link>
+          ) : (
+            <>
+              <Link href="/login">
+                <Button variant="ghost" className="hidden sm:flex gap-2">
+                  <UserCircle className="h-4 w-4" />
+                  Log In
+                </Button>
+              </Link>
+              <Link href="/signup">
+                <Button className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold">
+                  Join Now
+                </Button>
+              </Link>
+            </>
+          )}
         </div>
       </div>
     </header>
