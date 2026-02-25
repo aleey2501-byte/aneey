@@ -83,7 +83,13 @@ export default function LoginPage() {
         title: "Signed in with Google",
         description: `Welcome, ${user.displayName || 'User'}!`,
       });
-      router.push('/dashboard');
+
+      const isAdmin = user.email === 'aleey2501@gmail.com' || user.email === 'karaney734@gmail.com';
+      if (isAdmin) {
+        router.push('/admin');
+      } else {
+        router.push('/dashboard');
+      }
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -178,7 +184,8 @@ export default function LoginPage() {
 
           <div className="bg-accent/5 p-4 rounded-lg text-xs text-muted-foreground text-left w-full mt-4">
             <p className="font-bold mb-1">Testing Credentials:</p>
-            <p>Admin: aleey2501@gmail.com / 12tommy</p>
+            <p>Admin 1: aleey2501@gmail.com / 12tommy</p>
+            <p>Admin 2: karaney734@gmail.com</p>
           </div>
         </CardFooter>
       </Card>
