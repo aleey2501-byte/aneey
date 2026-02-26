@@ -641,7 +641,7 @@ const SidebarMenuSkeleton = React.forwardRef<
   const [width, setWidth] = React.useState("70%");
   
   React.useEffect(() => {
-    // Generate random width only on client to avoid hydration mismatch
+    // FIX: Generate random width only on client after mount to avoid hydration mismatch
     setWidth(`${Math.floor(Math.random() * 40) + 50}%`);
   }, []);
 

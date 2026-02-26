@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState, useMemo } from 'react';
@@ -16,12 +15,12 @@ export default function UniversityHubPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const db = useFirestore();
 
-  // Fetch real-time universities from Firestore
+  // Optimized Fetch: Use useMemoFirebase to stabilize the collection reference
   const universitiesRef = useMemoFirebase(() => db ? collection(db, 'universities') : null, [db]);
   const { data: dbUniversities, isLoading } = useCollection(universitiesRef);
 
   const filteredUniversities = useMemo(() => {
-    // 1. Create a Map using name as key to de-duplicate. DB records overwrite static ones.
+    // 1. Create a Map using name as key to de-duplicate. Live DB records overwrite static ones for "portrayed" accuracy.
     const uniMap = new Map<string, UniversityData>();
     
     // Add static ones first
@@ -32,7 +31,7 @@ export default function UniversityHubPage() {
       dbUniversities.forEach((u: any) => {
         uniMap.set(u.name.toLowerCase(), {
           ...u,
-          id: u.id, // Use Firestore ID
+          id: u.id, 
           category: u.category || 'Private'
         });
       });
@@ -40,16 +39,19 @@ export default function UniversityHubPage() {
 
     const combined = Array.from(uniMap.values());
     
+    if (!searchTerm.trim()) return combined;
+
+    const term = searchTerm.toLowerCase().trim();
     return combined.filter(uni => 
-      uni.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      uni.location.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      uni.county.toLowerCase().includes(searchTerm.toLowerCase())
+      uni.name.toLowerCase().includes(term) ||
+      uni.location.toLowerCase().includes(term) ||
+      uni.county.toLowerCase().includes(term)
     );
   }, [dbUniversities, searchTerm]);
 
-  const publicUnis = filteredUniversities.filter(u => u.category === 'Public');
-  const privateUnis = filteredUniversities.filter(u => u.category === 'Private');
-  const constituentColleges = filteredUniversities.filter(u => u.category === 'Constituent');
+  const publicUnis = useMemo(() => filteredUniversities.filter(u => u.category === 'Public'), [filteredUniversities]);
+  const privateUnis = useMemo(() => filteredUniversities.filter(u => u.category === 'Private'), [filteredUniversities]);
+  const constituentColleges = useMemo(() => filteredUniversities.filter(u => u.category === 'Constituent'), [filteredUniversities]);
 
   return (
     <div className="container mx-auto py-16 px-4">
@@ -84,7 +86,7 @@ export default function UniversityHubPage() {
       <div className="space-y-24">
         {/* Public Universities */}
         {publicUnis.length > 0 && (
-          <section>
+          <section className="animate-in fade-in slide-in-from-bottom-4 duration-500">
             <div className="flex items-center gap-4 mb-10">
               <div className="p-3 bg-blue-500/10 rounded-2xl">
                 <Building className="h-8 w-8 text-blue-500" />
@@ -104,7 +106,7 @@ export default function UniversityHubPage() {
 
         {/* Private Chartered Universities */}
         {privateUnis.length > 0 && (
-          <section>
+          <section className="animate-in fade-in slide-in-from-bottom-4 duration-700">
             <div className="flex items-center gap-4 mb-10">
               <div className="p-3 bg-primary/10 rounded-2xl">
                 <GraduationCap className="h-8 w-8 text-primary" />
@@ -124,7 +126,7 @@ export default function UniversityHubPage() {
 
         {/* Constituent Colleges */}
         {constituentColleges.length > 0 && (
-          <section>
+          <section className="animate-in fade-in slide-in-from-bottom-4 duration-1000">
             <div className="flex items-center gap-4 mb-10">
               <div className="p-3 bg-accent/10 rounded-2xl">
                 <School className="h-8 w-8 text-accent" />
@@ -168,7 +170,7 @@ export default function UniversityHubPage() {
 
 function UniversityCard({ uni }: { uni: UniversityData }) {
   return (
-    <Card className="group hover:shadow-2xl transition-all border-muted/50 rounded-3xl overflow-hidden hover:-translate-y-1">
+    <Card className="group hover:shadow-2xl transition-all border-muted/50 rounded-3xl overflow-hidden hover:-translate-y-1 bg-white">
       <CardHeader className="pb-4">
         <div className="flex justify-between items-start gap-4">
           <CardTitle className="text-xl font-headline font-bold leading-tight group-hover:text-primary transition-colors line-clamp-2">{uni.name}</CardTitle>
