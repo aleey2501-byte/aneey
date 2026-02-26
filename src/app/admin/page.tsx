@@ -10,7 +10,7 @@ import {
   Building2, 
   Briefcase, 
   Settings, 
-  BarChart3, 
+  UserPlus, 
   AlertTriangle,
   ChevronRight,
   ArrowUpRight
@@ -42,7 +42,7 @@ export default function AdminDashboard() {
             <Settings className="h-4 w-4" /> System Config
           </Button>
           <Button className="bg-primary text-primary-foreground gap-2 rounded-xl h-12 shadow-lg">
-            <BarChart3 className="h-4 w-4" /> Export Report
+            <UserPlus className="h-4 w-4" /> Add admin
           </Button>
         </div>
       </div>
