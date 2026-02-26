@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useState, useEffect } from 'react';
@@ -8,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { PhoenixLogo } from '@/components/icons/phoenix-logo';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Loader2, Chrome, Building2, MapPin, ShieldCheck, AlertCircle } from 'lucide-react';
+import { Loader2, Chrome, Building2, MapPin, ShieldCheck, AlertCircle, GraduationCap, CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
@@ -16,6 +17,8 @@ import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { useAuth, useFirestore, useUser, useDoc, useMemoFirebase } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { CAREER_FIELDS, COUNTIES } from '@/services/data-service';
+import { Checkbox } from '@/components/ui/checkbox';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 export default function SignupPage() {
   const searchParams = useSearchParams();
@@ -31,6 +34,7 @@ export default function SignupPage() {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [field, setField] = useState(initialField);
+  const [selectedCourses, setSelectedCourses] = useState<string[]>([]);
   const [location, setLocation] = useState('');
   const [county, setCounty] = useState(COUNTIES[0]);
   const [bio, setBio] = useState('');
@@ -53,6 +57,12 @@ export default function SignupPage() {
     }
   }, [profile, router, toast]);
 
+  const toggleCourse = (course: string) => {
+    setSelectedCourses(prev => 
+      prev.includes(course) ? prev.filter(c => c !== course) : [...prev, course]
+    );
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!auth || !db || isLoading) return;
@@ -62,6 +72,15 @@ export default function SignupPage() {
         variant: "destructive",
         title: "Passwords do not match",
         description: "Please ensure both passwords are identical.",
+      });
+      return;
+    }
+
+    if (role === 'university' && selectedCourses.length === 0) {
+      toast({
+        variant: "destructive",
+        title: "Courses required",
+        description: "Please select at least one course offered by the university.",
       });
       return;
     }
@@ -78,7 +97,8 @@ export default function SignupPage() {
         name: name,
         phone: phone,
         role: role,
-        field: (role === 'institution' || role === 'university') ? field : null,
+        field: role === 'institution' ? field : null,
+        specializedFields: role === 'university' ? selectedCourses : null,
         location: location,
         county: county,
         bio: bio,
@@ -105,7 +125,7 @@ export default function SignupPage() {
         await setDoc(doc(db, 'universities', user.uid), {
           ownerUserId: user.uid,
           name: name,
-          field: field, 
+          specializedFields: selectedCourses,
           location: location,
           county: county,
           description: bio,
@@ -297,20 +317,48 @@ export default function SignupPage() {
             {(role === 'institution' || role === 'university') && (
               <div className="space-y-6 pt-4 border-t">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="field" className="font-bold flex items-center gap-2">
-                      <ShieldCheck className="h-4 w-4 text-primary" /> Primary Industry Vertical
-                    </Label>
-                    <select 
-                      className="w-full h-12 px-3 border border-muted rounded-md bg-background"
-                      value={field}
-                      onChange={(e) => setField(e.target.value)}
-                    >
-                      {CAREER_FIELDS.map(f => (
-                        <option key={f} value={f}>{f}</option>
-                      ))}
-                    </select>
-                  </div>
+                  {role === 'institution' ? (
+                    <div className="space-y-2">
+                      <Label htmlFor="field" className="font-bold flex items-center gap-2">
+                        <ShieldCheck className="h-4 w-4 text-primary" /> Primary Industry Vertical
+                      </Label>
+                      <select 
+                        className="w-full h-12 px-3 border border-muted rounded-md bg-background"
+                        value={field}
+                        onChange={(e) => setField(e.target.value)}
+                      >
+                        {CAREER_FIELDS.map(f => (
+                          <option key={f} value={f}>{f}</option>
+                        ))}
+                      </select>
+                    </div>
+                  ) : (
+                    <div className="space-y-2 md:col-span-2">
+                      <Label className="font-bold flex items-center gap-2">
+                        <GraduationCap className="h-4 w-4 text-accent" /> Courses/Fields Offered
+                      </Label>
+                      <div className="border border-muted rounded-xl p-4 bg-background">
+                        <ScrollArea className="h-48 pr-4">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            {CAREER_FIELDS.map(f => (
+                              <div key={f} className="flex items-center space-x-2 p-2 rounded hover:bg-muted/30 transition-colors">
+                                <Checkbox 
+                                  id={`course-${f}`} 
+                                  checked={selectedCourses.includes(f)}
+                                  onCheckedChange={() => toggleCourse(f)}
+                                />
+                                <label htmlFor={`course-${f}`} className="text-sm font-medium leading-none cursor-pointer flex-1">
+                                  {f}
+                                </label>
+                              </div>
+                            ))}
+                          </div>
+                        </ScrollArea>
+                      </div>
+                      <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest mt-2">Select all industry verticals your university provides specialized training in.</p>
+                    </div>
+                  )}
+                  
                   <div className="space-y-2">
                     <Label htmlFor="county" className="font-bold flex items-center gap-2">
                       <MapPin className="h-4 w-4 text-primary" /> Regional Hub (County)
