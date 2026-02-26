@@ -6,10 +6,19 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { ArrowRight, Globe, ShieldCheck, Users, Briefcase, Zap, MapPin } from 'lucide-react';
+import { useUser, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
 
 export default function LandingPage() {
   const [year, setYear] = useState<number | null>(null);
   const heroImg = PlaceHolderImages.find(img => img.id === 'hero-bg');
+  
+  const { user } = useUser();
+  const db = useFirestore();
+  const userDocRef = useMemoFirebase(() => (db && user?.uid ? doc(db, 'users', user.uid) : null), [db, user?.uid]);
+  const { data: profile } = useDoc(userDocRef);
+
+  const isAuthorizedToPost = profile?.role === 'institution' || profile?.role === 'admin';
 
   useEffect(() => {
     setYear(new Date().getFullYear());
@@ -43,11 +52,15 @@ export default function LandingPage() {
                 Find Your Path
               </Button>
             </Link>
-            <Link href="/pigeon-hole">
-              <Button size="lg" className="h-16 px-10 text-xl font-bold bg-accent text-accent-foreground hover:bg-accent/90 rounded-full shadow-xl hover:scale-105 transition-all gap-3">
-                <Briefcase className="h-6 w-6" /> Post Vacancies
-              </Button>
-            </Link>
+            
+            {isAuthorizedToPost && (
+              <Link href="/pigeon-hole">
+                <Button size="lg" className="h-16 px-10 text-xl font-bold bg-accent text-accent-foreground hover:bg-accent/90 rounded-full shadow-xl hover:scale-105 transition-all gap-3">
+                  <Briefcase className="h-6 w-6" /> Post Vacancies
+                </Button>
+              </Link>
+            )}
+
             <Link href="/counties">
               <Button size="lg" variant="outline" className="h-16 px-10 text-xl font-bold border-2 border-muted-foreground/20 rounded-full hover:bg-secondary/50 backdrop-blur-sm transition-all gap-3">
                 <MapPin className="h-6 w-6 text-primary" /> View by County

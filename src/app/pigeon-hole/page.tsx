@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState } from 'react';
@@ -31,7 +30,8 @@ import {
   Trash2,
   ExternalLink,
   Search,
-  CheckCircle2
+  CheckCircle2,
+  Lock
 } from 'lucide-react';
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
 import { doc, collection, addDoc, query, where, serverTimestamp, deleteDoc } from 'firebase/firestore';
@@ -39,9 +39,10 @@ import { useToast } from '@/hooks/use-toast';
 import { CAREER_FIELDS, COUNTIES, DISCIPLINE_MAPPING, INSTITUTIONS, UNIVERSITIES } from '@/services/data-service';
 import { AnimatedCounter } from '@/components/animated-counter';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import Link from 'next/link';
 
 export default function PigeonHolePage() {
-  const { user } = useUser();
+  const { user, loading: authLoading } = useUser();
   const db = useFirestore();
   const { toast } = useToast();
   const [isPosting, setIsPosting] = useState(false);
@@ -56,9 +57,11 @@ export default function PigeonHolePage() {
   const [isApplicantsOpen, setIsApplicantsOpen] = useState(false);
 
   const userDocRef = useMemoFirebase(() => (db && user?.uid ? doc(db, 'users', user.uid) : null), [db, user?.uid]);
-  const { data: profile } = useDoc(userDocRef);
+  const { data: profile, isLoading: profileLoading } = useDoc(userDocRef);
 
   const isUniversity = profile?.role === 'university';
+  const isInstitution = profile?.role === 'institution' || profile?.role === 'admin';
+  const isVettedOrg = isUniversity || isInstitution;
 
   // My Jobs
   const jobsQuery = useMemoFirebase(() => {
@@ -159,6 +162,32 @@ export default function PigeonHolePage() {
     setIsApplicantsOpen(true);
   };
 
+  if (authLoading || profileLoading) {
+    return (
+      <div className="flex h-[80vh] items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!user || !isVettedOrg) {
+    return (
+      <div className="container mx-auto py-24 text-center">
+        <div className="h-20 w-20 bg-muted rounded-2xl flex items-center justify-center mx-auto mb-6 text-muted-foreground shadow-inner">
+          <Lock className="h-10 w-10" />
+        </div>
+        <h2 className="text-3xl font-headline font-bold mb-4 tracking-tight">Vetting Required</h2>
+        <p className="text-muted-foreground text-lg max-w-md mx-auto mb-8">
+          Management tools are reserved for vetted Institutional and University Hub representatives. Please register your organization to continue.
+        </p>
+        <div className="flex justify-center gap-4">
+          <Button asChild variant="outline" className="rounded-xl px-8 h-12"><Link href="/login">Partner Login</Link></Button>
+          <Button asChild className="bg-primary px-8 h-12 rounded-xl font-bold"><Link href="/signup">Register Entity</Link></Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="container mx-auto py-12 px-4 max-w-7xl animate-in fade-in duration-700">
       <div className="flex flex-col md:flex-row items-center justify-between mb-12 gap-6 p-8 bg-primary/5 rounded-[2.5rem] border border-primary/10 shadow-sm">
@@ -174,21 +203,36 @@ export default function PigeonHolePage() {
           </div>
         </div>
         <div className="flex gap-4">
-          {isUniversity ? (
+          {isUniversity && (
             <Button variant="outline" className="h-12 px-6 rounded-xl border-destructive/20 hover:bg-destructive/5 text-destructive font-bold">
               <UserMinus className="h-4 w-4 mr-2" /> Remove student
             </Button>
-          ) : (
+          )}
+          {!isUniversity && (
             <Button variant="outline" className="h-12 px-6 rounded-xl border-primary/20 hover:bg-primary/5 font-bold">
               <Settings className="h-4 w-4 mr-2" /> Portal Settings
             </Button>
           )}
-          <Button 
-            className={`h-12 px-8 ${isUniversity ? 'bg-accent text-accent-foreground' : 'bg-primary text-primary-foreground'} font-bold rounded-xl shadow-xl hover:scale-105 transition-all`}
-            onClick={() => isUniversity ? setIsStudentDialogOpen(true) : setIsDialogOpen(true)}
-          >
-            <Plus className="h-4 w-4 mr-2" /> {isUniversity ? 'Add Student' : 'Post Vacancy'}
-          </Button>
+          
+          {/* Post Vacancy command: Only visible to Institutions and Admins */}
+          {isInstitution && (
+            <Button 
+              className="h-12 px-8 bg-primary text-primary-foreground font-bold rounded-xl shadow-xl hover:scale-105 transition-all"
+              onClick={() => setIsDialogOpen(true)}
+            >
+              <Plus className="h-4 w-4 mr-2" /> Post Vacancy
+            </Button>
+          )}
+
+          {/* Add Student command: Only visible to Universities */}
+          {isUniversity && (
+            <Button 
+              className="h-12 px-8 bg-accent text-accent-foreground font-bold rounded-xl shadow-xl hover:scale-105 transition-all"
+              onClick={() => setIsStudentDialogOpen(true)}
+            >
+              <Plus className="h-4 w-4 mr-2" /> Add Student
+            </Button>
+          )}
         </div>
       </div>
 
