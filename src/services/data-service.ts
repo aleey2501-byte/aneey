@@ -156,138 +156,83 @@ export const UNIVERSITIES: UniversityData[] = [
 ];
 
 export const JOBS: Job[] = [
-  { 
-    id: '1', 
-    title: "Financial Analyst", 
-    company: "Equity Bank", 
-    location: "Nairobi", 
-    county: "Nairobi",
-    field: "Banking & Finance", 
-    discipline: "Finance",
-    type: "Full-time", 
-    posted: "2h ago", 
-    description: "Analyzing market trends and fiscal reports.",
-    skills: ["Financial Modeling", "Data Analysis", "Risk Assessment", "Excel Mastery"]
-  },
-  { 
-    id: '2', 
-    title: "Registered Nurse", 
-    company: "Nairobi Hospital", 
-    location: "Nairobi", 
-    county: "Nairobi",
-    field: "Health & Medical Sciences", 
-    discipline: "Nursing",
-    type: "Shift-based", 
-    posted: "5h ago", 
-    description: "Providing high-quality patient care in the ER.",
-    skills: ["Emergency Care", "Patient Monitoring", "ACLS Certification", "Compassion"]
-  },
-  { 
-    id: '3', 
-    title: "Senior Developer", 
-    company: "Safaricom PLC", 
-    location: "Nairobi", 
-    county: "Nairobi",
-    field: "IT & Computer Science", 
-    discipline: "Software Development",
-    type: "Remote", 
-    posted: "1d ago", 
-    description: "Leading the transition to cloud-native microservices.",
-    skills: ["React", "Next.js", "Node.js", "AWS Architecture"]
-  },
-  { 
-    id: '4', 
-    title: "Logistics Manager", 
-    company: "Kenya Airways", 
-    location: "Mombasa", 
-    county: "Mombasa",
-    field: "Transport & Logistics", 
-    discipline: "Logistics & Supply Chain",
-    type: "Full-time", 
-    posted: "3h ago", 
-    description: "Managing supply chain operations for international cargo.",
-    skills: ["Supply Chain", "Warehouse Management", "Freight Regulations", "Team Leadership"]
-  },
-  { 
-    id: '7', 
-    title: "Agricultural Extension Officer", 
-    company: "Kenya Tea Development Agency", 
-    location: "Kericho", 
-    county: "Kericho",
-    field: "Agriculture & Natural Resources", 
-    discipline: "Agronomy",
-    type: "Full-time", 
-    posted: "4h ago", 
-    description: "Supporting farmers in optimizing tea production and quality.",
-    skills: ["Agronomy", "Farmer Education", "Soil Analysis", "Sustainability"]
-  },
-  { 
-    id: '8', 
-    title: "Civil Engineer", 
-    company: "Hayer Bishan Singh", 
-    location: "Kisumu", 
-    county: "Kisumu",
-    field: "Engineering & Technical Fields", 
-    discipline: "Civil Engineering",
-    type: "Full-time", 
-    posted: "6h ago", 
-    description: "Supervising infrastructure development and road construction.",
-    skills: ["Structural Design", "AutoCAD", "Project Management", "Site Supervision"]
-  },
-  { 
-    id: '9', 
-    title: "Secondary School Teacher", 
-    company: "TSC Kenya", 
-    location: "Nyeri", 
-    county: "Nyeri",
-    field: "Education & Training", 
-    discipline: "Secondary Education",
-    type: "Permanent", 
-    posted: "1d ago", 
-    description: "Teaching STEM subjects to high school students.",
-    skills: ["Pedagogy", "Curriculum Planning", "Classroom Management", "Mentorship"]
-  },
-  { 
-    id: '10', 
-    title: "Content Creator / Editor", 
-    company: "Nation Media Group", 
-    location: "Nairobi", 
-    county: "Nairobi",
-    field: "Arts & Media", 
-    discipline: "Journalism",
-    type: "Contract", 
-    posted: "12h ago", 
-    description: "Producing engaging digital content and investigative journalism.",
-    skills: ["Journalism", "Video Editing", "Social Media Strategy", "Copywriting"]
-  },
-  { 
-    id: '11', 
-    title: "Executive Chef", 
-    company: "Serena Hotels", 
-    location: "Nairobi", 
-    county: "Nairobi",
-    field: "Hospitality & Tourism", 
-    discipline: "Culinary Arts",
-    type: "Full-time", 
-    posted: "2d ago", 
-    description: "Overseeing kitchen operations and menu innovation.",
-    skills: ["Culinary Arts", "Menu Design", "Food Safety", "Kitchen Management"]
-  }
+  { id: 'j1', title: "Senior Agricultural Researcher", company: "KALRO", location: "Kabete", county: "Nairobi", field: "Agriculture & Natural Resources", type: "Full-time", posted: "1d ago", description: "Leading research in drought-resistant crop varieties.", skills: ["Agronomy", "Data Science", "Research"] },
+  { id: 'j2', title: "Medical Officer", company: "Kenyatta National Hospital", location: "Upper Hill", county: "Nairobi", field: "Health & Medical Sciences", type: "Shift-based", posted: "4h ago", description: "Providing specialized clinical care in the emergency wing.", skills: ["Medicine", "Emergency Care"] },
+  { id: 'j3', title: "Structural Engineer", company: "KeNHA", location: "Nairobi", county: "Nairobi", field: "Engineering & Technical Fields", type: "Full-time", posted: "2d ago", description: "Supervising multi-billion shilling highway expansions.", skills: ["Civil Engineering", "Project Management"] },
+  { id: 'j4', title: "Cloud Solutions Architect", company: "Safaricom", location: "Westlands", county: "Nairobi", field: "IT & Computer Science", type: "Full-time", posted: "12h ago", description: "Designing enterprise cloud infrastructure for regional expansion.", skills: ["AWS/Azure", "Enterprise Architecture"] },
+  { id: 'j5', title: "Head of Corporate Banking", company: "KCB Bank", location: "Nairobi", county: "Nairobi", field: "Banking & Finance", type: "Full-time", posted: "1d ago", description: "Managing institutional portfolios and commercial lending.", skills: ["Banking", "Strategic Finance"] },
+  { id: 'j6', title: "Judicial Researcher", company: "Judiciary of Kenya", location: "Nairobi", county: "Nairobi", field: "Law & Public Administration", type: "Contract", posted: "3d ago", description: "Supporting High Court judges with legal analysis and precedent review.", skills: ["Law", "Legal Research"] },
+  { id: 'j7', title: "Curriculum Developer", company: "KICD", location: "Ngara", county: "Nairobi", field: "Education & Training", type: "Permanent", posted: "5d ago", description: "Developing CBC materials for digital learning platforms.", skills: ["Pedagogy", "Content Development"] },
+  { id: 'j8', title: "Investigative Journalist", company: "KBC", location: "Nairobi", county: "Nairobi", field: "Arts & Media", type: "Full-time", posted: "1d ago", description: "Leading the special reports desk for national broadcast.", skills: ["Journalism", "Storytelling"] },
+  { id: 'j9', title: "Operations Manager", company: "DHL Kenya", location: "JKIA", county: "Nairobi", field: "Transport & Logistics", type: "Full-time", posted: "2h ago", description: "Optimizing last-mile delivery and regional logistics hubs.", skills: ["Logistics", "Operations"] },
+  { id: 'j10', title: "UX/UI Designer", company: "iHub", location: "Kilimani", county: "Nairobi", field: "Creative & Emerging Fields", type: "Contract", posted: "6h ago", description: "Designing interfaces for high-growth tech startups.", skills: ["UX Design", "Figma"] }
 ];
 
 export const INSTITUTIONAL_ISSUES: InstitutionalIssue[] = [
-  { id: 'i1', institution: "Equity Bank", title: "Cyber Staffing Shortage", description: "Seeking temporary secondment of mid-level analysts.", priority: 'High' },
-  { id: 'i2', institution: "Safaricom", title: "API Standardization", description: "Looking for partners to discuss regional telecom API standards.", priority: 'Medium' },
-  { id: 'i3', institution: "KCB Bank", title: "Rural Branch Tech", description: "Issues with satellite connectivity in northern frontier branches.", priority: 'Medium' },
+  { id: 'i1', institution: "KALRO", title: "Smart Irrigation Tech", description: "Seeking engineering partners for low-cost solar irrigation solutions.", priority: 'High' },
+  { id: 'i2', institution: "KCB Bank", title: "Fintech Sandbox", description: "Inviting startups to test blockchain solutions for cross-border trade.", priority: 'Medium' },
+  { id: 'i3', institution: "Ministry of Health", title: "Regional Blood Bank Logistics", description: "Looking for logistics optimization for remote healthcare facilities.", priority: 'High' },
 ];
 
 export const INSTITUTIONS: Institution[] = [
-  { id: 'inst1', name: "Equity Bank Kenya Ltd.", location: "Nairobi", county: "Nairobi", sector: "Banking & Finance", description: "A leading financial services group in East Africa.", imageSeed: "bank", email: "hr@equitybank.co.ke" },
-  { id: 'inst2', name: "Safaricom PLC", location: "Nairobi", county: "Nairobi", sector: "IT & Computer Science", description: "Kenya's largest telecommunications provider.", imageSeed: "tech", email: "careers@safaricom.co.ke" },
-  { id: 'inst3', name: "Nairobi Hospital", location: "Nairobi", county: "Nairobi", sector: "Health & Medical Sciences", description: "A top-tier medical facility providing world-class healthcare.", imageSeed: "medical", email: "info@nairobihospital.org" },
-  { id: 'inst4', name: "Kenya Airways", location: "Mombasa", county: "Mombasa", sector: "Transport & Logistics", description: "The flag carrier of Kenya.", imageSeed: "plane", email: "recruitment@kenya-airways.com" },
-  { id: 'inst5', name: "KCB Bank Kenya", location: "Nairobi", county: "Nairobi", sector: "Banking & Finance", description: "One of the oldest and largest banks in East Africa.", imageSeed: "finance", email: "contact@kcbgroup.com" },
-  { id: 'inst6', name: "KTDA", location: "Kericho", county: "Kericho", sector: "Agriculture & Natural Resources", description: "Empowering smallholder tea farmers.", imageSeed: "tea", email: "info@ktdateas.com" },
-  { id: 'inst7', name: "TSC Kenya", location: "Nairobi", county: "Nairobi", sector: "Education & Training", description: "Teacher management and education standards.", imageSeed: "school", email: "info@tsc.go.ke" },
-  { id: 'inst8', name: "Serena Hotels", location: "Nairobi", county: "Nairobi", sector: "Hospitality & Tourism", description: "Premium hospitality and tourism services.", imageSeed: "hotel", email: "reservations@serenahotels.com" }
+  // 1. Agriculture & Natural Resources
+  { id: 'inst-ag1', name: "Kenya Agricultural and Livestock Research Organization (KALRO)", location: "Kabete", county: "Nairobi", sector: "Agriculture & Natural Resources", description: "The premier national research body for agriculture.", imageSeed: "agri", email: "info@kalro.org" },
+  { id: 'inst-ag2', name: "Kenya Tea Development Agency (KTDA)", location: "Nairobi", county: "Nairobi", sector: "Agriculture & Natural Resources", description: "Managing smallholder tea production and marketing.", imageSeed: "tea", email: "info@ktdateas.com" },
+  { id: 'inst-ag3', name: "Ministry of Agriculture", location: "Kilimo House", county: "Nairobi", sector: "Agriculture & Natural Resources", description: "National policy and governance for the agricultural sector.", imageSeed: "ministry", email: "info@agriculture.go.ke" },
+  { id: 'inst-ag4', name: "Fresh Produce Exporters Association of Kenya (FPEAK)", location: "Nairobi", county: "Nairobi", sector: "Agriculture & Natural Resources", description: "Supporting horticulture exports and standards.", imageSeed: "fruit", email: "info@fpeak.org" },
+  { id: 'inst-ag5', name: "Brookside Dairy", location: "Ruiru", county: "Kiambu", sector: "Agriculture & Natural Resources", description: "Leaders in dairy production and processing.", imageSeed: "milk", email: "info@brookside.co.ke" },
+  { id: 'inst-ag6', name: "New Kenya Co-operative Creameries (New KCC)", location: "Nairobi", county: "Nairobi", sector: "Agriculture & Natural Resources", description: "State-owned dairy processing and marketing.", imageSeed: "dairy", email: "info@newkcc.co.ke" },
+  { id: 'inst-ag7', name: "Directorate of Veterinary Services Kenya", location: "Kabete", county: "Nairobi", sector: "Agriculture & Natural Resources", description: "Oversight of animal health and veterinary standards.", imageSeed: "vet", email: "info@dvskenya.go.ke" },
+  { id: 'inst-ag8', name: "Kenya Marine and Fisheries Research Institute (KMFRI)", location: "Mombasa", county: "Mombasa", sector: "Agriculture & Natural Resources", description: "Research in marine and freshwater fisheries.", imageSeed: "fish", email: "info@kmfri.go.ke" },
+  { id: 'inst-ag9', name: "Kenya Forest Service (KFS)", location: "Nairobi", county: "Nairobi", sector: "Agriculture & Natural Resources", description: "Management and conservation of national forests.", imageSeed: "forest", email: "info@kenyaforestservice.org" },
+  { id: 'inst-ag10', name: "Kenya Wildlife Service (KWS)", location: "Nairobi", county: "Nairobi", sector: "Agriculture & Natural Resources", description: "Conserving and managing Kenya's wildlife.", imageSeed: "wildlife", email: "info@kws.go.ke" },
+  
+  // 2. Health & Medical Sciences
+  { id: 'inst-h1', name: "Kenyatta National Hospital (KNH)", location: "Upper Hill", county: "Nairobi", sector: "Health & Medical Sciences", description: "The largest referral and teaching hospital in Kenya.", imageSeed: "hospital", email: "info@knh.or.ke" },
+  { id: 'inst-h2', name: "Moi Teaching and Referral Hospital (MTRH)", location: "Eldoret", county: "Uasin Gishu", sector: "Health & Medical Sciences", description: "Regional medical excellence hub.", imageSeed: "medical", email: "info@mtrh.go.ke" },
+  { id: 'inst-h3', name: "Kenya Medical Training College (KMTC)", location: "Nairobi", county: "Nairobi", sector: "Health & Medical Sciences", description: "Training the backbone of Kenya's medical workforce.", imageSeed: "college", email: "info@kmtc.ac.ke" },
+  { id: 'inst-h4', name: "Pharmacy and Poisons Board (PPB)", location: "Nairobi", county: "Nairobi", sector: "Health & Medical Sciences", description: "Regulating pharmacy and medications in Kenya.", imageSeed: "pharmacy", email: "info@ppb.go.ke" },
+  { id: 'inst-h5', name: "Kenya Medical Practitioners and Dentists Council (KMPDC)", location: "Nairobi", county: "Nairobi", sector: "Health & Medical Sciences", description: "Licensing and regulation of medical professionals.", imageSeed: "dentist", email: "info@kmpdc.go.ke" },
+  { id: 'inst-h6', name: "Aga Khan University Hospital", location: "Parklands", county: "Nairobi", sector: "Health & Medical Sciences", description: "Premium private healthcare and research.", imageSeed: "aku", email: "info@aku.edu" },
+  
+  // 3. Engineering & Technical Fields
+  { id: 'inst-e1', name: "Kenya National Highways Authority (KeNHA)", location: "Nairobi", county: "Nairobi", sector: "Engineering & Technical Fields", description: "Management of Kenya's national highway network.", imageSeed: "road", email: "info@kenha.co.ke" },
+  { id: 'inst-e2', name: "Kenya Railways Corporation", location: "Nairobi", county: "Nairobi", sector: "Engineering & Technical Fields", description: "Development and management of rail infrastructure.", imageSeed: "rail", email: "info@krc.co.ke" },
+  { id: 'inst-e3', name: "Kenya Power (KPLC)", location: "Nairobi", county: "Nairobi", sector: "Engineering & Technical Fields", description: "The national electric utility company.", imageSeed: "power", email: "info@kplc.co.ke" },
+  { id: 'inst-e4', name: "Bamburi Cement", location: "Mombasa", county: "Mombasa", sector: "Engineering & Technical Fields", description: "Leaders in construction materials and engineering.", imageSeed: "cement", email: "info@lafarge.com" },
+  { id: 'inst-e5', name: "KenGen", location: "Nairobi", county: "Nairobi", sector: "Engineering & Technical Fields", description: "Generating sustainable energy for Kenya.", imageSeed: "energy", email: "info@kengen.co.ke" },
+  
+  // 4. Information Technology
+  { id: 'inst-it1', name: "Safaricom PLC", location: "Westlands", county: "Nairobi", sector: "IT & Computer Science", description: "Kenya's leading tech and telecom provider.", imageSeed: "tech", email: "careers@safaricom.co.ke" },
+  { id: 'inst-it2', name: "Microsoft Kenya", location: "Nairobi", county: "Nairobi", sector: "IT & Computer Science", description: "Global innovation and software excellence.", imageSeed: "software", email: "info@microsoft.co.ke" },
+  { id: 'inst-it3', name: "Communications Authority of Kenya (CAK)", location: "Nairobi", county: "Nairobi", sector: "IT & Computer Science", description: "Regulating the ICT sector and cybersecurity.", imageSeed: "comm", email: "info@ca.go.ke" },
+  { id: 'inst-it4', name: "Andela Kenya", location: "Nairobi", county: "Nairobi", sector: "IT & Computer Science", description: "Accelerating remote engineering talent.", imageSeed: "code", email: "info@andela.com" },
+  
+  // 5. Banking & Finance
+  { id: 'inst-f1', name: "KCB Bank Kenya", location: "Nairobi", county: "Nairobi", sector: "Banking & Finance", description: "A top financial institution in East Africa.", imageSeed: "bank", email: "contact@kcb.co.ke" },
+  { id: 'inst-f2', name: "Equity Bank Kenya", location: "Nairobi", county: "Nairobi", sector: "Banking & Finance", description: "Empowering the region through financial inclusion.", imageSeed: "finance", email: "info@equitybank.co.ke" },
+  { id: 'inst-f3', name: "Jubilee Insurance", location: "Nairobi", county: "Nairobi", sector: "Banking & Finance", description: "Kenya's largest and oldest composite insurer.", imageSeed: "insure", email: "info@jubileekenya.com" },
+  
+  // 6. Law, Governance & Public Administration
+  { id: 'inst-l1', name: "Judiciary of Kenya", location: "Nairobi", county: "Nairobi", sector: "Law & Public Administration", description: "The guardian of justice and law in Kenya.", imageSeed: "law", email: "info@judiciary.go.ke" },
+  { id: 'inst-l2', name: "National Police Service", location: "Nairobi", county: "Nairobi", sector: "Law & Public Administration", description: "Upholding security and safety for all Kenyans.", imageSeed: "police", email: "info@nps.go.ke" },
+  { id: 'inst-l3', name: "Ministry of Foreign and Diaspora Affairs", location: "Nairobi", county: "Nairobi", sector: "Law & Public Administration", description: "Managing Kenya's international relations.", imageSeed: "globe", email: "info@mfa.go.ke" },
+  
+  // 7. Education & Training
+  { id: 'inst-ed1', name: "Teachers Service Commission (TSC)", location: "Nairobi", county: "Nairobi", sector: "Education & Training", description: "Managing teaching standards and recruitment.", imageSeed: "teacher", email: "info@tsc.go.ke" },
+  { id: 'inst-ed2', name: "Kenya Institute of Curriculum Development (KICD)", location: "Nairobi", county: "Nairobi", sector: "Education & Training", description: "Shaping the future of Kenyan learning.", imageSeed: "book", email: "info@kicd.ac.ke" },
+  
+  // 8. Arts, Media & Communication
+  { id: 'inst-a1', name: "Kenya Broadcasting Corporation (KBC)", location: "Nairobi", county: "Nairobi", sector: "Arts & Media", description: "The national broadcaster of Kenya.", imageSeed: "radio", email: "info@kbc.co.ke" },
+  { id: 'inst-a2', name: "Kenya Film Commission", location: "Nairobi", county: "Nairobi", sector: "Arts & Media", description: "Promoting Kenyan talent in the film industry.", imageSeed: "film", email: "info@kenyafilmcommission.go.ke" },
+  
+  // 10. Security & Defence
+  { id: 'inst-s1', name: "Kenya Defence Forces (KDF)", location: "Hurlingham", county: "Nairobi", sector: "Security & Defense", description: "National sovereignty and security.", imageSeed: "military", email: "info@mod.go.ke" },
+  { id: 'inst-s2', name: "National Intelligence Service (NIS)", location: "Nairobi", county: "Nairobi", sector: "Security & Defense", description: "Ensuring national stability and intelligence.", imageSeed: "shield", email: "info@nis.go.ke" },
+  
+  // 15. Creative & Emerging Fields
+  { id: 'inst-cr1', name: "Jumia Kenya", location: "Nairobi", county: "Nairobi", sector: "Creative & Emerging Fields", description: "The leading e-commerce platform in Africa.", imageSeed: "cart", email: "info@jumia.co.ke" },
+  { id: 'inst-cr2', name: "Kenya Climate Innovation Center (KCIC)", location: "Nairobi", county: "Nairobi", sector: "Creative & Emerging Fields", description: "Supporting startups in the climate change space.", imageSeed: "green", email: "info@kenyacic.org" },
 ];
+
+export const INSTITUTIONS_BY_FIELD = (field: string) => INSTITUTIONS.filter(i => i.sector === field);
