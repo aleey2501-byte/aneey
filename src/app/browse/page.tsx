@@ -25,8 +25,8 @@ export default function BrowsePage() {
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   
-  // Fetch real jobs from Firestore
-  const jobsRef = useMemoFirebase(() => (db ? collection(db, 'jobs') : null), [db]);
+  // Fetch real jobs from Firestore - aligned with job_vacancies
+  const jobsRef = useMemoFirebase(() => (db ? collection(db, 'job_vacancies') : null), [db]);
   const { data: dbJobs, isLoading: jobsLoading } = useCollection(jobsRef);
 
   // Combine static and DB jobs
@@ -148,10 +148,10 @@ export default function BrowsePage() {
                         <div className="flex flex-col md:items-end gap-2">
                           <div className="flex gap-2">
                             <Badge variant="secondary" className="bg-primary/5 text-primary border-none">{job.field}</Badge>
-                            <Badge variant="outline" className="border-muted">{job.type || 'Full-time'}</Badge>
+                            <Badge variant="outline" className="border-muted">{job.employmentType || job.type || 'Full-time'}</Badge>
                           </div>
                           <span className="text-[10px] text-muted-foreground uppercase tracking-widest flex items-center gap-1">
-                            <Clock className="h-3 w-3" /> Posted {job.posted || 'Recently'}
+                            <Clock className="h-3 w-3" /> Posted {job.posted || (job.postedAt ? new Date(job.postedAt.seconds * 1000).toLocaleDateString() : 'Recently')}
                           </span>
                         </div>
                       </div>

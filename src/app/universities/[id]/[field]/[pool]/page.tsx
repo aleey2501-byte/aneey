@@ -51,16 +51,17 @@ export default function StudentListingPage() {
   const userDocRef = useMemoFirebase(() => (db && user?.uid ? doc(db, 'users', user.uid) : null), [db, user?.uid]);
   const { data: profile } = useDoc(userDocRef);
 
-  // Fetch students from the specific university's student subcollection
-  const studentsRef = useMemoFirebase(() => (db ? collection(db, 'universities', id as string, 'students') : null), [db, id]);
+  // Aligned with 'learner_profiles' root collection
+  const studentsRef = useMemoFirebase(() => (db ? collection(db, 'learner_profiles') : null), [db]);
   const studentsQuery = useMemoFirebase(() => {
-    if (!studentsRef || !decodedField || !pool) return null;
+    if (!studentsRef || !decodedField || !pool || !id) return null;
     return query(
       studentsRef, 
+      where('universityId', '==', id),
       where('field', '==', decodedField),
       where('pool', '==', pool)
     );
-  }, [studentsRef, decodedField, pool]);
+  }, [studentsRef, decodedField, pool, id]);
 
   const { data: students, isLoading: loading } = useCollection(studentsQuery);
 
@@ -120,7 +121,7 @@ export default function StudentListingPage() {
   const handleSendPersonalMsg = () => {
     toast({
       title: "Message Sent Successfully",
-      description: `Your recruitment inquiry has been sent to ${selectedStudent?.name}.`,
+      description: `Your recruitment inquiry has been sent to ${selectedStudent?.learnerName}.`,
     });
     setIsPersonalMsgOpen(false);
     setPersonalMsg('');
@@ -177,7 +178,7 @@ export default function StudentListingPage() {
                     <AvatarFallback><User /></AvatarFallback>
                   </Avatar>
                   <div>
-                    <CardTitle className="text-xl font-bold">{student.name}</CardTitle>
+                    <CardTitle className="text-xl font-bold">{student.learnerName}</CardTitle>
                     <CardDescription className="text-xs flex items-center gap-1">
                       <Mail className="h-3 w-3" /> {student.email}
                     </CardDescription>
@@ -244,13 +245,13 @@ export default function StudentListingPage() {
           <DialogHeader>
             <DialogTitle className="font-headline text-2xl">Send Personal Request</DialogTitle>
             <DialogDescription>
-              Directly contact {selectedStudent?.name} to discuss recruitment or interview opportunities.
+              Directly contact {selectedStudent?.learnerName} to discuss recruitment or interview opportunities.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-6 py-4">
             <div className="grid gap-2">
               <Label htmlFor="student-name">Student Name</Label>
-              <Input id="student-name" value={selectedStudent?.name || ''} readOnly className="bg-muted" />
+              <Input id="student-name" value={selectedStudent?.learnerName || ''} readOnly className="bg-muted" />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="student-email">Direct Email</Label>
@@ -260,7 +261,7 @@ export default function StudentListingPage() {
               <Label htmlFor="message">Your Personal Message</Label>
               <Textarea 
                 id="message" 
-                placeholder={`Hi ${selectedStudent?.name}, we are interested in your profile for a position at...`}
+                placeholder={`Hi ${selectedStudent?.learnerName}, we are interested in your profile for a position at...`}
                 className="min-h-[150px]"
                 value={personalMsg}
                 onChange={(e) => setPersonalMsg(e.target.value)}
@@ -297,7 +298,7 @@ export default function StudentListingPage() {
                 {students && students.length > 0 ? (
                   students.map((s: any) => (
                     <TableRow key={s.id} className="hover:bg-muted/50 transition-colors">
-                      <TableCell className="font-medium">{s.name}</TableCell>
+                      <TableCell className="font-medium">{s.learnerName}</TableCell>
                       <TableCell>
                         <button 
                           onClick={() => {

@@ -51,15 +51,17 @@ export default function PigeonHolePage() {
 
   const jobsQuery = useMemoFirebase(() => {
     if (!db || !user?.uid || isUniversity) return null;
-    return query(collection(db, 'jobs'), where('postedBy', '==', user.uid));
+    // Changed to 'job_vacancies' and 'institutionOwnerUserId' to match rules
+    return query(collection(db, 'job_vacancies'), where('institutionOwnerUserId', '==', user.uid));
   }, [db, user?.uid, isUniversity]);
   const { data: myJobs, isLoading: jobsLoading } = useCollection(jobsQuery);
 
   const studentsQuery = useMemoFirebase(() => {
-    if (!db || !universityId || !isUniversity) return null;
-    return collection(db, 'universities', universityId, 'students');
-  }, [db, universityId, isUniversity]);
-  const { data: myStudents, isLoading: studentsLoading } = useCollection(studentsQuery as any);
+    if (!db || !user?.uid || !isUniversity) return null;
+    // Changed to 'learner_profiles' root collection and 'universityOwnerUserId'
+    return query(collection(db, 'learner_profiles'), where('universityOwnerUserId', '==', user.uid));
+  }, [db, user?.uid, isUniversity]);
+  const { data: myStudents, isLoading: studentsLoading } = useCollection(studentsQuery);
 
   const handlePostJob = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -70,21 +72,22 @@ export default function PigeonHolePage() {
     
     const newJob = {
       title: formData.get('title'),
+      institutionId: profile?.institutionId || user.uid,
+      institutionOwnerUserId: user.uid, // Required by security rules
       company: profile?.name || "Independent Institution",
       location: formData.get('location'),
       county: formData.get('county'),
       field: formData.get('field'),
       discipline: formData.get('discipline'),
-      type: formData.get('type'),
+      employmentType: formData.get('type'),
       description: formData.get('description'),
       status: 'active',
-      postedBy: user.uid,
-      posted: "Just now",
-      createdAt: serverTimestamp()
+      postedAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
     };
 
     try {
-      await addDoc(collection(db, 'jobs'), newJob);
+      await addDoc(collection(db, 'job_vacancies'), newJob);
       toast({
         title: "Job Published!",
         description: "Your new vacancy is now visible to the Samaritan network.",
@@ -103,25 +106,29 @@ export default function PigeonHolePage() {
 
   const handleAddStudent = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!db || !universityId) return;
+    if (!db || !user) return;
 
     setIsPosting(true);
     const formData = new FormData(e.currentTarget);
     const skills = (formData.get('skills') as string).split(',').map(s => s.trim());
 
     const newStudent = {
-      name: formData.get('name'),
+      universityId: profile?.universityId || user.uid,
+      universityOwnerUserId: user.uid, // Required by security rules
+      learnerName: formData.get('name'),
       email: formData.get('email'),
       field: formData.get('field'),
       pool: formData.get('pool'),
       bio: formData.get('bio'),
       graduationYear: formData.get('graduationYear'),
       skills: skills,
-      createdAt: serverTimestamp()
+      status: 'Seeking',
+      postedAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
     };
 
     try {
-      await addDoc(collection(db, 'universities', universityId, 'students'), newStudent);
+      await addDoc(collection(db, 'learner_profiles'), newStudent);
       toast({
         title: "Learner Registered!",
         description: "The profile is now available for institutional recruitment.",
@@ -391,7 +398,7 @@ export default function PigeonHolePage() {
                               <Users className="h-6 w-6" />
                             </div>
                             <div>
-                              <h3 className="text-xl font-bold mb-1">{student.name}</h3>
+                              <h3 className="text-xl font-bold mb-1">{student.learnerName}</h3>
                               <div className="flex gap-4 text-xs font-bold text-muted-foreground uppercase tracking-wider">
                                 <span>{student.field}</span>
                                 <span className="text-accent">•</span>

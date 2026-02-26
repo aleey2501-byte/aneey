@@ -22,7 +22,8 @@ export default function UserDashboard() {
 
   const appsQuery = useMemoFirebase(() => {
     if (!db || !user?.uid) return null;
-    return query(collection(db, 'applications'), where('userId', '==', user.uid));
+    // Changed from 'applications' to 'job_applications' to match backend.json
+    return query(collection(db, 'job_applications'), where('userId', '==', user.uid));
   }, [db, user?.uid]);
 
   const { data: profile, isLoading: profileLoading } = useDoc(userDocRef);
