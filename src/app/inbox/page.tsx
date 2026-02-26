@@ -3,7 +3,7 @@
 
 import React from 'react';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, orderBy } from 'firebase/firestore';
+import { collection, query, where } from 'firebase/firestore';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Building2, MessageSquare, ArrowRight, Loader2, Clock, Plus, School } from 'lucide-react';
@@ -16,15 +16,24 @@ export default function InboxPage() {
   const chatsQuery = useMemoFirebase(() => {
     if (!db || !user?.uid) return null;
     // Use membership map for Query-Authorized Rules (QAPs)
-    // Satisfies: allow list: if resource.data.members[request.auth.uid] == true
+    // Removed orderBy to avoid requiring complex composite indexes for dynamic keys
     return query(
       collection(db, 'conversations'),
-      where(`members.${user.uid}`, '==', true),
-      orderBy('updatedAt', 'desc')
+      where(`members.${user.uid}`, '==', true)
     );
   }, [db, user?.uid]);
 
   const { data: conversations, isLoading: dataLoading } = useCollection(chatsQuery);
+
+  // Sort conversations client-side by updatedAt to ensure freshness without requiring infinite indexes
+  const sortedConversations = React.useMemo(() => {
+    if (!conversations) return null;
+    return [...conversations].sort((a, b) => {
+      const timeA = a.updatedAt?.seconds || 0;
+      const timeB = b.updatedAt?.seconds || 0;
+      return timeB - timeA;
+    });
+  }, [conversations]);
 
   if (authLoading) {
     return (
@@ -83,9 +92,9 @@ export default function InboxPage() {
         <div className="flex justify-center py-24">
           <Loader2 className="h-12 w-12 animate-spin text-primary" />
         </div>
-      ) : conversations && conversations.length > 0 ? (
+      ) : sortedConversations && sortedConversations.length > 0 ? (
         <div className="space-y-4">
-          {conversations.map((chat: any) => {
+          {sortedConversations.map((chat: any) => {
             const partnerId = Object.keys(chat.members || {}).find((p: string) => p !== user.uid);
             const partnerName = chat.participantNames?.[partnerId!] || (chat.type === 'group' ? chat.groupName : 'Partner Entity');
             const isGroup = chat.type === 'group';

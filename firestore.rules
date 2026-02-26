@@ -24,9 +24,10 @@ service cloud.firestore {
       return isSignedIn() && exists(/databases/$(database)/documents/super_admins/$(request.auth.uid));
     }
 
-    // Simplified direct map lookup for QAP (Query-Authorized Permission) satisfaction
+    // Robust map lookup for QAP (Query-Authorized Permission) satisfaction
+    // Uses .get() to prevent crashes on documents with missing fields
     function isMember(membersMap) {
-      return isSignedIn() && membersMap[request.auth.uid] == true;
+      return isSignedIn() && membersMap != null && membersMap.get(request.auth.uid, false) == true;
     }
 
     function isExistingOwner(ownerId) {
@@ -84,7 +85,7 @@ service cloud.firestore {
     }
 
     match /institutional_issues/{issueId} {
-      allow get: if isSignedIn() && (isMember(resource.data.careerFieldGroupMembers) || resource.data.institutionOwnerUserId == request.auth.uid);
+      allow get: if isSignedIn() && (isMember(resource.data.get('careerFieldGroupMembers', {})) || resource.data.institutionOwnerUserId == request.auth.uid);
       allow list: if isSignedIn(); 
       allow create: if isSignedIn() && request.resource.data.institutionOwnerUserId == request.auth.uid;
       allow update: if isExistingOwner(resource.data.institutionOwnerUserId);
@@ -97,10 +98,10 @@ service cloud.firestore {
     }
 
     match /career_field_groups/{careerFieldGroupId} {
-      allow get: if isMember(resource.data.memberUserIds);
+      allow get: if isMember(resource.data.get('memberUserIds', {}));
       allow list: if isSignedIn(); 
       allow create: if isSuperAdmin(); 
-      allow update: if isMember(resource.data.memberUserIds);
+      allow update: if isMember(resource.data.get('memberUserIds', {}));
       allow delete: if isSuperAdmin();
     }
 
@@ -113,7 +114,7 @@ service cloud.firestore {
 
     match /job_applications/{jobApplicationId} {
       allow get: if isSignedIn() && (resource.data.userId == request.auth.uid || resource.data.institutionOwnerUserId == request.auth.uid);
-      allow list: if isSignedIn(); 
+      allow list: if isSignedIn() && (resource == null || resource.data.userId == request.auth.uid || resource.data.institutionOwnerUserId == request.auth.uid); 
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
       allow update: if isSignedIn() && (resource.data.userId == request.auth.uid || resource.data.institutionOwnerUserId == request.auth.uid);
       allow delete: if isExistingOwner(resource.data.userId);
@@ -124,14 +125,15 @@ service cloud.firestore {
      */
     match /conversations/{conversationId} {
       // Use direct map access for list rules to satisfy Query-Authorized Permission (QAP) verification
-      allow get, list: if isSignedIn() && resource.data.members[request.auth.uid] == true;
-      allow create: if isSignedIn() && request.resource.data.members[request.auth.uid] == true;
-      allow update: if isSignedIn() && resource.data.members[request.auth.uid] == true;
+      // Refined with .get() for robustness
+      allow get, list: if isSignedIn() && resource.data.get('members', {})[request.auth.uid] == true;
+      allow create: if isSignedIn() && request.resource.data.get('members', {})[request.auth.uid] == true;
+      allow update: if isSignedIn() && resource.data.get('members', {})[request.auth.uid] == true;
       allow delete: if isSuperAdmin();
 
       match /messages/{messageId} {
-        allow get, list: if isSignedIn() && resource.data.members[request.auth.uid] == true;
-        allow create: if isSignedIn() && request.resource.data.members[request.auth.uid] == true && request.resource.data.senderId == request.auth.uid;
+        allow get, list: if isSignedIn() && resource.data.get('members', {})[request.auth.uid] == true;
+        allow create: if isSignedIn() && request.resource.data.get('members', {})[request.auth.uid] == true && request.resource.data.senderId == request.auth.uid;
         allow update: if false; 
         allow delete: if isExistingOwner(resource.data.senderId);
       }

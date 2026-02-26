@@ -39,7 +39,7 @@ import {
 } from 'lucide-react';
 import { useUser, useDoc, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { JOBS, INSTITUTIONAL_ISSUES, INSTITUTIONS as STATIC_INSTITUTIONS } from '@/services/data-service';
-import { doc, collection, query, where, setDoc, serverTimestamp, addDoc, orderBy } from 'firebase/firestore';
+import { doc, collection, query, where, setDoc, serverTimestamp, addDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -85,12 +85,20 @@ export default function SecureVerticalHubPage() {
       collection(db, 'conversations'),
       where(`members.${user.uid}`, '==', true),
       where('type', '==', 'group'),
-      where('field', '==', decodedField),
-      orderBy('updatedAt', 'desc')
+      where('field', '==', decodedField)
     );
   }, [db, user?.uid, decodedField]);
 
   const { data: myGroups, isLoading: loadingGroups } = useCollection(myGroupsQuery);
+
+  const sortedGroups = React.useMemo(() => {
+    if (!myGroups) return null;
+    return [...myGroups].sort((a, b) => {
+      const timeA = a.updatedAt?.seconds || 0;
+      const timeB = b.updatedAt?.seconds || 0;
+      return timeB - timeA;
+    });
+  }, [myGroups]);
 
   const fieldJobs = JOBS.filter(j => j.field.toLowerCase().includes(decodedField.toLowerCase()) || decodedField.toLowerCase().includes(j.field.toLowerCase()));
   const fieldInstitutions = STATIC_INSTITUTIONS.filter(inst => inst.sector.toLowerCase().includes(decodedField.toLowerCase()) || decodedField.toLowerCase().includes(inst.sector.toLowerCase()));
@@ -198,10 +206,10 @@ export default function SecureVerticalHubPage() {
     );
   }
 
-  const isMember = profile?.role === 'admin' || profile?.field === decodedField;
+  const isMemberUser = profile?.role === 'admin' || profile?.field === decodedField;
   const isWrongHub = profile?.role === 'institution' && profile?.field && profile?.field !== decodedField;
 
-  if (!user || !isMember) {
+  if (!user || !isMemberUser) {
     return (
       <div className="min-h-[80vh] flex flex-col items-center justify-center p-4 bg-muted/20">
         <div className="max-w-2xl w-full text-center space-y-12 animate-in fade-in zoom-in duration-500">
@@ -378,9 +386,9 @@ export default function SecureVerticalHubPage() {
                     <div className="space-y-4">
                       <Button variant="ghost" size="sm" className="mb-2 gap-2 text-primary font-bold" onClick={() => setDiscussionStep('options')}><ArrowLeft className="h-4 w-4" /> Back</Button>
                       {loadingGroups ? <div className="py-24 flex justify-center"><Loader2 className="h-16 w-16 animate-spin text-primary" /></div> : 
-                        myGroups && myGroups.length > 0 ? (
+                        sortedGroups && sortedGroups.length > 0 ? (
                           <div className="grid gap-3">
-                            {myGroups.map((chat: any) => (
+                            {sortedGroups.map((chat: any) => (
                               <Card key={chat.id} className="hover:border-primary/50 transition-all cursor-pointer group rounded-2xl border-muted" onClick={() => handleEnterGroup(chat)}>
                                 <CardContent className="p-5 flex items-center justify-between">
                                   <div className="flex items-center gap-4">
