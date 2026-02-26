@@ -28,7 +28,8 @@ import {
   Network,
   FileText,
   ExternalLink,
-  ChevronRight
+  ChevronRight,
+  Upload
 } from 'lucide-react';
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
 import { doc, collection, addDoc, query, where, serverTimestamp } from 'firebase/firestore';
@@ -348,7 +349,7 @@ export default function PigeonHolePage() {
                 <AlertCircle className="h-4 w-4" /> Challenge Log
               </TabsTrigger>
               <TabsTrigger value="skills" className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-lg h-full gap-2 font-bold transition-all">
-                <Users className="h-4 w-4" /> Skills Sync
+                <Users className="h-4 w-4" /> Applied Posts
               </TabsTrigger>
               <TabsTrigger value="partnerships" className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-lg h-full gap-2 font-bold transition-all">
                 <Handshake className="h-4 w-4" /> Partnerships
@@ -400,7 +401,7 @@ export default function PigeonHolePage() {
             <TabsContent value="skills" className="mt-0">
               <div className="space-y-6">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-2xl font-headline font-bold">Skills Sync: Applicant Review</h2>
+                  <h2 className="text-2xl font-headline font-bold">Applied Posts: Applicant Review</h2>
                   <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Global Candidate Pipeline</p>
                 </div>
                 
