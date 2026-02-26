@@ -16,16 +16,13 @@ import {
   ArrowUpRight
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
 
 export default function AdminDashboard() {
-  const { toast } = useToast();
+  const router = useRouter();
 
-  const handleCommand = (label: string) => {
-    toast({
-      title: `${label} Console`,
-      description: `Synchronizing full administrative access for ${label}...`,
-    });
+  const handleCommand = (type: string) => {
+    router.push(`/admin/commands/${type}`);
   };
 
   return (
@@ -58,7 +55,7 @@ export default function AdminDashboard() {
           value="12,482" 
           trend="+12%" 
           isCommand
-          onClick={() => handleCommand('User Management')}
+          onClick={() => handleCommand('users')}
         />
         <StatsCard 
           icon={<Building2 className="text-primary" />} 
@@ -66,7 +63,7 @@ export default function AdminDashboard() {
           value="482" 
           trend="+5%" 
           isCommand
-          onClick={() => handleCommand('Institutional Vetting')}
+          onClick={() => handleCommand('institutions')}
         />
         <StatsCard 
           icon={<Briefcase className="text-green-500" />} 
@@ -74,7 +71,7 @@ export default function AdminDashboard() {
           value="1,204" 
           trend="+18%" 
           isCommand
-          onClick={() => handleCommand('Job Moderation')}
+          onClick={() => handleCommand('jobs')}
         />
         <StatsCard 
           icon={<AlertTriangle className="text-destructive" />} 
@@ -82,7 +79,7 @@ export default function AdminDashboard() {
           value="14" 
           trend="-2%" 
           isCommand
-          onClick={() => handleCommand('Security Reports')}
+          onClick={() => handleCommand('reports')}
         />
       </div>
 

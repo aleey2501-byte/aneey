@@ -1,0 +1,238 @@
+
+"use client"
+
+import React from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, limit, orderBy } from 'firebase/firestore';
+import { 
+  Card, 
+  CardContent, 
+  CardHeader, 
+  CardTitle, 
+  CardDescription 
+} from '@/components/ui/card';
+import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
+} from '@/components/ui/table';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { 
+  ArrowLeft, 
+  Loader2, 
+  Users, 
+  Building2, 
+  Briefcase, 
+  AlertTriangle,
+  CheckCircle2,
+  XCircle,
+  MoreVertical,
+  ShieldAlert
+} from 'lucide-react';
+import { 
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu';
+
+export default function AdminCommandDetailPage() {
+  const { type } = useParams();
+  const router = useRouter();
+  const db = useFirestore();
+
+  // Determine collection based on command type
+  const collectionName = React.useMemo(() => {
+    switch (type) {
+      case 'users': return 'users';
+      case 'institutions': return 'institutions';
+      case 'jobs': return 'job_vacancies';
+      case 'reports': return 'institutional_issues';
+      default: return 'users';
+    }
+  }, [type]);
+
+  const dataQuery = useMemoFirebase(() => {
+    if (!db) return null;
+    return query(collection(db, collectionName), limit(50));
+  }, [db, collectionName]);
+
+  const { data, isLoading } = useCollection(dataQuery);
+
+  const getTitle = () => {
+    switch (type) {
+      case 'users': return 'User Directory';
+      case 'institutions': return 'Institutional Registry';
+      case 'jobs': return 'Job Moderation Center';
+      case 'reports': return 'Security & Oversight';
+      default: return 'System Oversight';
+    }
+  };
+
+  const getIcon = () => {
+    const iconClass = "h-10 w-10 text-primary";
+    switch (type) {
+      case 'users': return <Users className={iconClass} />;
+      case 'institutions': return <Building2 className={iconClass} />;
+      case 'jobs': return <Briefcase className={iconClass} />;
+      case 'reports': return <AlertTriangle className="h-10 w-10 text-destructive" />;
+      default: return <ShieldAlert className={iconClass} />;
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex h-[80vh] items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <Loader2 className="h-12 w-12 animate-spin text-primary" />
+          <p className="text-muted-foreground font-bold tracking-widest text-xs uppercase">Retrieving Records...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="container mx-auto py-12 px-4 max-w-6xl animate-in fade-in duration-500">
+      <div className="mb-12 flex flex-col md:flex-row items-center justify-between gap-6">
+        <div className="flex items-center gap-6">
+          <Button variant="ghost" size="icon" onClick={() => router.back()} className="h-12 w-12 rounded-xl">
+            <ArrowLeft className="h-6 w-6" />
+          </Button>
+          <div className="h-16 w-16 bg-muted rounded-2xl flex items-center justify-center shadow-sm">
+            {getIcon()}
+          </div>
+          <div>
+            <h1 className="text-4xl font-headline font-bold">{getTitle()}</h1>
+            <p className="text-muted-foreground">Managing {data?.length || 0} active platform records.</p>
+          </div>
+        </div>
+        <Badge variant="outline" className="px-4 py-1 text-xs uppercase tracking-widest font-bold border-primary text-primary">
+          Live Administrative Feed
+        </Badge>
+      </div>
+
+      <Card className="border-none shadow-2xl rounded-[2.5rem] overflow-hidden bg-white">
+        <CardHeader className="bg-muted/30 border-b p-8">
+          <CardTitle className="text-2xl font-headline font-bold">Data Control Console</CardTitle>
+          <CardDescription>Perform administrative actions and vet platform entries.</CardDescription>
+        </CardHeader>
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader className="bg-muted/10 h-16">
+              <TableRow>
+                {type === 'users' && (
+                  <>
+                    <TableHead className="pl-8">User / Entity</TableHead>
+                    <TableHead>Email</TableHead>
+                    <TableHead>Role</TableHead>
+                    <TableHead>Status</TableHead>
+                  </>
+                )}
+                {type === 'institutions' && (
+                  <>
+                    <TableHead className="pl-8">Institution Name</TableHead>
+                    <TableHead>Vertical</TableHead>
+                    <TableHead>County</TableHead>
+                    <TableHead>Status</TableHead>
+                  </>
+                )}
+                {type === 'jobs' && (
+                  <>
+                    <TableHead className="pl-8">Vacancy Title</TableHead>
+                    <TableHead>Institution</TableHead>
+                    <TableHead>Field</TableHead>
+                    <TableHead>Status</TableHead>
+                  </>
+                )}
+                {type === 'reports' && (
+                  <>
+                    <TableHead className="pl-8">Issue Title</TableHead>
+                    <TableHead>Origin</TableHead>
+                    <TableHead>Priority</TableHead>
+                    <TableHead>Status</TableHead>
+                  </>
+                )}
+                <TableHead className="text-right pr-8">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {data && data.length > 0 ? (
+                data.map((item: any) => (
+                  <TableRow key={item.id} className="h-20 hover:bg-muted/20 transition-colors border-muted">
+                    {type === 'users' && (
+                      <>
+                        <TableCell className="pl-8 font-bold">{item.name || 'Anonymous'}</TableCell>
+                        <TableCell className="text-muted-foreground">{item.email}</TableCell>
+                        <TableCell><Badge variant="secondary" className="uppercase text-[9px] font-bold">{item.role}</Badge></TableCell>
+                        <TableCell><Badge className="bg-green-500 text-white border-none text-[9px]">Verified</Badge></TableCell>
+                      </>
+                    )}
+                    {type === 'institutions' && (
+                      <>
+                        <TableCell className="pl-8 font-bold">{item.name}</TableCell>
+                        <TableCell>{item.field || item.sector}</TableCell>
+                        <TableCell>{item.county}</TableCell>
+                        <TableCell><Badge className="bg-blue-500 text-white border-none text-[9px]">Active Hub</Badge></TableCell>
+                      </>
+                    )}
+                    {type === 'jobs' && (
+                      <>
+                        <TableCell className="pl-8 font-bold">{item.title}</TableCell>
+                        <TableCell className="text-primary font-medium">{item.company}</TableCell>
+                        <TableCell>{item.field}</TableCell>
+                        <TableCell><Badge variant="outline" className="text-[9px] border-green-500 text-green-600">Published</Badge></TableCell>
+                      </>
+                    )}
+                    {type === 'reports' && (
+                      <>
+                        <TableCell className="pl-8 font-bold">{item.title}</TableCell>
+                        <TableCell>{item.institution || 'System'}</TableCell>
+                        <TableCell>
+                          <Badge className={item.priority === 'High' ? 'bg-destructive text-white border-none' : 'bg-primary text-white border-none'}>
+                            {item.priority || 'Normal'}
+                          </Badge>
+                        </TableCell>
+                        <TableCell><Badge variant="outline" className="text-[9px] uppercase tracking-widest">{item.status || 'Pending'}</Badge></TableCell>
+                      </>
+                    )}
+                    <TableCell className="text-right pr-8">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full">
+                            <MoreVertical className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-48">
+                          <DropdownMenuItem className="gap-2 text-green-600 font-bold">
+                            <CheckCircle2 className="h-4 w-4" /> Approve Entry
+                          </DropdownMenuItem>
+                          <DropdownMenuItem className="gap-2 text-destructive font-bold">
+                            <XCircle className="h-4 w-4" /> Flag / Suspend
+                          </DropdownMenuItem>
+                          <DropdownMenuItem className="gap-2">
+                            <Settings className="h-4 w-4" /> Edit Metadata
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={5} className="h-48 text-center text-muted-foreground italic">
+                    No records found in this administrative vertical.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
