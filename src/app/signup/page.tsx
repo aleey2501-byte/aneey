@@ -225,7 +225,7 @@ export default function SignupPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <Label htmlFor="name" className="font-bold">
-                  {role === 'seeker' ? 'Full Name' : role === 'university' ? 'University Name' : 'Official Entity Name'}
+                  {role === 'seeker' ? 'Full Name' : role === 'university' ? 'University Name' : 'Institution Name'}
                 </Label>
                 <Input 
                   id="name" 
