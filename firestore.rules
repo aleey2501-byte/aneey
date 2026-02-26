@@ -25,7 +25,8 @@ service cloud.firestore {
     }
 
     function isMember(membersMap) {
-      return isSignedIn() && membersMap != null && membersMap[request.auth.uid] == true;
+      // Use .get() for resilient map access in QAP scenarios
+      return isSignedIn() && membersMap != null && membersMap.get(request.auth.uid, false) == true;
     }
 
     function isExistingOwner(ownerId) {
@@ -81,9 +82,9 @@ service cloud.firestore {
 
     match /job_vacancies/{jobVacancyId} {
       allow get, list: if true;
-      allow create: if isSignedIn() && request.resource.data.institutionOwnerUserId == request.auth.uid;
-      allow update: if isExistingOwner(resource.data.institutionOwnerUserId);
-      allow delete: if isExistingOwner(resource.data.institutionOwnerUserId);
+      allow create: if isSignedIn() && (request.resource.data.institutionOwnerUserId == request.auth.uid || request.resource.data.universityOwnerUserId == request.auth.uid);
+      allow update: if isExistingOwner(resource.data.institutionOwnerUserId) || isExistingOwner(resource.data.universityOwnerUserId);
+      allow delete: if isExistingOwner(resource.data.institutionOwnerUserId) || isExistingOwner(resource.data.universityOwnerUserId);
     }
 
     match /institutional_issues/{issueId} {
@@ -134,6 +135,7 @@ service cloud.firestore {
 
       match /messages/{messageId} {
         // Subcollection access also verified via membership.
+        // The query MUST include a filter for members.UID == true
         allow get, list: if isMember(resource.data.members);
         allow create: if isMember(request.resource.data.members) && request.resource.data.senderId == request.auth.uid;
         allow update: if false; 

@@ -4,7 +4,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy, addDoc, serverTimestamp, doc } from 'firebase/firestore';
+import { collection, query, orderBy, addDoc, serverTimestamp, doc, where } from 'firebase/firestore';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -24,9 +24,14 @@ export default function InstitutionChatPage() {
   const { data: chat, isLoading: chatLoading } = useDoc(chatRef);
 
   const messagesQuery = useMemoFirebase(() => {
-    if (!db) return null;
-    return query(collection(db, 'conversations', chatId as string, 'messages'), orderBy('timestamp', 'asc'));
-  }, [db, chatId]);
+    if (!db || !user?.uid) return null;
+    // CRITICAL: Filter by membership map to satisfy Query-Authorized Permission (QAP) rules
+    return query(
+      collection(db, 'conversations', chatId as string, 'messages'), 
+      where(`members.${user.uid}`, '==', true),
+      orderBy('timestamp', 'asc')
+    );
+  }, [db, chatId, user?.uid]);
 
   const { data: messages } = useCollection(messagesQuery);
 
@@ -44,12 +49,14 @@ export default function InstitutionChatPage() {
     setInput('');
 
     // Denormalize members map into message for security rule compliance
-    await addDoc(collection(db, 'conversations', chatId as string, 'messages'), {
+    addDoc(collection(db, 'conversations', chatId as string, 'messages'), {
       members: chat.members,
       senderId: user.uid,
       senderName: chat?.participantNames?.[user.uid] || 'Me',
       text: text,
       timestamp: serverTimestamp()
+    }).catch(async (err) => {
+      console.error("Message send error:", err);
     });
   };
 
