@@ -1,23 +1,28 @@
+
 "use client"
 
 import React, { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { GraduationCap, Search, ExternalLink, MapPin, Building, School, Loader2 } from 'lucide-react';
+import { GraduationCap, Search, ExternalLink, MapPin, Building, School, Loader2, ShieldCheck } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { UNIVERSITIES as STATIC_UNIVERSITIES, UniversityData } from '@/services/data-service';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
 import { collection } from 'firebase/firestore';
 import Link from 'next/link';
 
 export default function UniversityHubPage() {
   const [searchTerm, setSearchTerm] = useState('');
+  const { user } = useUser();
   const db = useFirestore();
 
   // Optimized Fetch: Use useMemoFirebase to stabilize the collection reference
   const universitiesRef = useMemoFirebase(() => db ? collection(db, 'universities') : null, [db]);
   const { data: dbUniversities, isLoading } = useCollection(universitiesRef);
+
+  const { data: profile } = useDoc(useMemoFirebase(() => (db && user?.uid ? doc(db, 'users', user.uid) : null), [db, user?.uid]));
+  const isAdmin = profile?.role === 'admin' || user?.email === 'aleey2501@gmail.com' || user?.email === 'karaney734@gmail.com';
 
   const filteredUniversities = useMemo(() => {
     // 1. Create a Map using name as key to de-duplicate. Live DB records overwrite static ones for "portrayed" accuracy.
@@ -145,21 +150,27 @@ export default function UniversityHubPage() {
         )}
       </div>
 
-      <section className="mt-32 p-12 md:p-20 rounded-[3rem] bg-foreground text-background relative overflow-hidden">
+      <section className="mt-32 p-12 md:p-20 rounded-[3rem] bg-foreground text-background relative overflow-hidden shadow-2xl">
         <div className="absolute top-0 right-0 w-96 h-96 bg-primary/20 rounded-full blur-[100px] -translate-y-1/2 translate-x-1/2" />
         <div className="max-w-3xl relative z-10">
-          <h2 className="text-5xl font-headline font-bold mb-8">Are you a University Representative?</h2>
+          <h2 className="text-5xl font-headline font-bold mb-8">Academic Partnership Inquiries</h2>
           <p className="text-xl text-muted-foreground mb-12 leading-relaxed">
-            Register your institution to start posting learner profiles, managing internships, and connecting your graduates with top-tier Kenyan banks, hospitals, and tech firms.
+            Registered universities bridge the gap between academia and the workforce by posting learner profiles and managing internships directly with top-tier firms.
           </p>
           <div className="flex flex-wrap gap-6">
-            <Link href="/signup?role=university">
-              <Button size="lg" className="bg-primary text-primary-foreground font-bold px-10 h-14 rounded-full shadow-xl hover:scale-105 transition-transform">
-                Register University Hub
+            {isAdmin ? (
+              <Link href="/signup?role=university">
+                <Button size="lg" className="bg-primary text-primary-foreground font-bold px-10 h-14 rounded-full shadow-xl hover:scale-105 transition-transform flex items-center gap-2">
+                  <ShieldCheck className="h-5 w-5" /> Register University Hub
+                </Button>
+              </Link>
+            ) : (
+              <Button size="lg" className="bg-primary text-primary-foreground font-bold px-10 h-14 rounded-full shadow-xl">
+                Contact Partnership Office
               </Button>
-            </Link>
+            )}
             <Button size="lg" variant="outline" className="text-background border-white/20 hover:bg-white/10 h-14 px-10 rounded-full">
-              Partnership Inquiry
+              View Academic Standards
             </Button>
           </div>
         </div>
@@ -204,3 +215,6 @@ function UniversityCard({ uni }: { uni: UniversityData }) {
     </Card>
   );
 }
+
+import { doc } from 'firebase/firestore';
+import { useDoc } from '@/firebase';

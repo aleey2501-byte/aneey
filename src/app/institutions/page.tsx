@@ -17,6 +17,7 @@ export default function InstitutionsPage() {
   const { data: profile, isLoading: profileLoading } = useDoc(userDocRef);
 
   const isOrg = profile?.role === 'institution' || profile?.role === 'university' || profile?.role === 'admin';
+  const isAdmin = profile?.role === 'admin' || user?.email === 'aleey2501@gmail.com' || user?.email === 'karaney734@gmail.com';
   const isLoading = authLoading || profileLoading;
 
   return (
@@ -85,7 +86,7 @@ export default function InstitutionsPage() {
                       </div>
                       <h3 className="text-2xl font-headline font-bold mb-4 group-hover:text-accent-foreground">Institution to University</h3>
                       <p className="text-muted-foreground mb-8 flex-1 leading-relaxed group-hover:text-accent-foreground/80">
-                        Access learner profiles for placements, internships, and direct talent sourcing.
+                        Access learner pools for placements, internships, and direct talent sourcing.
                       </p>
                       <Button variant="outline" className="w-full h-12 rounded-xl border-accent text-accent group-hover:bg-white group-hover:text-accent group-hover:border-white font-bold uppercase tracking-widest text-xs">
                         Explore Universities <ArrowRight className="ml-2 h-4 w-4" />
@@ -107,9 +108,11 @@ export default function InstitutionsPage() {
                   <Link href="/login">
                     <Button variant="outline" className="px-8 h-12 rounded-xl border-primary text-primary font-bold">Partner Login</Button>
                   </Link>
-                  <Link href="/signup?role=institution">
-                    <Button className="px-8 h-12 rounded-xl bg-primary text-primary-foreground font-bold">Register Entity</Button>
-                  </Link>
+                  {isAdmin && (
+                    <Link href="/signup?role=institution">
+                      <Button className="px-8 h-12 rounded-xl bg-primary text-primary-foreground font-bold">Register Entity</Button>
+                    </Link>
+                  )}
                 </div>
               </Card>
             )}
@@ -117,27 +120,29 @@ export default function InstitutionsPage() {
         )}
       </div>
 
-      {/* Registration CTA Section - Visible to All */}
-      <div className="max-w-4xl mx-auto w-full bg-foreground text-background p-12 md:p-16 rounded-[3rem] relative overflow-hidden shadow-2xl">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-primary/20 rounded-full blur-[80px] -translate-y-1/2 translate-x-1/2" />
-        <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-10">
-          <div className="flex-1 space-y-6">
-            <div className="flex items-center gap-2 text-primary">
-              <ShieldCheck className="h-5 w-5" />
-              <span className="text-xs font-bold uppercase tracking-widest">Join the ecosystem</span>
+      {/* Registration CTA Section - Visible to Admin Only */}
+      {isAdmin && (
+        <div className="max-w-4xl mx-auto w-full bg-foreground text-background p-12 md:p-16 rounded-[3rem] relative overflow-hidden shadow-2xl">
+          <div className="absolute top-0 right-0 w-64 h-64 bg-primary/20 rounded-full blur-[80px] -translate-y-1/2 translate-x-1/2" />
+          <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-10">
+            <div className="flex-1 space-y-6">
+              <div className="flex items-center gap-2 text-primary">
+                <ShieldCheck className="h-5 w-5" />
+                <span className="text-xs font-bold uppercase tracking-widest">Admin Oversight</span>
+              </div>
+              <h2 className="text-4xl font-headline font-bold leading-tight">Authorize a new <br /><span className="text-primary italic">Institutional Profile</span></h2>
+              <p className="text-muted-foreground text-lg max-w-md">
+                Administrators can use this command to onboard new vetted organizations into the network.
+              </p>
             </div>
-            <h2 className="text-4xl font-headline font-bold leading-tight">Ready to join the <br /><span className="text-primary italic">Institutional Network?</span></h2>
-            <p className="text-muted-foreground text-lg max-w-md">
-              Register your organization to post vacancies, find collaborative partners, and access vetted talent.
-            </p>
+            <Link href="/signup?role=institution">
+              <Button size="lg" className="h-20 px-10 text-xl font-bold bg-primary text-primary-foreground hover:scale-110 transition-all shadow-2xl rounded-3xl gap-3">
+                <PlusCircle className="h-6 w-6" /> Register Institution
+              </Button>
+            </Link>
           </div>
-          <Link href="/signup?role=institution">
-            <Button size="lg" className="h-20 px-10 text-xl font-bold bg-primary text-primary-foreground hover:scale-110 transition-all shadow-2xl rounded-3xl gap-3">
-              <PlusCircle className="h-6 w-6" /> Register Institution
-            </Button>
-          </Link>
         </div>
-      </div>
+      )}
 
       <div className="mt-20 text-center">
         <p className="text-sm text-muted-foreground font-medium uppercase tracking-[0.2em]">
