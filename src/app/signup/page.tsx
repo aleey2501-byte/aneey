@@ -124,7 +124,9 @@ export default function SignupPage() {
       } else if (role === 'university') {
         await setDoc(doc(db, 'universities', user.uid), {
           ownerUserId: user.uid,
+          id: user.uid,
           name: name,
+          category: 'Private', // Default for registered hubs
           specializedFields: selectedCourses,
           location: location,
           county: county,

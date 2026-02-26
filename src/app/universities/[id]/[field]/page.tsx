@@ -5,14 +5,30 @@ import React from 'react';
 import { useParams } from 'next/navigation';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { GraduationCap, ArrowLeft, Users, UserCheck } from 'lucide-react';
+import { GraduationCap, ArrowLeft, Users, UserCheck, Loader2 } from 'lucide-react';
 import Link from 'next/link';
-import { UNIVERSITIES } from '@/services/data-service';
+import { UNIVERSITIES as STATIC_UNIVERSITIES } from '@/services/data-service';
+import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
 
 export default function LearnerPoolSelectionPage() {
   const { id, field } = useParams();
   const decodedField = decodeURIComponent(field as string);
-  const university = UNIVERSITIES.find(u => u.id === id);
+  const db = useFirestore();
+
+  const staticUni = STATIC_UNIVERSITIES.find(u => u.id === id);
+  const uniRef = useMemoFirebase(() => db ? doc(db, 'universities', id as string) : null, [db, id]);
+  const { data: dbUni, isLoading: dbLoading } = useDoc(uniRef);
+
+  const university = staticUni || dbUni;
+
+  if (dbLoading && !staticUni) {
+    return (
+      <div className="flex h-[80vh] items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   if (!university) {
     return (

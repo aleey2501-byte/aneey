@@ -5,21 +5,29 @@ import React, { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { GraduationCap, Search, ExternalLink, MapPin, Building, School } from 'lucide-react';
+import { GraduationCap, Search, ExternalLink, MapPin, Building, School, Loader2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { UNIVERSITIES, UniversityData } from '@/services/data-service';
+import { UNIVERSITIES as STATIC_UNIVERSITIES, UniversityData } from '@/services/data-service';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection } from 'firebase/firestore';
 import Link from 'next/link';
 
 export default function UniversityHubPage() {
   const [searchTerm, setSearchTerm] = useState('');
+  const db = useFirestore();
+
+  // Fetch real-time universities from Firestore
+  const universitiesRef = useMemoFirebase(() => db ? collection(db, 'universities') : null, [db]);
+  const { data: dbUniversities, isLoading } = useCollection(universitiesRef);
 
   const filteredUniversities = useMemo(() => {
-    return UNIVERSITIES.filter(uni => 
+    const combined = [...STATIC_UNIVERSITIES, ...(dbUniversities || [])];
+    return combined.filter(uni => 
       uni.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       uni.location.toLowerCase().includes(searchTerm.toLowerCase()) ||
       uni.county.toLowerCase().includes(searchTerm.toLowerCase())
     );
-  }, [searchTerm]);
+  }, [dbUniversities, searchTerm]);
 
   const publicUnis = filteredUniversities.filter(u => u.category === 'Public');
   const privateUnis = filteredUniversities.filter(u => u.category === 'Private');
@@ -48,6 +56,12 @@ export default function UniversityHubPage() {
           />
         </div>
       </div>
+
+      {isLoading && (
+        <div className="flex justify-center py-12">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      )}
 
       <div className="space-y-24">
         {/* Public Universities */}

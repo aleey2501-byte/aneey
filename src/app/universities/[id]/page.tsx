@@ -5,13 +5,32 @@ import React from 'react';
 import { useParams } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { GraduationCap, ArrowLeft, ChevronRight, BookOpen } from 'lucide-react';
+import { GraduationCap, ArrowLeft, ChevronRight, BookOpen, Loader2 } from 'lucide-react';
 import Link from 'next/link';
-import { UNIVERSITIES } from '@/services/data-service';
+import { UNIVERSITIES as STATIC_UNIVERSITIES } from '@/services/data-service';
+import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
 
 export default function UniversitySpecializedFieldsPage() {
   const { id } = useParams();
-  const university = UNIVERSITIES.find(u => u.id === id);
+  const db = useFirestore();
+  
+  // 1. Try to find in static data first
+  const staticUni = STATIC_UNIVERSITIES.find(u => u.id === id);
+  
+  // 2. Try to fetch from Firestore if not in static or if we need fresh data
+  const uniRef = useMemoFirebase(() => db ? doc(db, 'universities', id as string) : null, [db, id]);
+  const { data: dbUni, isLoading: dbLoading } = useDoc(uniRef);
+
+  const university = staticUni || dbUni;
+
+  if (dbLoading && !staticUni) {
+    return (
+      <div className="flex h-[80vh] items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   if (!university) {
     return (
@@ -21,6 +40,9 @@ export default function UniversitySpecializedFieldsPage() {
       </div>
     );
   }
+
+  // Combine specialized fields from both sources if applicable
+  const specializedFields = university.specializedFields || [];
 
   return (
     <div className="container mx-auto py-16 px-4">
@@ -41,7 +63,7 @@ export default function UniversitySpecializedFieldsPage() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {university.specializedFields.map((field) => (
+        {specializedFields.map((field: string) => (
           <Link key={field} href={`/universities/${id}/${encodeURIComponent(field)}`}>
             <Card className="hover:shadow-xl transition-all border-muted group cursor-pointer overflow-hidden">
               <CardContent className="p-8 flex items-center justify-between">
@@ -58,7 +80,7 @@ export default function UniversitySpecializedFieldsPage() {
         ))}
       </div>
 
-      {university.specializedFields.length === 0 && (
+      {specializedFields.length === 0 && (
         <div className="text-center py-24 bg-muted/20 rounded-3xl border border-dashed">
           <GraduationCap className="h-16 w-16 text-muted-foreground/30 mx-auto mb-6" />
           <h2 className="text-2xl font-bold mb-2">No specialized fields listed</h2>
