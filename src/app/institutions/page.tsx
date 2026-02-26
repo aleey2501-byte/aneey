@@ -3,7 +3,7 @@
 
 import React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
-import { Building2, GraduationCap, Handshake, ArrowRight, PlusCircle, Lock, ShieldCheck } from 'lucide-react';
+import { Building2, GraduationCap, Handshake, ArrowRight, PlusCircle, Lock, ShieldCheck, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { useUser, useDoc, useFirestore } from '@/firebase';
@@ -17,7 +17,6 @@ export default function InstitutionsPage() {
   const { data: profile, isLoading: profileLoading } = useDoc(userDocRef);
 
   const isOrg = profile?.role === 'institution' || profile?.role === 'university' || profile?.role === 'admin';
-  const isInstitution = profile?.role === 'institution' || profile?.role === 'admin';
   const isLoading = authLoading || profileLoading;
 
   return (
@@ -32,68 +31,89 @@ export default function InstitutionsPage() {
         </p>
       </div>
 
-      {/* Collaboration Commands - Restricted to Registered Organizations */}
-      <div className="max-w-4xl mx-auto w-full mb-20">
+      {/* Primary Commands Grid */}
+      <div className="max-w-6xl mx-auto w-full mb-20">
         {isLoading ? (
           <div className="flex justify-center py-12">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
           </div>
-        ) : isOrg ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {/* Institution to Institution - Now accessible to Universities to find institutions */}
-            <Link href="/institutions/collaboration" className="group">
-              <Card className="h-full border-none bg-muted/30 hover:bg-primary transition-all duration-500 rounded-[2.5rem] overflow-hidden group-hover:shadow-2xl group-hover:-translate-y-2">
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {/* View Institutions - Publicly Accessible */}
+            <Link href="/institutions/directory" className="group">
+              <Card className="h-full border-none bg-white hover:bg-muted/10 transition-all duration-500 rounded-[2.5rem] overflow-hidden shadow-sm hover:shadow-xl group-hover:-translate-y-2 border border-muted">
                 <CardContent className="p-10 flex flex-col items-center text-center h-full">
-                  <div className="mb-8 p-5 bg-background rounded-2xl shadow-sm group-hover:scale-110 transition-transform duration-500 text-primary">
-                    <Handshake className="h-10 w-10" />
+                  <div className="mb-8 p-5 bg-primary/10 rounded-2xl shadow-sm group-hover:scale-110 transition-transform duration-500 text-primary">
+                    <Search className="h-10 w-10" />
                   </div>
-                  <h3 className="text-2xl font-headline font-bold mb-4 group-hover:text-primary-foreground">Institution to Institution</h3>
-                  <p className="text-muted-foreground mb-8 flex-1 leading-relaxed group-hover:text-primary-foreground/80">
-                    Foster inter-institutional collaboration, staff secondment, and shared industry challenges across verticals.
+                  <h3 className="text-2xl font-headline font-bold mb-4">View Institutions</h3>
+                  <p className="text-muted-foreground mb-8 flex-1 leading-relaxed">
+                    Explore the full directory of registered banks, hospitals, and firms within the Samaritan network.
                   </p>
-                  <Button variant="outline" className="w-full h-12 rounded-xl border-primary text-primary group-hover:bg-white group-hover:text-primary group-hover:border-white font-bold uppercase tracking-widest text-xs">
-                    Vertical Collaboration <ArrowRight className="ml-2 h-4 w-4" />
+                  <Button variant="outline" className="w-full h-12 rounded-xl border-primary text-primary group-hover:bg-primary group-hover:text-white font-bold uppercase tracking-widest text-xs">
+                    Explore Directory <ArrowRight className="ml-2 h-4 w-4" />
                   </Button>
                 </CardContent>
               </Card>
             </Link>
 
-            {/* Institution to University */}
-            <Link href="/universities/collaboration" className="group">
-              <Card className="h-full border-none bg-muted/30 hover:bg-accent transition-all duration-500 rounded-[2.5rem] overflow-hidden group-hover:shadow-2xl group-hover:-translate-y-2">
-                <CardContent className="p-10 flex flex-col items-center text-center h-full">
-                  <div className="mb-8 p-5 bg-background rounded-2xl shadow-sm group-hover:scale-110 transition-transform duration-500 text-accent">
-                    <GraduationCap className="h-10 w-10" />
-                  </div>
-                  <h3 className="text-2xl font-headline font-bold mb-4 group-hover:text-accent-foreground">Institution to University</h3>
-                  <p className="text-muted-foreground mb-8 flex-1 leading-relaxed group-hover:text-accent-foreground/80">
-                    Access learner profiles for placements, internships, and direct talent sourcing from higher learning centers.
-                  </p>
-                  <Button variant="outline" className="w-full h-12 rounded-xl border-accent text-accent group-hover:bg-white group-hover:text-accent group-hover:border-white font-bold uppercase tracking-widest text-xs">
-                    Explore Universities <ArrowRight className="ml-2 h-4 w-4" />
-                  </Button>
-                </CardContent>
+            {/* Restricted Collaboration Commands */}
+            {isOrg ? (
+              <>
+                <Link href="/institutions/collaboration" className="group">
+                  <Card className="h-full border-none bg-muted/30 hover:bg-primary transition-all duration-500 rounded-[2.5rem] overflow-hidden group-hover:shadow-2xl group-hover:-translate-y-2">
+                    <CardContent className="p-10 flex flex-col items-center text-center h-full">
+                      <div className="mb-8 p-5 bg-background rounded-2xl shadow-sm group-hover:scale-110 transition-transform duration-500 text-primary">
+                        <Handshake className="h-10 w-10" />
+                      </div>
+                      <h3 className="text-2xl font-headline font-bold mb-4 group-hover:text-primary-foreground">Institution to Institution</h3>
+                      <p className="text-muted-foreground mb-8 flex-1 leading-relaxed group-hover:text-primary-foreground/80">
+                        Foster inter-institutional collaboration, staff secondment, and shared industry challenges.
+                      </p>
+                      <Button variant="outline" className="w-full h-12 rounded-xl border-primary text-primary group-hover:bg-white group-hover:text-primary group-hover:border-white font-bold uppercase tracking-widest text-xs">
+                        Vertical Collaboration <ArrowRight className="ml-2 h-4 w-4" />
+                      </Button>
+                    </CardContent>
+                  </Card>
+                </Link>
+
+                <Link href="/universities/collaboration" className="group">
+                  <Card className="h-full border-none bg-muted/30 hover:bg-accent transition-all duration-500 rounded-[2.5rem] overflow-hidden group-hover:shadow-2xl group-hover:-translate-y-2">
+                    <CardContent className="p-10 flex flex-col items-center text-center h-full">
+                      <div className="mb-8 p-5 bg-background rounded-2xl shadow-sm group-hover:scale-110 transition-transform duration-500 text-accent">
+                        <GraduationCap className="h-10 w-10" />
+                      </div>
+                      <h3 className="text-2xl font-headline font-bold mb-4 group-hover:text-accent-foreground">Institution to University</h3>
+                      <p className="text-muted-foreground mb-8 flex-1 leading-relaxed group-hover:text-accent-foreground/80">
+                        Access learner profiles for placements, internships, and direct talent sourcing.
+                      </p>
+                      <Button variant="outline" className="w-full h-12 rounded-xl border-accent text-accent group-hover:bg-white group-hover:text-accent group-hover:border-white font-bold uppercase tracking-widest text-xs">
+                        Explore Universities <ArrowRight className="ml-2 h-4 w-4" />
+                      </Button>
+                    </CardContent>
+                  </Card>
+                </Link>
+              </>
+            ) : (
+              <Card className="md:col-span-2 border-none bg-muted/20 p-12 rounded-[3rem] text-center border-2 border-dashed border-primary/20">
+                <div className="h-16 w-16 bg-white rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-sm text-primary">
+                  <Lock className="h-8 w-8" />
+                </div>
+                <h3 className="text-3xl font-headline font-bold mb-4">Vetting Required for Collaboration</h3>
+                <p className="text-muted-foreground text-lg max-w-xl mx-auto mb-8">
+                  Collaborative tools and recruitment pipelines are reserved for verified organizations. Please log in as a partner to access the full networking suite.
+                </p>
+                <div className="flex justify-center gap-4">
+                  <Link href="/login">
+                    <Button variant="outline" className="px-8 h-12 rounded-xl border-primary text-primary font-bold">Partner Login</Button>
+                  </Link>
+                  <Link href="/signup?role=institution">
+                    <Button className="px-8 h-12 rounded-xl bg-primary text-primary-foreground font-bold">Register Entity</Button>
+                  </Link>
+                </div>
               </Card>
-            </Link>
+            )}
           </div>
-        ) : (
-          <Card className="border-none bg-muted/20 p-12 rounded-[3rem] text-center border-2 border-dashed border-primary/20">
-            <div className="h-16 w-16 bg-white rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-sm text-primary">
-              <Lock className="h-8 w-8" />
-            </div>
-            <h3 className="text-3xl font-headline font-bold mb-4">Vetting Required</h3>
-            <p className="text-muted-foreground text-lg max-xl mx-auto mb-8">
-              Collaborative tools and recruitment pipelines are reserved for verified organizations. Please log in as an institutional partner or register your entity to continue.
-            </p>
-            <div className="flex justify-center gap-4">
-              <Link href="/login">
-                <Button variant="outline" className="px-8 h-12 rounded-xl border-primary text-primary font-bold">Partner Login</Button>
-              </Link>
-              <Link href="/signup?role=institution">
-                <Button className="px-8 h-12 rounded-xl bg-primary text-primary-foreground font-bold">Apply for Access</Button>
-              </Link>
-            </div>
-          </Card>
         )}
       </div>
 
@@ -108,7 +128,7 @@ export default function InstitutionsPage() {
             </div>
             <h2 className="text-4xl font-headline font-bold leading-tight">Ready to join the <br /><span className="text-primary italic">Institutional Network?</span></h2>
             <p className="text-muted-foreground text-lg max-w-md">
-              Register your organization to post vacancies, find collaborative partners, and access vetted talent from Kenya's top universities.
+              Register your organization to post vacancies, find collaborative partners, and access vetted talent.
             </p>
           </div>
           <Link href="/signup?role=institution">
