@@ -3,7 +3,7 @@
 import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Copy, ExternalLink, FileCode, Settings2, Terminal, Chrome, ShieldCheck } from 'lucide-react';
+import { Copy, ExternalLink, FileCode, Settings2, Terminal, Chrome, ShieldCheck, HelpCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 
@@ -86,10 +86,14 @@ export default function SetupGuidePage() {
                   <ShieldCheck className="h-5 w-5 text-accent" /> OAuth Consent Screen
                 </CardTitle>
               </CardHeader>
-              <CardContent className="text-sm space-y-2">
+              <CardContent className="text-sm space-y-4">
                 <p>1. Go to <a href="https://console.cloud.google.com/apis/credentials/consent" target="_blank" className="text-primary hover:underline">Google Cloud Console</a>.</p>
-                <p>2. Configure the <strong>Consent Screen</strong> (App Name, Support Email).</p>
-                <p>3. Without this, users may see "Unauthorized Client" errors.</p>
+                <div className="bg-accent/5 p-3 rounded-lg border border-accent/20">
+                  <p className="font-bold flex items-center gap-1"><HelpCircle className="h-3 w-3" /> User Type Choice:</p>
+                  <p className="text-xs mt-1">Select <strong>"External"</strong>. This allows any user with a Gmail account to sign up for your app.</p>
+                </div>
+                <p>2. Fill out <strong>App Name</strong> and <strong>Support Email</strong>.</p>
+                <p>3. Add <strong>Developer Contact Info</strong> at the bottom and click Save.</p>
               </CardContent>
             </Card>
           </div>
