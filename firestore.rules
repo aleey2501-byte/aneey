@@ -123,14 +123,15 @@ service cloud.firestore {
      * Shared conversation threads. 
      */
     match /conversations/{conversationId} {
-      allow get, list: if isMember(resource.data.members);
-      allow create: if isSignedIn() && isMember(request.resource.data.members);
-      allow update: if isMember(resource.data.members);
+      // Use direct map access for list rules to satisfy Query-Authorized Permission (QAP) verification
+      allow get, list: if isSignedIn() && resource.data.members[request.auth.uid] == true;
+      allow create: if isSignedIn() && request.resource.data.members[request.auth.uid] == true;
+      allow update: if isSignedIn() && resource.data.members[request.auth.uid] == true;
       allow delete: if isSuperAdmin();
 
       match /messages/{messageId} {
-        allow get, list: if isMember(resource.data.members);
-        allow create: if isMember(resource.data.members) && request.resource.data.senderId == request.auth.uid;
+        allow get, list: if isSignedIn() && resource.data.members[request.auth.uid] == true;
+        allow create: if isSignedIn() && request.resource.data.members[request.auth.uid] == true && request.resource.data.senderId == request.auth.uid;
         allow update: if false; 
         allow delete: if isExistingOwner(resource.data.senderId);
       }

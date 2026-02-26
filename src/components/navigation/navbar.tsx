@@ -1,6 +1,7 @@
+
 "use client"
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { PhoenixLogo } from '@/components/icons/phoenix-logo';
@@ -11,23 +12,28 @@ import {
   NavigationMenuList,
   navigationMenuTriggerStyle
 } from '@/components/ui/navigation-menu';
-import { Briefcase, GraduationCap, Building2, ShieldCheck, LayoutDashboard, User, UserCircle, Building, MessageSquare, School } from 'lucide-react';
-import { useUser, useDoc, useFirestore } from '@/firebase';
+import { Briefcase, GraduationCap, Building2, ShieldCheck, LayoutDashboard, User, UserCircle, Building, MessageSquare } from 'lucide-react';
+import { useUser, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 
 export function Navbar() {
   const { user } = useUser();
   const db = useFirestore();
+  const [mounted, setMounted] = useState(false);
 
-  const userDocRef = React.useMemo(() => {
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const userDocRef = useMemoFirebase(() => {
     if (!db || !user?.uid) return null;
     return doc(db, 'users', user.uid);
   }, [db, user?.uid]);
 
   const { data: profile } = useDoc(userDocRef);
 
-  const isAdmin = user?.email === 'aleey2501@gmail.com' || user?.email === 'karaney734@gmail.com' || profile?.role === 'admin';
-  const isInstitution = profile?.role === 'institution' || profile?.role === 'university';
+  const isAdmin = mounted && (user?.email === 'aleey2501@gmail.com' || user?.email === 'karaney734@gmail.com' || profile?.role === 'admin');
+  const isInstitution = mounted && (profile?.role === 'institution' || profile?.role === 'university');
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
