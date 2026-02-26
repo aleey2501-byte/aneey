@@ -11,6 +11,8 @@ import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Send, ArrowLeft, Loader2, Building2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError, type SecurityRuleContext } from '@/firebase/errors';
 
 export default function InstitutionChatPage() {
   const { chatId } = useParams();
@@ -48,16 +50,25 @@ export default function InstitutionChatPage() {
     const text = input;
     setInput('');
 
-    // Denormalize members map into message for security rule compliance
-    addDoc(collection(db, 'conversations', chatId as string, 'messages'), {
-      members: chat.members,
+    const messageData = {
+      members: chat.members, // Denormalize members map into message for security rule compliance
       senderId: user.uid,
       senderName: chat?.participantNames?.[user.uid] || 'Me',
       text: text,
       timestamp: serverTimestamp()
-    }).catch(async (err) => {
-      console.error("Message send error:", err);
-    });
+    };
+
+    // Use non-blocking write with proper error emission
+    addDoc(collection(db, 'conversations', chatId as string, 'messages'), messageData)
+      .catch(async (serverError) => {
+        const permissionError = new FirestorePermissionError({
+          path: `conversations/${chatId}/messages`,
+          operation: 'create',
+          requestResourceData: messageData,
+        } satisfies SecurityRuleContext);
+
+        errorEmitter.emit('permission-error', permissionError);
+      });
   };
 
   if (chatLoading) {

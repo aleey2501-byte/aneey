@@ -25,8 +25,9 @@ service cloud.firestore {
     }
 
     function isMember(membersMap) {
-      // Direct map access is preferred for QAP (Query-Authorized Permission) satisfaction
-      return isSignedIn() && membersMap != null && membersMap[request.auth.uid] == true;
+      // Direct map access is essential for QAP (Query-Authorized Permission) satisfaction
+      // Simplifying to ensure the engine can prove the query matches the rule.
+      return isSignedIn() && membersMap[request.auth.uid] == true;
     }
 
     function isExistingOwner(ownerId) {
@@ -128,6 +129,7 @@ service cloud.firestore {
      * Uses a membership map for Query-Authorized Rules (QAPs).
      */
     match /conversations/{conversationId} {
+      // QAP: Query must be filtered by members[request.auth.uid] == true
       allow get, list: if isMember(resource.data.members);
       allow create: if isSignedIn() && isMember(request.resource.data.members);
       allow update: if isExistingMember(resource.data.members);
