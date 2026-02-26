@@ -32,7 +32,13 @@ export function Navbar() {
 
   const { data: profile } = useDoc(userDocRef);
 
-  const isAdmin = mounted && (user?.email === 'aleey2501@gmail.com' || user?.email === 'karaney734@gmail.com' || profile?.role === 'admin');
+  // isAdmin is true if the role is persisted as 'admin' OR if it's one of the hardcoded core admins
+  const isAdmin = mounted && (
+    profile?.role === 'admin' || 
+    user?.email === 'aleey2501@gmail.com' || 
+    user?.email === 'karaney734@gmail.com'
+  );
+  
   const isInstitution = mounted && (profile?.role === 'institution' || profile?.role === 'university');
 
   return (

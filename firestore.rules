@@ -23,6 +23,7 @@ service cloud.firestore {
     function isSuperAdmin() {
       return isSignedIn() && (
         exists(/databases/$(database)/documents/super_admins/$(request.auth.uid)) ||
+        exists(/databases/$(database)/documents/authorized_admins/$(request.auth.token.email)) ||
         request.auth.token.email == 'aleey2501@gmail.com' ||
         request.auth.token.email == 'karaney734@gmail.com'
       );
@@ -135,7 +136,7 @@ service cloud.firestore {
     match /conversations/{conversationId} {
       allow get, list: if isSignedIn() && resource.data.get('members', {})[request.auth.uid] == true;
       allow create: if isSignedIn() && request.resource.data.get('members', {})[request.auth.uid] == true;
-      allow update: if isSignedIn() && resource.data.get('members', {})[request.auth.uid] == true;
+      allow update: if isSignedIn() && request.resource.data.get('members', {})[request.auth.uid] == true;
       allow delete: if isSuperAdmin();
 
       match /messages/{messageId} {

@@ -33,7 +33,8 @@ export default function LoginPage() {
     const sanitizedEmail = email.toLowerCase().trim();
 
     try {
-      await signInWithEmailAndPassword(auth, sanitizedEmail, password);
+      const userCredential = await signInWithEmailAndPassword(auth, sanitizedEmail, password);
+      const user = userCredential.user;
       
       // Dynamic Admin Check: Verify email against fixed list OR authorized_admins collection
       const adminDocRef = doc(db, 'authorized_admins', sanitizedEmail);
@@ -44,6 +45,11 @@ export default function LoginPage() {
         sanitizedEmail === 'karaney734@gmail.com' || 
         adminDoc.exists();
       
+      // If authorized, ensure their user profile reflects the admin role for the rest of the app
+      if (isAuthorizedAdmin) {
+        await setDoc(doc(db, 'users', user.uid), { role: 'admin' }, { merge: true });
+      }
+
       toast({
         title: "Successfully logged in",
         description: `Welcome back!`,
@@ -82,26 +88,26 @@ export default function LoginPage() {
       const user = result.user;
       const userEmail = user.email?.toLowerCase().trim() || '';
 
-      const userDocRef = doc(db, 'users', user.uid);
-      const userDoc = await getDoc(userDocRef);
-
-      if (!userDoc.exists()) {
-        await setDoc(userDocRef, {
-          uid: user.uid,
-          email: userEmail,
-          name: user.displayName || 'New User',
-          role: 'seeker',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        });
-      }
-
       // Check admin status for Google login
       const adminDoc = await getDoc(doc(db, 'authorized_admins', userEmail));
       const isAuthorizedAdmin = 
         userEmail === 'aleey2501@gmail.com' || 
         userEmail === 'karaney734@gmail.com' || 
         adminDoc.exists();
+
+      const userDocRef = doc(db, 'users', user.uid);
+      const userDoc = await getDoc(userDocRef);
+
+      if (!userDoc.exists() || isAuthorizedAdmin) {
+        await setDoc(userDocRef, {
+          uid: user.uid,
+          email: userEmail,
+          name: user.displayName || 'New User',
+          role: isAuthorizedAdmin ? 'admin' : (userDoc.exists() ? userDoc.data().role : 'seeker'),
+          createdAt: userDoc.exists() ? userDoc.data().createdAt : new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        }, { merge: true });
+      }
 
       toast({
         title: "Signed in with Google",
