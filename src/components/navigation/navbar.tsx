@@ -32,7 +32,7 @@ export function Navbar() {
 
   const { data: profile } = useDoc(userDocRef);
 
-  // isAdmin is true if the role is persisted as 'admin' OR if it's one of the hardcoded core admins
+  // Authorization checks - strictly guarded by 'mounted' to prevent hydration mismatch
   const isAdmin = mounted && (
     profile?.role === 'admin' || 
     user?.email === 'aleey2501@gmail.com' || 
@@ -41,7 +41,7 @@ export function Navbar() {
   
   const isInstitution = mounted && profile?.role === 'institution';
   const isUniversity = mounted && profile?.role === 'university';
-  const isOrg = isInstitution || isUniversity;
+  const isOrg = mounted && (isInstitution || isUniversity);
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -56,6 +56,7 @@ export function Navbar() {
         <nav className="hidden lg:flex items-center space-x-2">
           <NavigationMenu>
             <NavigationMenuList>
+              {/* Static Items: Always rendered on both server and client */}
               <NavigationMenuItem>
                 <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
                   <Link href="/browse">
@@ -81,8 +82,8 @@ export function Navbar() {
                 </NavigationMenuLink>
               </NavigationMenuItem>
               
-              {/* Private Hub is only visible to Institutions and Admins (Removed Universities) */}
-              {(isInstitution || isAdmin) && (
+              {/* Dynamic Items: Explicitly omitted during hydration pass using 'mounted' */}
+              {mounted && (isInstitution || isAdmin) && (
                 <NavigationMenuItem>
                   <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
                     <Link href="/private-hub">
@@ -93,27 +94,29 @@ export function Navbar() {
                 </NavigationMenuItem>
               )}
 
-              {isOrg && (
-                <>
-                  <NavigationMenuItem>
-                    <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
-                      <Link href="/pigeon-hole">
-                        <Building className="mr-2 h-4 w-4 text-accent" />
-                        Pigeon Hole
-                      </Link>
-                    </NavigationMenuLink>
-                  </NavigationMenuItem>
-                  <NavigationMenuItem>
-                    <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
-                      <Link href="/inbox">
-                        <MessageSquare className="mr-2 h-4 w-4 text-primary" />
-                        Inbox
-                      </Link>
-                    </NavigationMenuLink>
-                  </NavigationMenuItem>
-                </>
+              {mounted && isOrg && (
+                <NavigationMenuItem>
+                  <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
+                    <Link href="/pigeon-hole">
+                      <Building className="mr-2 h-4 w-4 text-accent" />
+                      Pigeon Hole
+                    </Link>
+                  </NavigationMenuLink>
+                </NavigationMenuItem>
               )}
-              {isAdmin && (
+
+              {mounted && isOrg && (
+                <NavigationMenuItem>
+                  <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
+                    <Link href="/inbox">
+                      <MessageSquare className="mr-2 h-4 w-4 text-primary" />
+                      Inbox
+                    </Link>
+                  </NavigationMenuLink>
+                </NavigationMenuItem>
+              )}
+
+              {mounted && isAdmin && (
                 <NavigationMenuItem>
                   <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
                     <Link href="/admin">
