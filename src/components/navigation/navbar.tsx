@@ -12,9 +12,9 @@ import {
   NavigationMenuList,
   navigationMenuTriggerStyle
 } from '@/components/ui/navigation-menu';
-import { Briefcase, GraduationCap, Building2, ShieldCheck, LayoutDashboard, User, UserCircle, Building, MessageSquare } from 'lucide-react';
-import { useUser, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { Briefcase, GraduationCap, Building2, ShieldCheck, LayoutDashboard, User, UserCircle, Building, MessageSquare, Bell } from 'lucide-react';
+import { useUser, useDoc, useFirestore, useMemoFirebase, useCollection } from '@/firebase';
+import { doc, collection, query, where } from 'firebase/firestore';
 
 export function Navbar() {
   const { user } = useUser();
@@ -32,7 +32,14 @@ export function Navbar() {
 
   const { data: profile } = useDoc(userDocRef);
 
-  // Authorization checks - strictly guarded by 'mounted' to prevent hydration mismatch
+  // Notifications query for indicator
+  const notificationsQuery = useMemoFirebase(() => {
+    if (!db || !user?.uid) return null;
+    return query(collection(db, 'users', user.uid, 'notifications'), where('isRead', '==', false));
+  }, [db, user?.uid]);
+  
+  const { data: unreadNotifications } = useCollection(notificationsQuery);
+
   const isAdmin = mounted && (
     profile?.role === 'admin' || 
     user?.email === 'aleey2501@gmail.com' || 
@@ -55,8 +62,7 @@ export function Navbar() {
 
         <nav className="hidden lg:flex items-center space-x-2">
           <NavigationMenu>
-            <NavigationMenuList>
-              {/* Static Items: Always rendered on both server and client */}
+            <NavigationMenuList className="flex items-center space-x-1">
               <NavigationMenuItem>
                 <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
                   <Link href="/browse">
@@ -82,7 +88,6 @@ export function Navbar() {
                 </NavigationMenuLink>
               </NavigationMenuItem>
               
-              {/* Dynamic Items: Explicitly omitted during hydration pass using 'mounted' */}
               {mounted && (isInstitution || isAdmin) && (
                 <NavigationMenuItem>
                   <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
@@ -133,11 +138,17 @@ export function Navbar() {
         <div className="flex items-center gap-4">
           {mounted && user ? (
             <div className="flex items-center gap-2">
-               <Link href="/dashboard">
+               <Link href="/dashboard" className="relative">
                 <Button variant="ghost" className="gap-2">
                   <LayoutDashboard className="h-4 w-4" />
                   <span className="hidden sm:inline">Dashboard</span>
                 </Button>
+                {unreadNotifications && unreadNotifications.length > 0 && (
+                  <span className="absolute top-1 right-1 flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-accent"></span>
+                  </span>
+                )}
               </Link>
               <Link href="/profile">
                 <Button variant="outline" size="icon" className="rounded-full border-primary/20">
