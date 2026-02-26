@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useState } from 'react';
@@ -26,20 +27,29 @@ export default function LoginPage() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!auth || isLoading) return;
+    if (!auth || !db || isLoading) return;
     
     setIsLoading(true);
+    const sanitizedEmail = email.toLowerCase().trim();
+
     try {
-      await signInWithEmailAndPassword(auth, email, password);
+      await signInWithEmailAndPassword(auth, sanitizedEmail, password);
       
-      const isAdmin = email === 'aleey2501@gmail.com' || email === 'karaney734@gmail.com';
+      // Dynamic Admin Check: Verify email against fixed list OR authorized_admins collection
+      const adminDocRef = doc(db, 'authorized_admins', sanitizedEmail);
+      const adminDoc = await getDoc(adminDocRef);
+      
+      const isAuthorizedAdmin = 
+        sanitizedEmail === 'aleey2501@gmail.com' || 
+        sanitizedEmail === 'karaney734@gmail.com' || 
+        adminDoc.exists();
       
       toast({
         title: "Successfully logged in",
         description: `Welcome back!`,
       });
 
-      if (isAdmin) {
+      if (isAuthorizedAdmin) {
         router.push('/admin');
       } else {
         router.push('/dashboard');
@@ -70,6 +80,7 @@ export default function LoginPage() {
     try {
       const result = await signInWithPopup(auth, provider);
       const user = result.user;
+      const userEmail = user.email?.toLowerCase().trim() || '';
 
       const userDocRef = doc(db, 'users', user.uid);
       const userDoc = await getDoc(userDocRef);
@@ -77,7 +88,7 @@ export default function LoginPage() {
       if (!userDoc.exists()) {
         await setDoc(userDocRef, {
           uid: user.uid,
-          email: user.email,
+          email: userEmail,
           name: user.displayName || 'New User',
           role: 'seeker',
           createdAt: new Date().toISOString(),
@@ -85,13 +96,19 @@ export default function LoginPage() {
         });
       }
 
+      // Check admin status for Google login
+      const adminDoc = await getDoc(doc(db, 'authorized_admins', userEmail));
+      const isAuthorizedAdmin = 
+        userEmail === 'aleey2501@gmail.com' || 
+        userEmail === 'karaney734@gmail.com' || 
+        adminDoc.exists();
+
       toast({
         title: "Signed in with Google",
         description: `Welcome, ${user.displayName || 'User'}!`,
       });
 
-      const isAdmin = user.email === 'aleey2501@gmail.com' || user.email === 'karaney734@gmail.com';
-      if (isAdmin) {
+      if (isAuthorizedAdmin) {
         router.push('/admin');
       } else {
         router.push('/dashboard');

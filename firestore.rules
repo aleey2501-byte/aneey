@@ -21,11 +21,14 @@ service cloud.firestore {
     }
 
     function isSuperAdmin() {
-      return isSignedIn() && exists(/databases/$(database)/documents/super_admins/$(request.auth.uid));
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/super_admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'aleey2501@gmail.com' ||
+        request.auth.token.email == 'karaney734@gmail.com'
+      );
     }
 
     // Robust map lookup for QAP (Query-Authorized Permission) satisfaction
-    // Uses .get() to prevent crashes on documents with missing fields
     function isMember(membersMap) {
       return isSignedIn() && membersMap != null && membersMap.get(request.auth.uid, false) == true;
     }
@@ -61,6 +64,12 @@ service cloud.firestore {
     match /super_admins/{userId} {
       allow get: if isSignedIn();
       allow list, write: if false; 
+    }
+
+    // New collection for dynamic admin email authorization
+    match /authorized_admins/{email} {
+      allow read: if isSignedIn();
+      allow write: if isSuperAdmin();
     }
 
     match /institutions/{institutionId} {
@@ -124,8 +133,6 @@ service cloud.firestore {
      * Shared conversation threads. 
      */
     match /conversations/{conversationId} {
-      // Use direct map access for list rules to satisfy Query-Authorized Permission (QAP) verification
-      // Refined with .get() for robustness
       allow get, list: if isSignedIn() && resource.data.get('members', {})[request.auth.uid] == true;
       allow create: if isSignedIn() && request.resource.data.get('members', {})[request.auth.uid] == true;
       allow update: if isSignedIn() && resource.data.get('members', {})[request.auth.uid] == true;
@@ -133,7 +140,7 @@ service cloud.firestore {
 
       match /messages/{messageId} {
         allow get, list: if isSignedIn() && resource.data.get('members', {})[request.auth.uid] == true;
-        allow create: if isSignedIn() && request.resource.data.get('members', {})[request.auth.uid] == true && request.resource.data.senderId == request.auth.uid;
+        allow create: if isSignedIn() && resource.data.get('members', {})[request.auth.uid] == true && request.resource.data.senderId == request.auth.uid;
         allow update: if false; 
         allow delete: if isExistingOwner(resource.data.senderId);
       }

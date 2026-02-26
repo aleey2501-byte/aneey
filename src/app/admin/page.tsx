@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 
 export default function AdminDashboard() {
   const router = useRouter();
@@ -41,8 +42,10 @@ export default function AdminDashboard() {
           <Button variant="outline" className="gap-2 rounded-xl h-12">
             <Settings className="h-4 w-4" /> System Config
           </Button>
-          <Button className="bg-primary text-primary-foreground gap-2 rounded-xl h-12 shadow-lg">
-            <UserPlus className="h-4 w-4" /> Add admin
+          <Button asChild className="bg-primary text-primary-foreground gap-2 rounded-xl h-12 shadow-lg">
+            <Link href="/admin/add">
+              <UserPlus className="h-4 w-4" /> Add admin
+            </Link>
           </Button>
         </div>
       </div>
