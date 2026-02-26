@@ -1,3 +1,4 @@
+
 'use client';
 
 import React from 'react';
@@ -70,6 +71,7 @@ export default function UserDashboard() {
   }
 
   const isInstitutionOrUniversity = profile?.role === 'institution' || profile?.role === 'university';
+  const isStrictInstitution = profile?.role === 'institution';
 
   return (
     <div className="container mx-auto py-12 px-4">
@@ -139,7 +141,7 @@ export default function UserDashboard() {
                     <div className="flex items-center gap-2 text-sm font-bold text-primary">
                       <ShieldCheck className="h-4 w-4" /> Vetted Network Member
                     </div>
-                    <p className="text-xs text-muted-foreground italic">Authorized to access private hubs and post institutional vacancies.</p>
+                    <p className="text-xs text-muted-foreground italic">Authorized to access management tools and post vacancies.</p>
                   </div>
                 )}
               </div>
@@ -248,7 +250,7 @@ export default function UserDashboard() {
                     </div>
                     <div>
                       <h2 className="text-3xl font-headline font-bold">Management Central</h2>
-                      <p className="text-muted-foreground">Access your institutional tools and collaboration hubs.</p>
+                      <p className="text-muted-foreground">Access your organizational tools and collaboration hubs.</p>
                     </div>
                   </div>
                   
@@ -259,7 +261,7 @@ export default function UserDashboard() {
                           <Briefcase className="h-8 w-8 text-primary group-hover:text-white" />
                         </div>
                         <h3 className="text-2xl font-headline font-bold mb-2">Pigeon Hole</h3>
-                        <p className="text-sm text-muted-foreground mb-6 leading-relaxed">Manage vacancies, track applications, and coordinate institutional issues.</p>
+                        <p className="text-sm text-muted-foreground mb-6 leading-relaxed">Manage vacancies, track applications, and coordinate organizational issues.</p>
                         <Button className="w-full bg-primary text-primary-foreground font-bold h-12 rounded-xl shadow-lg">Enter Dashboard</Button>
                       </Card>
                     </Link>
@@ -278,22 +280,25 @@ export default function UserDashboard() {
                 </div>
               </Card>
 
-              <div className="bg-muted/30 p-8 rounded-[2rem] border border-muted flex flex-col md:flex-row items-center justify-between gap-6">
-                <div className="flex items-center gap-4">
-                  <div className="h-12 w-12 bg-white rounded-full flex items-center justify-center shadow-sm text-primary">
-                    <ShieldCheck className="h-6 w-6" />
+              {/* Vertical Synchronization Section - Only for Strict Institutions */}
+              {isStrictInstitution && (
+                <div className="bg-muted/30 p-8 rounded-[2rem] border border-muted flex flex-col md:flex-row items-center justify-between gap-6">
+                  <div className="flex items-center gap-4">
+                    <div className="h-12 w-12 bg-white rounded-full flex items-center justify-center shadow-sm text-primary">
+                      <ShieldCheck className="h-6 w-6" />
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-lg">Vertical Synchronization</h4>
+                      <p className="text-sm text-muted-foreground">Your organization is authorized for the <span className="text-primary font-bold">{profile?.field}</span> vertical.</p>
+                    </div>
                   </div>
-                  <div>
-                    <h4 className="font-bold text-lg">Vertical Synchronization</h4>
-                    <p className="text-sm text-muted-foreground">Your account is authorized for the <span className="text-primary font-bold">{profile?.field}</span> vertical.</p>
-                  </div>
+                  <Link href={`/private-hub/${encodeURIComponent(profile?.field || '')}`}>
+                    <Button variant="outline" className="font-bold border-primary text-primary h-12 px-8 rounded-xl hover:bg-primary/5 transition-all">
+                      Go to Private Hub
+                    </Button>
+                  </Link>
                 </div>
-                <Link href={`/private-hub/${encodeURIComponent(profile?.field || '')}`}>
-                  <Button variant="outline" className="font-bold border-primary text-primary h-12 px-8 rounded-xl hover:bg-primary/5 transition-all">
-                    Go to Private Hub
-                  </Button>
-                </Link>
-              </div>
+              )}
             </div>
           )}
         </div>

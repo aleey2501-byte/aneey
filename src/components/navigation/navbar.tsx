@@ -39,7 +39,9 @@ export function Navbar() {
     user?.email === 'karaney734@gmail.com'
   );
   
-  const isInstitution = mounted && (profile?.role === 'institution' || profile?.role === 'university');
+  const isInstitution = mounted && profile?.role === 'institution';
+  const isUniversity = mounted && profile?.role === 'university';
+  const isOrg = isInstitution || isUniversity;
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -79,7 +81,7 @@ export function Navbar() {
                 </NavigationMenuLink>
               </NavigationMenuItem>
               
-              {/* Private Hub is only visible to Institutions, Universities and Admins */}
+              {/* Private Hub is only visible to Institutions and Admins (Removed Universities) */}
               {(isInstitution || isAdmin) && (
                 <NavigationMenuItem>
                   <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
@@ -91,7 +93,7 @@ export function Navbar() {
                 </NavigationMenuItem>
               )}
 
-              {isInstitution && (
+              {isOrg && (
                 <>
                   <NavigationMenuItem>
                     <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>

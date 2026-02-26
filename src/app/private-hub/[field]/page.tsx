@@ -80,10 +80,9 @@ export default function SecureVerticalHubPage() {
 
   const { data: registeredInstitutions } = useCollection(institutionsQuery);
 
-  // Fetch registered universities specialized in this vertical
+  // Fetch registered universities specialized in this vertical (Still listed as partners, but cannot enter hub themselves)
   const universitiesQuery = useMemoFirebase(() => {
     if (!db || !decodedField) return null;
-    // Check if the specializedFields array contains the current decodedField
     return query(
       collection(db, 'universities'),
       where('specializedFields', 'array-contains', decodedField)
@@ -223,7 +222,9 @@ export default function SecureVerticalHubPage() {
     );
   }
 
-  const isMemberUser = profile?.role === 'admin' || (profile?.role === 'institution' && profile?.field === decodedField) || (profile?.role === 'university' && profile?.specializedFields?.includes(decodedField));
+  // Universities removed from isMemberUser check
+  const isMemberUser = profile?.role === 'admin' || (profile?.role === 'institution' && profile?.field === decodedField);
+  const isUniversityUser = profile?.role === 'university';
   const isWrongHub = profile?.role === 'institution' && profile?.field && profile?.field !== decodedField;
 
   if (!user || !isMemberUser) {
@@ -242,11 +243,24 @@ export default function SecureVerticalHubPage() {
                 <h3 className="text-2xl font-bold text-destructive mb-2">Restricted Access</h3>
                 <p className="text-muted-foreground leading-relaxed">
                   Your organization is registered in the <span className="font-bold text-foreground">{profile?.field}</span> Private Hub. 
-                  Under Samaritan security protocols, institutions are restricted to one specialized vertical to ensure focused collaboration.
+                  Under Samaritan security protocols, institutions are restricted to one specialized vertical.
                 </p>
                 <Link href={`/private-hub/${encodeURIComponent(profile?.field as string)}`}>
                   <Button className="mt-6 bg-destructive text-destructive-foreground hover:bg-destructive/90 font-bold">
                     Return to {profile?.field} Hub
+                  </Button>
+                </Link>
+              </div>
+            ) : isUniversityUser ? (
+              <div className="bg-accent/10 p-8 rounded-3xl border border-accent/20 mt-8">
+                <GraduationCap className="h-12 w-12 text-accent mx-auto mb-4" />
+                <h3 className="text-2xl font-bold text-accent mb-2">Institutional Space Only</h3>
+                <p className="text-muted-foreground leading-relaxed">
+                  Private Vertical Hubs are reserved for vetted industry partners. As a University Hub, you can collaborate with these institutions via the **University Hub** portal or direct academic links.
+                </p>
+                <Link href="/universities">
+                  <Button className="mt-6 bg-accent text-accent-foreground hover:bg-accent/90 font-bold">
+                    Return to University Hub
                   </Button>
                 </Link>
               </div>

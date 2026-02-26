@@ -64,10 +64,10 @@ export default function PrivateHubPage() {
     );
   }
 
-  const isInstitution = profile?.role === 'institution' || profile?.role === 'university' || profile?.role === 'admin';
+  // Enforcement: Only institutions and admins can see the hub directory. Universities removed.
+  const isVettedInstitution = profile?.role === 'institution' || profile?.role === 'admin';
 
-  // Enforcement: Only institutions can see the hub directory
-  if (!user || !isInstitution) {
+  if (!user || !isVettedInstitution) {
     return (
       <div className="min-h-[80vh] flex flex-col items-center justify-center p-4 bg-muted/20">
         <div className="max-w-2xl w-full text-center space-y-12 animate-in fade-in zoom-in duration-500">
@@ -77,7 +77,7 @@ export default function PrivateHubPage() {
             </div>
             <h1 className="text-5xl md:text-6xl font-headline font-bold tracking-tight">Institutional Access Only</h1>
             <p className="text-xl text-muted-foreground">
-              Private Vertical Hubs are reserved for vetted institutional partners, corporate leaders, and academic placement offices.
+              Private Vertical Hubs are reserved for vetted industry partners and corporate leaders.
             </p>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-12">
@@ -126,7 +126,7 @@ export default function PrivateHubPage() {
           </div>
           <h1 className="text-5xl md:text-6xl font-headline font-bold mb-6 tracking-tight">Private Vertical Hubs</h1>
           <p className="text-xl text-muted-foreground font-body max-w-2xl mx-auto">
-            Secure, vetted environments for professionals to collaborate on industry-wide challenges, share internal opportunities, and network within their specialized "courses" of career excellence.
+            Secure, vetted environments for industry professionals to collaborate on vertical challenges, share internal opportunities, and network within specialized sectors.
           </p>
         </div>
 

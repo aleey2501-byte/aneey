@@ -1,3 +1,4 @@
+
 "use client"
 
 import React from 'react';
@@ -15,7 +16,8 @@ export default function InstitutionsPage() {
   const userDocRef = React.useMemo(() => (db && user?.uid ? doc(db, 'users', user.uid) : null), [db, user?.uid]);
   const { data: profile, isLoading: profileLoading } = useDoc(userDocRef);
 
-  const isInstitution = profile?.role === 'institution' || profile?.role === 'university' || profile?.role === 'admin';
+  const isOrg = profile?.role === 'institution' || profile?.role === 'university' || profile?.role === 'admin';
+  const isInstitution = profile?.role === 'institution' || profile?.role === 'admin';
   const isLoading = authLoading || profileLoading;
 
   return (
@@ -30,16 +32,16 @@ export default function InstitutionsPage() {
         </p>
       </div>
 
-      {/* Collaboration Commands - Restricted to Registered Institutions */}
+      {/* Collaboration Commands - Restricted to Registered Organizations */}
       <div className="max-w-4xl mx-auto w-full mb-20">
         {isLoading ? (
           <div className="flex justify-center py-12">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
           </div>
-        ) : isInstitution ? (
+        ) : isOrg ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {/* Institution to Institution */}
-            <Link href="/institutions/collaboration" className="group">
+            {/* Institution to Institution - Restricted to Institutions only for Private Hub entry */}
+            <Link href={isInstitution ? "/institutions/collaboration" : "/universities/collaboration"} className="group">
               <Card className="h-full border-none bg-muted/30 hover:bg-primary transition-all duration-500 rounded-[2.5rem] overflow-hidden group-hover:shadow-2xl group-hover:-translate-y-2">
                 <CardContent className="p-10 flex flex-col items-center text-center h-full">
                   <div className="mb-8 p-5 bg-background rounded-2xl shadow-sm group-hover:scale-110 transition-transform duration-500 text-primary">
