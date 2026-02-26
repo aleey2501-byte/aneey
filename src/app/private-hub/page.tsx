@@ -1,3 +1,4 @@
+
 "use client"
 
 import React from 'react';
@@ -74,9 +75,9 @@ export default function PrivateHubPage() {
             <div className="h-24 w-24 bg-primary/10 rounded-[2rem] flex items-center justify-center mx-auto shadow-sm">
               <Lock className="h-12 w-12 text-primary" />
             </div>
-            <h1 className="text-5xl md:text-6xl font-headline font-bold tracking-tight">Institutional Access</h1>
+            <h1 className="text-5xl md:text-6xl font-headline font-bold tracking-tight">Institutional Access Only</h1>
             <p className="text-xl text-muted-foreground">
-              Private Vertical Hubs are reserved for vetted institutional partners and academic placement offices.
+              Private Vertical Hubs are reserved for vetted institutional partners, corporate leaders, and academic placement offices.
             </p>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-12">
@@ -88,7 +89,7 @@ export default function PrivateHubPage() {
                     </div>
                     <h3 className="text-2xl font-headline font-bold mb-4">Register Entity</h3>
                     <p className="text-sm text-muted-foreground mb-8 text-center leading-relaxed">
-                      Create an official institutional profile to access restricted vacancy tables and collaborate.
+                      Create an official institutional profile to access restricted vacancy tables and professional verticals.
                     </p>
                     <Button className="w-full bg-accent text-accent-foreground font-bold h-14 rounded-2xl shadow-lg">Onboard Organization</Button>
                   </CardContent>
@@ -100,7 +101,7 @@ export default function PrivateHubPage() {
                     <div className="h-20 w-20 bg-primary/10 text-primary rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-all group-hover:bg-primary group-hover:text-white duration-500"><KeyRound className="h-10 w-10" /></div>
                     <h3 className="text-2xl font-headline font-bold mb-4">Partner Login</h3>
                     <p className="text-sm text-muted-foreground mb-8 text-center leading-relaxed">
-                      If you are already registered as an institution, log in to verify your vertical clearance.
+                      If you are already registered as an institution, log in to verify your vertical clearance and access.
                     </p>
                     <Button variant="outline" className="w-full border-primary text-primary hover:bg-primary hover:text-white font-bold h-14 rounded-2xl shadow-lg">Verify & Enter Hub</Button>
                   </CardContent>

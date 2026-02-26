@@ -78,14 +78,19 @@ export function Navbar() {
                   </Link>
                 </NavigationMenuLink>
               </NavigationMenuItem>
-              <NavigationMenuItem>
-                <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
-                  <Link href="/private-hub">
-                    <ShieldCheck className="mr-2 h-4 w-4" />
-                    Private Hub
-                  </Link>
-                </NavigationMenuLink>
-              </NavigationMenuItem>
+              
+              {/* Private Hub is only visible to Institutions, Universities and Admins */}
+              {(isInstitution || isAdmin) && (
+                <NavigationMenuItem>
+                  <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
+                    <Link href="/private-hub">
+                      <ShieldCheck className="mr-2 h-4 w-4" />
+                      Private Hub
+                    </Link>
+                  </NavigationMenuLink>
+                </NavigationMenuItem>
+              )}
+
               {isInstitution && (
                 <>
                   <NavigationMenuItem>
