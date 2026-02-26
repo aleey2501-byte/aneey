@@ -224,10 +224,18 @@ export default function SignupPage() {
           <form onSubmit={handleSubmit} className="space-y-8">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <Label htmlFor="name" className="font-bold">{role === 'seeker' ? 'Full Name' : 'Official Entity Name'}</Label>
+                <Label htmlFor="name" className="font-bold">
+                  {role === 'seeker' ? 'Full Name' : role === 'university' ? 'University Name' : 'Official Entity Name'}
+                </Label>
                 <Input 
                   id="name" 
-                  placeholder={role === 'seeker' ? 'e.g. John Doe' : 'e.g. Equity Bank Kenya'} 
+                  placeholder={
+                    role === 'seeker' 
+                      ? 'e.g. John Doe' 
+                      : role === 'university' 
+                        ? 'e.g. University of Nairobi' 
+                        : 'e.g. Equity Bank Kenya'
+                  } 
                   required 
                   className="h-12 border-muted focus-visible:ring-primary"
                   value={name}
