@@ -24,17 +24,13 @@ service cloud.firestore {
       return isSignedIn() && exists(/databases/$(database)/documents/super_admins/$(request.auth.uid));
     }
 
+    // Simplified direct map lookup for QAP (Query-Authorized Permission) satisfaction
     function isMember(membersMap) {
-      // Simplified direct map lookup for QAP (Query-Authorized Permission) satisfaction
       return isSignedIn() && membersMap[request.auth.uid] == true;
     }
 
     function isExistingOwner(ownerId) {
       return resource != null && isOwner(ownerId);
-    }
-
-    function isExistingMember(membersMap) {
-      return resource != null && isMember(membersMap);
     }
 
     // --- COLLECTION RULES ---
@@ -104,7 +100,7 @@ service cloud.firestore {
       allow get: if isMember(resource.data.memberUserIds);
       allow list: if isSignedIn(); 
       allow create: if isSuperAdmin(); 
-      allow update: if isExistingMember(resource.data.memberUserIds);
+      allow update: if isMember(resource.data.memberUserIds);
       allow delete: if isSuperAdmin();
     }
 
@@ -129,12 +125,12 @@ service cloud.firestore {
     match /conversations/{conversationId} {
       allow get, list: if isMember(resource.data.members);
       allow create: if isSignedIn() && isMember(request.resource.data.members);
-      allow update: if isExistingMember(resource.data.members);
+      allow update: if isMember(resource.data.members);
       allow delete: if isSuperAdmin();
 
       match /messages/{messageId} {
         allow get, list: if isMember(resource.data.members);
-        allow create: if isMember(request.resource.data.members) && request.resource.data.senderId == request.auth.uid;
+        allow create: if isMember(resource.data.members) && request.resource.data.senderId == request.auth.uid;
         allow update: if false; 
         allow delete: if isExistingOwner(resource.data.senderId);
       }

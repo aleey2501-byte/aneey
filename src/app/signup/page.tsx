@@ -79,7 +79,7 @@ export default function SignupPage() {
         name: name,
         phone: phone,
         role: role,
-        field: role !== 'seeker' ? field : null,
+        field: (role === 'institution' || role === 'university') ? field : null,
         location: location,
         county: county,
         bio: bio,
@@ -89,7 +89,7 @@ export default function SignupPage() {
 
       await setDoc(doc(db, 'users', user.uid), profileData);
 
-      // 2. Public Institutional Directory Records (Authorized for List operations)
+      // 2. Public Institutional Directory Records
       if (role === 'institution') {
         await setDoc(doc(db, 'institutions', user.uid), {
           ownerUserId: user.uid,
@@ -189,7 +189,7 @@ export default function SignupPage() {
           <div className="bg-accent/5 p-4 rounded-xl border border-accent/20 mb-8 flex items-start gap-3">
             <AlertCircle className="h-5 w-5 text-accent mt-0.5" />
             <p className="text-xs text-muted-foreground leading-relaxed">
-              <span className="font-bold text-foreground">Security Notice:</span> Institutions and specialized professionals are restricted to <strong>one Private Hub registration</strong>. Choose your primary industry vertical carefully, as this determines your access to restricted vacancies and vertical collaboration.
+              <span className="font-bold text-foreground">Security Notice:</span> Institutions and specialized professionals are restricted to <strong>one Private Hub registration</strong>.
             </p>
           </div>
 
@@ -314,7 +314,7 @@ export default function SignupPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="location" className="font-bold">Specific Headquarters Location</Label>
+                  <Label htmlFor="location" className="font-bold">Headquarters Location</Label>
                   <Input 
                     id="location" 
                     placeholder="e.g. Westlands, Nairobi" 
@@ -326,10 +326,10 @@ export default function SignupPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="bio" className="font-bold">Organization Description (Mission/Bio)</Label>
+                  <Label htmlFor="bio" className="font-bold">Mission/Bio</Label>
                   <Textarea 
                     id="bio" 
-                    placeholder="Briefly describe your organization's role in the sector..." 
+                    placeholder="Describe your organization's role..." 
                     className="min-h-[100px] border-muted"
                     required
                     value={bio}
@@ -340,7 +340,7 @@ export default function SignupPage() {
             )}
 
             <Button type="submit" className="w-full h-16 bg-primary text-primary-foreground font-bold text-xl rounded-2xl shadow-xl hover:scale-[1.02] transition-all" disabled={isLoading}>
-              {isLoading ? <Loader2 className="mr-2 h-6 w-6 animate-spin" /> : 'Join the Samaritan Network'}
+              {isLoading ? <Loader2 className="mr-2 h-6 w-6 animate-spin" /> : 'Join Samaritan Network'}
             </Button>
           </form>
 
@@ -349,7 +349,7 @@ export default function SignupPage() {
               <span className="w-full border-t border-muted" />
             </div>
             <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-background px-4 text-muted-foreground font-bold tracking-widest">Or authenticate with</span>
+              <span className="bg-background px-4 text-muted-foreground font-bold">Or authenticate with</span>
             </div>
           </div>
 
@@ -366,7 +366,7 @@ export default function SignupPage() {
           <p className="text-muted-foreground font-medium">
             Already have an account?{' '}
             <Link href="/login" className="text-primary font-bold hover:underline">
-              Log in to your dashboard
+              Log in to dashboard
             </Link>
           </p>
         </CardFooter>

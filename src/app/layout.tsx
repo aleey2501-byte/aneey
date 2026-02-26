@@ -5,6 +5,7 @@ import { Navbar } from '@/components/navigation/navbar';
 import { Toaster } from '@/components/ui/toaster';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
 import { LoadingScreen } from '@/components/loading-screen';
+import { Suspense } from 'react';
 
 export const metadata: Metadata = {
   title: 'The Job Samaritan | Hybrid Job Matching & Collaboration',
@@ -28,7 +29,9 @@ export default function RootLayout({
           <LoadingScreen />
           <Navbar />
           <main className="flex-1">
-            {children}
+            <Suspense fallback={null}>
+              {children}
+            </Suspense>
           </main>
           <Toaster />
         </FirebaseClientProvider>

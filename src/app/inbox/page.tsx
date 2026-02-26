@@ -10,21 +10,40 @@ import { Building2, MessageSquare, ArrowRight, Loader2, Clock, Plus, School } fr
 import Link from 'next/link';
 
 export default function InboxPage() {
-  const { user } = useUser();
+  const { user, loading: authLoading } = useUser();
   const db = useFirestore();
 
   const chatsQuery = useMemoFirebase(() => {
     if (!db || !user?.uid) return null;
     // Use membership map for Query-Authorized Rules (QAPs)
+    // Satisfies: allow list: if resource.data.members[request.auth.uid] == true
     return query(
       collection(db, 'conversations'),
       where(`members.${user.uid}`, '==', true),
-      where('type', 'in', ['i2i', 'group']),
       orderBy('updatedAt', 'desc')
     );
   }, [db, user?.uid]);
 
-  const { data: conversations, isLoading } = useCollection(chatsQuery);
+  const { data: conversations, isLoading: dataLoading } = useCollection(chatsQuery);
+
+  if (authLoading) {
+    return (
+      <div className="flex h-[80vh] items-center justify-center">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="container mx-auto py-24 text-center">
+        <h2 className="text-2xl font-bold mb-4">Please log in to access your secure inbox.</h2>
+        <Link href="/login">
+          <Button className="bg-primary">Go to Login</Button>
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="container mx-auto py-12 px-4 max-w-4xl">
@@ -34,28 +53,28 @@ export default function InboxPage() {
             <MessageSquare className="h-8 w-8" />
           </div>
           <div>
-            <h1 className="text-4xl font-headline font-bold">Private Hub Inbox</h1>
-            <p className="text-muted-foreground">Secure discussions and group collaborations from your career verticals.</p>
+            <h1 className="text-4xl font-headline font-bold">Secure Inbox</h1>
+            <p className="text-muted-foreground">Vetted discussions and institutional collaborations.</p>
           </div>
         </div>
         <div className="flex gap-3">
           <Link href="/inbox-university">
             <Button variant="outline" className="border-accent text-accent hover:bg-accent hover:text-white font-bold gap-2 h-12 px-6 rounded-xl">
-              <School className="h-4 w-4" /> University Inbox
+              <School className="h-4 w-4" /> University Hub
             </Button>
           </Link>
         </div>
       </div>
 
-      {isLoading ? (
+      {dataLoading ? (
         <div className="flex justify-center py-24">
           <Loader2 className="h-12 w-12 animate-spin text-primary" />
         </div>
       ) : conversations && conversations.length > 0 ? (
         <div className="space-y-4">
           {conversations.map((chat: any) => {
-            const partnerId = Object.keys(chat.members || {}).find((p: string) => p !== user?.uid);
-            const partnerName = chat.participantNames?.[partnerId!] || (chat.type === 'group' ? chat.groupName : 'Partner Institution');
+            const partnerId = Object.keys(chat.members || {}).find((p: string) => p !== user.uid);
+            const partnerName = chat.participantNames?.[partnerId!] || (chat.type === 'group' ? chat.groupName : 'Partner Entity');
             const isGroup = chat.type === 'group';
             
             return (
@@ -72,7 +91,7 @@ export default function InboxPage() {
                           {isGroup && <span className="text-[10px] bg-accent/10 text-accent px-2 py-0.5 rounded font-bold uppercase">Secure Group</span>}
                         </div>
                         <p className="text-sm text-muted-foreground flex items-center gap-1">
-                          <Clock className="h-3 w-3" /> {chat.lastMessage || 'Open to view conversation'}
+                          <Clock className="h-3 w-3" /> Last active: {chat.updatedAt ? new Date(chat.updatedAt.seconds * 1000).toLocaleDateString() : 'Recently'}
                         </p>
                       </div>
                     </div>
@@ -88,11 +107,11 @@ export default function InboxPage() {
       ) : (
         <div className="text-center py-24 bg-muted/20 rounded-[2.5rem] border border-dashed">
           <MessageSquare className="h-16 w-16 text-muted-foreground/30 mx-auto mb-6" />
-          <h3 className="text-2xl font-bold mb-2">No Private Hub Messages</h3>
+          <h3 className="text-2xl font-bold mb-2">No Private Messages</h3>
           <p className="text-muted-foreground mb-8 max-w-md mx-auto">Initiate a secure discussion within your vertical or browse partners to start collaborating.</p>
-          <Link href="/private-hub">
+          <Link href="/institutions">
             <Button size="lg" className="bg-primary text-primary-foreground font-bold h-14 px-8 rounded-2xl shadow-xl">
-              Go to Private Hubs
+              Explore Network
             </Button>
           </Link>
         </div>
