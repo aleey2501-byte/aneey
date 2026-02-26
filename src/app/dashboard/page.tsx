@@ -1,5 +1,4 @@
-
-"use client"
+'use client';
 
 import React from 'react';
 import { useUser, useDoc, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
@@ -22,7 +21,6 @@ export default function UserDashboard() {
 
   const appsQuery = useMemoFirebase(() => {
     if (!db || !user?.uid) return null;
-    // CRITICAL: Align with job_applications path from backend.json
     return query(collection(db, 'job_applications'), where('userId', '==', user.uid));
   }, [db, user?.uid]);
 
@@ -56,7 +54,7 @@ export default function UserDashboard() {
             <LayoutDashboard className="h-8 w-8" />
           </div>
           <div>
-            <h1 className="text-4xl font-headline font-bold">Welcome, {profile?.name || user.email?.split('@')[0]}!</h1>
+            <h1 className="text-4xl font-headline font-bold">Welcome, {profile?.name || user.email?.split('@')[0] || 'User'}!</h1>
             <p className="text-muted-foreground">Here's an overview of your career activity.</p>
           </div>
         </div>
@@ -73,7 +71,6 @@ export default function UserDashboard() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        {/* Profile Summary */}
         <Card className="md:col-span-1 border-none shadow-sm bg-muted/30">
           <CardHeader>
             <CardTitle className="text-xl font-headline">My Status</CardTitle>
@@ -120,11 +117,9 @@ export default function UserDashboard() {
           </CardContent>
         </Card>
 
-        {/* Main Activity Area */}
         <div className="md:col-span-2 space-y-8">
           {!isInstitutionOrUniversity ? (
             <>
-              {/* Recent Applications */}
               <Card className="border-none shadow-sm">
                 <CardHeader>
                   <CardTitle className="font-headline">My Applications</CardTitle>
@@ -140,11 +135,11 @@ export default function UserDashboard() {
                               <Briefcase className="h-5 w-5 text-muted-foreground" />
                             </div>
                             <div>
-                              <p className="font-bold">{app.jobTitle}</p>
-                              <p className="text-xs text-muted-foreground">{app.company} • Applied {app.appliedAt ? new Date(app.appliedAt).toLocaleDateString() : 'Recently'}</p>
+                              <p className="font-bold">{app.jobTitle || 'Job Position'}</p>
+                              <p className="text-xs text-muted-foreground">{app.company || 'Institution'} • Applied {app.appliedAt ? new Date(app.appliedAt).toLocaleDateString() : 'Recently'}</p>
                             </div>
                           </div>
-                          <Badge variant={app.status === 'Shortlisted' ? 'default' : 'secondary'}>{app.status}</Badge>
+                          <Badge variant={app.status === 'Shortlisted' ? 'default' : 'secondary'}>{app.status || 'Submitted'}</Badge>
                         </div>
                       ))
                     ) : (
@@ -157,7 +152,6 @@ export default function UserDashboard() {
                 </CardContent>
               </Card>
 
-              {/* Recommended Jobs */}
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <h2 className="text-2xl font-headline font-bold">Recommended for You</h2>
@@ -182,7 +176,6 @@ export default function UserDashboard() {
               </div>
             </>
           ) : (
-            /* Institutional Management View */
             <div className="grid gap-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
               <Card className="border-none shadow-xl bg-primary/5 border border-primary/10 rounded-[2.5rem] overflow-hidden">
                 <div className="p-10">
