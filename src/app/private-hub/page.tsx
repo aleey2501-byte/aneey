@@ -1,9 +1,9 @@
-
 "use client"
 
 import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { 
   ShieldCheck, 
   Lock, 
@@ -38,7 +38,7 @@ export default function PrivateHubPage() {
   const router = useRouter();
 
   const userDocRef = React.useMemo(() => (db && user?.uid ? doc(db, 'users', user.uid) : null), [db, user?.uid]);
-  const { data: profile, loading: profileLoading } = useDoc(userDocRef);
+  const { data: profile, isLoading: profileLoading } = useDoc(userDocRef);
 
   // Mapping icons to fields for a more professional look
   const getFieldIcon = (field: string) => {
@@ -97,9 +97,7 @@ export default function PrivateHubPage() {
               <Link href="/login" className="block">
                 <Card className="hover:shadow-2xl transition-all border-none bg-white group cursor-pointer h-full rounded-[2rem] overflow-hidden">
                   <CardContent className="p-10 flex flex-col items-center">
-                    <div className="h-20 w-20 bg-primary/10 text-primary rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-all group-hover:bg-primary group-hover:text-white duration-500">
-                      <KeyRound className="h-10 w-10" />
-                    </div>
+                    <div className="h-20 w-20 bg-primary/10 text-primary rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-all group-hover:bg-primary group-hover:text-white duration-500"><KeyRound className="h-10 w-10" /></div>
                     <h3 className="text-2xl font-headline font-bold mb-4">Partner Login</h3>
                     <p className="text-sm text-muted-foreground mb-8 text-center leading-relaxed">
                       If you are already registered as an institution, log in to verify your vertical clearance.

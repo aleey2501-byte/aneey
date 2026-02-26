@@ -1,4 +1,3 @@
-
 "use client"
 
 import React from 'react';
@@ -14,7 +13,7 @@ export default function InstitutionsPage() {
   const db = useFirestore();
 
   const userDocRef = React.useMemo(() => (db && user?.uid ? doc(db, 'users', user.uid) : null), [db, user?.uid]);
-  const { data: profile, loading: profileLoading } = useDoc(userDocRef);
+  const { data: profile, isLoading: profileLoading } = useDoc(userDocRef);
 
   const isInstitution = profile?.role === 'institution' || profile?.role === 'university' || profile?.role === 'admin';
   const isLoading = authLoading || profileLoading;
