@@ -2,9 +2,8 @@
 "use client"
 
 import React from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { 
-  Building2, 
   Briefcase, 
   Stethoscope, 
   Wheat, 
@@ -18,14 +17,11 @@ import {
   Globe, 
   ArrowLeft, 
   ChevronRight,
-  Search,
   LayoutGrid
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { CAREER_FIELDS } from '@/services/data-service';
-import { AnimatedCounter } from '@/components/animated-counter';
 
 export default function InstitutionalSectorsPage() {
   // Mapping icons to fields for a more professional look
@@ -80,21 +76,6 @@ export default function InstitutionalSectorsPage() {
             </Card>
           </Link>
         ))}
-      </div>
-
-      <div className="max-w-2xl mx-auto">
-        <Card className="border-dashed bg-muted/30 border-muted-foreground/20 p-10 rounded-[2.5rem] text-center">
-          <div className="h-12 w-12 bg-white rounded-full flex items-center justify-center mx-auto mb-6 shadow-sm">
-            <Building2 className="h-6 w-6 text-primary" />
-          </div>
-          <h3 className="text-2xl font-headline font-bold mb-4">Search All Partners</h3>
-          <p className="text-muted-foreground mb-8">Want to browse the entire directory without filtering by sector?</p>
-          <Link href="/institutions/directory/all">
-            <Button size="lg" className="bg-primary text-primary-foreground font-bold px-10 h-14 rounded-2xl shadow-xl hover:scale-105 transition-all gap-2">
-              <Search className="h-5 w-5" /> View Full Directory
-            </Button>
-          </Link>
-        </Card>
       </div>
     </div>
   );
