@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { 
   Briefcase, 
@@ -29,7 +30,8 @@ import {
   FileText,
   ExternalLink,
   ChevronRight,
-  Upload
+  Upload,
+  Clock
 } from 'lucide-react';
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
 import { doc, collection, addDoc, query, where, serverTimestamp } from 'firebase/firestore';
@@ -67,6 +69,12 @@ export default function PigeonHolePage() {
     return query(collection(db, 'job_applications'), where('institutionOwnerUserId', '==', user.uid));
   }, [db, user?.uid, isUniversity]);
   const { data: applications, isLoading: appsLoading } = useCollection(applicationsQuery);
+
+  const issuesQuery = useMemoFirebase(() => {
+    if (!db || !user?.uid || isUniversity) return null;
+    return query(collection(db, 'institutional_issues'), where('institutionOwnerUserId', '==', user.uid));
+  }, [db, user?.uid, isUniversity]);
+  const { data: myIssues, isLoading: issuesLoading } = useCollection(issuesQuery);
 
   const studentsQuery = useMemoFirebase(() => {
     if (!db || !user?.uid || !isUniversity) return null;
@@ -503,12 +511,58 @@ export default function PigeonHolePage() {
                     </div>
                   </div>
                 </CardHeader>
-                <CardContent className="p-8">
-                  <div className="p-12 text-center bg-muted/20 rounded-[2rem] border-2 border-dashed">
-                    <AlertCircle className="h-12 w-12 text-muted-foreground/30 mx-auto mb-4" />
-                    <p className="text-muted-foreground font-bold">No active observations currently flagged.</p>
-                    <p className="text-xs text-muted-foreground mt-2 uppercase tracking-widest font-bold">System Status: Synchronized</p>
-                  </div>
+                <CardContent className="p-0">
+                  {issuesLoading ? (
+                    <div className="flex justify-center py-12"><Loader2 className="animate-spin h-8 w-8 text-primary" /></div>
+                  ) : myIssues && myIssues.length > 0 ? (
+                    <Table>
+                      <TableHeader className="bg-muted/10">
+                        <TableRow>
+                          <TableHead className="pl-8 font-bold uppercase tracking-widest text-[10px]">Date Posted</TableHead>
+                          <TableHead className="font-bold uppercase tracking-widest text-[10px]">Problem</TableHead>
+                          <TableHead className="font-bold uppercase tracking-widest text-[10px]">Solution</TableHead>
+                          <TableHead className="font-bold uppercase tracking-widest text-[10px]">Taken / Not Taken</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {myIssues.map((issue: any) => (
+                          <TableRow key={issue.id} className="hover:bg-primary/5 transition-colors border-muted/50">
+                            <TableCell className="pl-8">
+                              <div className="flex items-center gap-2 text-sm">
+                                <Clock className="h-3 w-3 text-muted-foreground" />
+                                {issue.postedAt?.toDate ? issue.postedAt.toDate().toLocaleDateString() : 'Recently'}
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <div className="space-y-1">
+                                <p className="font-bold text-foreground">{issue.title}</p>
+                                <p className="text-[10px] text-muted-foreground line-clamp-1">{issue.description}</p>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <p className="text-sm italic text-muted-foreground">
+                                {issue.solution || 'Awaiting vertical inquiry...'}
+                              </p>
+                            </TableCell>
+                            <TableCell>
+                              <Badge 
+                                variant={issue.status === 'Open' ? 'outline' : 'default'}
+                                className={issue.status === 'Open' ? 'border-muted-foreground/30 text-muted-foreground' : 'bg-green-500 hover:bg-green-600'}
+                              >
+                                {issue.status === 'Open' ? 'Not Taken' : 'Taken'}
+                              </Badge>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  ) : (
+                    <div className="p-12 text-center bg-muted/20 rounded-[2rem] border-2 border-dashed m-8">
+                      <AlertCircle className="h-12 w-12 text-muted-foreground/30 mx-auto mb-4" />
+                      <p className="text-muted-foreground font-bold">No active observations currently flagged.</p>
+                      <p className="text-xs text-muted-foreground mt-2 uppercase tracking-widest font-bold">System Status: Synchronized</p>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </TabsContent>
