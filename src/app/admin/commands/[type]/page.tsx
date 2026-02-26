@@ -1,4 +1,3 @@
-
 "use client"
 
 import React from 'react';
@@ -32,7 +31,8 @@ import {
   CheckCircle2,
   XCircle,
   MoreVertical,
-  ShieldAlert
+  ShieldAlert,
+  Settings
 } from 'lucide-react';
 import { 
   DropdownMenu,
@@ -40,6 +40,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
+import { AnimatedCounter } from '@/components/animated-counter';
 
 export default function AdminCommandDetailPage() {
   const { type } = useParams();
@@ -80,7 +81,7 @@ export default function AdminCommandDetailPage() {
       case 'users': return <Users className={iconClass} />;
       case 'institutions': return <Building2 className={iconClass} />;
       case 'jobs': return <Briefcase className={iconClass} />;
-      case 'reports': return <AlertTriangle className="h-10 w-10 text-destructive" />;
+      case 'reports': return <AlertTriangle className={iconClass} />;
       default: return <ShieldAlert className={iconClass} />;
     }
   };
@@ -108,7 +109,7 @@ export default function AdminCommandDetailPage() {
           </div>
           <div>
             <h1 className="text-4xl font-headline font-bold">{getTitle()}</h1>
-            <p className="text-muted-foreground">Managing {data?.length || 0} active platform records.</p>
+            <p className="text-muted-foreground">Managing <AnimatedCounter value={data?.length || 0} /> active platform records.</p>
           </div>
         </div>
         <Badge variant="outline" className="px-4 py-1 text-xs uppercase tracking-widest font-bold border-primary text-primary">

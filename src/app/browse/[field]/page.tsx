@@ -1,4 +1,3 @@
-
 "use client"
 
 import React from 'react';
@@ -11,6 +10,7 @@ import Link from 'next/link';
 import { JOBS as STATIC_JOBS, DISCIPLINE_MAPPING } from '@/services/data-service';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
+import { AnimatedCounter } from '@/components/animated-counter';
 
 export default function FieldJobsPage() {
   const { field } = useParams();
@@ -60,7 +60,7 @@ export default function FieldJobsPage() {
       <div className="mb-12">
         <h1 className="text-5xl font-headline font-bold mb-4">Recent {decodedField} Opportunities</h1>
         <p className="text-xl text-muted-foreground font-body">
-          {allJobs.length} active roles found in the {decodedField} sector.
+          <AnimatedCounter value={allJobs.length} /> active roles found in the {decodedField} sector.
         </p>
       </div>
 

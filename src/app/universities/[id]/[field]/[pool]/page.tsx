@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState } from 'react';
@@ -32,6 +31,7 @@ import { GraduationCap, ArrowLeft, Loader2, User, ExternalLink, Mail, Zap, Send,
 import Link from 'next/link';
 import { UNIVERSITIES } from '@/services/data-service';
 import { useToast } from '@/hooks/use-toast';
+import { AnimatedCounter } from '@/components/animated-counter';
 
 export default function StudentListingPage() {
   const { id, field, pool } = useParams();
@@ -154,7 +154,7 @@ export default function StudentListingPage() {
         </div>
         <div className="flex items-center gap-4">
           <Badge variant="outline" className="px-4 py-1 text-lg border-primary text-primary">
-            {students?.length || 0} Profiles Available
+            <AnimatedCounter value={students?.length || 0} /> Profiles Available
           </Badge>
           <Button variant="outline" className="gap-2" onClick={() => setIsDirectoryOpen(true)}>
             <List className="h-4 w-4" /> View Directory

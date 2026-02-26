@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { INSTITUTIONS, JOBS } from '@/services/data-service';
+import { AnimatedCounter } from '@/components/animated-counter';
 
 export default function InstitutionDetailPage() {
   const { id } = useParams();
@@ -75,7 +76,7 @@ export default function InstitutionDetailPage() {
             <h2 className="text-3xl font-headline font-bold flex items-center gap-3">
               <Briefcase className="h-8 w-8 text-primary" /> Active Vacancies
             </h2>
-            <Badge variant="secondary" className="px-4 py-1">{vacancies.length} Listings</Badge>
+            <Badge variant="secondary" className="px-4 py-1"><AnimatedCounter value={vacancies.length} /> Listings</Badge>
           </div>
 
           <div className="space-y-6">
