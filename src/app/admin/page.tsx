@@ -2,10 +2,8 @@
 "use client"
 
 import React from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
 import { 
   ShieldCheck, 
   Users, 
@@ -17,7 +15,6 @@ import {
   ChevronRight,
   ArrowUpRight
 } from 'lucide-react';
-import { JOBS, INSTITUTIONS } from '@/services/data-service';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 
@@ -53,13 +50,15 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* Stats Grid - Now interactive */}
+      {/* Stats Grid - Primary Command Center */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
         <StatsCard 
           icon={<Users className="text-blue-500" />} 
           label="Total Users" 
           value="12,482" 
           trend="+12%" 
+          isCommand
+          onClick={() => handleCommand('User Management')}
         />
         <StatsCard 
           icon={<Building2 className="text-primary" />} 
@@ -67,7 +66,7 @@ export default function AdminDashboard() {
           value="482" 
           trend="+5%" 
           isCommand
-          onClick={() => handleCommand('Institutions')}
+          onClick={() => handleCommand('Institutional Vetting')}
         />
         <StatsCard 
           icon={<Briefcase className="text-green-500" />} 
@@ -75,7 +74,7 @@ export default function AdminDashboard() {
           value="1,204" 
           trend="+18%" 
           isCommand
-          onClick={() => handleCommand('Active Jobs')}
+          onClick={() => handleCommand('Job Moderation')}
         />
         <StatsCard 
           icon={<AlertTriangle className="text-destructive" />} 
@@ -83,71 +82,14 @@ export default function AdminDashboard() {
           value="14" 
           trend="-2%" 
           isCommand
-          onClick={() => handleCommand('Pending Reports')}
+          onClick={() => handleCommand('Security Reports')}
         />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Recent Job Approvals */}
-        <Card className="lg:col-span-2 border-none shadow-sm rounded-2xl overflow-hidden">
-          <CardHeader className="bg-muted/30 border-b">
-            <CardTitle className="font-headline text-2xl">Recent Job Listings</CardTitle>
-            <CardDescription>Manage and moderate incoming job postings from institutions.</CardDescription>
-          </CardHeader>
-          <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="pl-6">Job Title</TableHead>
-                  <TableHead>Institution</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right pr-6">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {JOBS.slice(0, 5).map((job) => (
-                  <TableRow key={job.id} className="hover:bg-muted/20 transition-colors">
-                    <TableCell className="pl-6 font-bold">{job.title}</TableCell>
-                    <TableCell>{job.company}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">Active</Badge>
-                    </TableCell>
-                    <TableCell className="text-right pr-6">
-                      <Button variant="ghost" size="sm" className="font-bold text-primary">Review</Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-
-        {/* Institution Verification */}
-        <Card className="border-none shadow-sm rounded-2xl overflow-hidden">
-          <CardHeader className="bg-muted/30 border-b">
-            <CardTitle className="font-headline text-2xl">Vetting Queue</CardTitle>
-            <CardDescription>Institutions awaiting verification.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4 p-6">
-            {INSTITUTIONS.slice(0, 3).map((inst) => (
-              <div key={inst.id} className="flex items-center justify-between p-4 rounded-xl bg-muted/30 border border-muted hover:border-primary/20 transition-all group">
-                <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-lg bg-background flex items-center justify-center shadow-sm">
-                    <Building2 className="h-5 w-5 text-muted-foreground group-hover:text-primary transition-colors" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold leading-tight">{inst.name}</p>
-                    <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest mt-0.5">{inst.sector}</p>
-                  </div>
-                </div>
-                <Button size="sm" variant="outline" className="h-8 rounded-lg font-bold">Approve</Button>
-              </div>
-            ))}
-            <Button variant="link" className="w-full text-primary font-bold gap-2 pt-2">
-              View Full Queue <ChevronRight className="h-4 w-4" />
-            </Button>
-          </CardContent>
-        </Card>
+      <div className="bg-muted/20 border-2 border-dashed rounded-[3rem] p-24 text-center">
+        <ShieldCheck className="h-16 w-16 text-muted-foreground/20 mx-auto mb-6" />
+        <h3 className="text-2xl font-bold text-muted-foreground">Administrative Oversight Active</h3>
+        <p className="text-muted-foreground mt-2">Select a command above to manage specific platform verticals.</p>
       </div>
     </div>
   );
@@ -171,14 +113,14 @@ function StatsCard({
   return (
     <Card 
       className={cn(
-        "border-none shadow-sm transition-all group",
-        isCommand ? "cursor-pointer hover:shadow-xl hover:bg-muted/50 hover:-translate-y-1 active:scale-95" : ""
+        "border-none shadow-sm transition-all group overflow-hidden",
+        isCommand ? "cursor-pointer hover:shadow-xl hover:bg-white hover:-translate-y-1 active:scale-95" : ""
       )}
       onClick={onClick}
     >
       <CardContent className="p-6">
         <div className="flex items-center justify-between mb-4">
-          <div className="p-2 bg-muted rounded-lg group-hover:bg-white transition-colors">
+          <div className="p-2 bg-muted rounded-lg group-hover:bg-primary/10 transition-colors">
             {icon}
           </div>
           <div className="flex items-center gap-2">
@@ -195,7 +137,7 @@ function StatsCard({
         
         {isCommand && (
           <div className="mt-4 pt-4 border-t border-muted-foreground/10 flex items-center justify-between text-primary font-bold text-[10px] uppercase tracking-[0.2em] opacity-0 group-hover:opacity-100 transition-all">
-            Access Command <ChevronRight className="h-3 w-3" />
+            Execute Command <ChevronRight className="h-3 w-3" />
           </div>
         )}
       </CardContent>
