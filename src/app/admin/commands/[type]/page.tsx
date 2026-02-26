@@ -1,9 +1,10 @@
+
 "use client"
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, limit, orderBy } from 'firebase/firestore';
+import { collection, query, limit, orderBy, addDoc, serverTimestamp } from 'firebase/firestore';
 import { 
   Card, 
   CardContent, 
@@ -32,7 +33,9 @@ import {
   XCircle,
   MoreVertical,
   ShieldAlert,
-  Settings
+  Settings,
+  Plus,
+  Building
 } from 'lucide-react';
 import { 
   DropdownMenu,
@@ -40,12 +43,29 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogDescription, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogTrigger,
+  DialogFooter
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AnimatedCounter } from '@/components/animated-counter';
+import { CAREER_FIELDS, COUNTIES } from '@/services/data-service';
+import { useToast } from '@/hooks/use-toast';
 
 export default function AdminCommandDetailPage() {
   const { type } = useParams();
   const router = useRouter();
   const db = useFirestore();
+  const { toast } = useToast();
+  const [isAddOpen, setIsAddOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Determine collection based on command type
   const collectionName = React.useMemo(() => {
@@ -64,6 +84,42 @@ export default function AdminCommandDetailPage() {
   }, [db, collectionName]);
 
   const { data, isLoading } = useCollection(dataQuery);
+
+  const handleAddInstitution = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!db) return;
+
+    setIsSubmitting(true);
+    const formData = new FormData(e.currentTarget);
+    
+    const newEntity = {
+      name: formData.get('name'),
+      field: formData.get('field'),
+      county: formData.get('county'),
+      location: formData.get('location'),
+      description: formData.get('description'),
+      isAuthorized: true,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    };
+
+    try {
+      await addDoc(collection(db, 'institutions'), newEntity);
+      toast({
+        title: "Entity Authorized",
+        description: `${newEntity.name} is now available for registration in the network.`,
+      });
+      setIsAddOpen(false);
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Authorization Failed",
+        description: error.message,
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const getTitle = () => {
     switch (type) {
@@ -112,9 +168,60 @@ export default function AdminCommandDetailPage() {
             <p className="text-muted-foreground">Managing <AnimatedCounter value={data?.length || 0} /> active platform records.</p>
           </div>
         </div>
-        <Badge variant="outline" className="px-4 py-1 text-xs uppercase tracking-widest font-bold border-primary text-primary">
-          Live Administrative Feed
-        </Badge>
+        <div className="flex items-center gap-3">
+          {type === 'institutions' && (
+            <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
+              <DialogTrigger asChild>
+                <Button className="bg-primary text-primary-foreground font-bold gap-2 rounded-xl h-12 shadow-lg">
+                  <Plus className="h-4 w-4" /> Authorize New Entity
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[500px]">
+                <DialogHeader>
+                  <DialogTitle className="text-2xl font-headline font-bold">Authorize Institution</DialogTitle>
+                  <DialogDescription>Add a new organization to the vetted Samaritan registry.</DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleAddInstitution} className="space-y-4 pt-4">
+                  <div className="grid gap-2">
+                    <Label className="font-bold">Official Name</Label>
+                    <Input name="name" placeholder="e.g. Kenya Ports Authority" required />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="grid gap-2">
+                      <Label className="font-bold">Industry Vertical</Label>
+                      <select name="field" className="h-10 px-3 bg-muted rounded-md text-sm font-bold" required>
+                        {CAREER_FIELDS.map(f => <option key={f} value={f}>{f}</option>)}
+                      </select>
+                    </div>
+                    <div className="grid gap-2">
+                      <Label className="font-bold">County Hub</Label>
+                      <select name="county" className="h-10 px-3 bg-muted rounded-md text-sm font-bold" required>
+                        {COUNTIES.map(c => <option key={c} value={c}>{c}</option>)}
+                      </select>
+                    </div>
+                  </div>
+                  <div className="grid gap-2">
+                    <Label className="font-bold">Headquarters Location</Label>
+                    <Input name="location" placeholder="e.g. Kilindini, Mombasa" required />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label className="font-bold">Brief Description</Label>
+                    <Input name="description" placeholder="Role within the ecosystem..." required />
+                  </div>
+                  <DialogFooter className="pt-4">
+                    <Button type="submit" className="w-full h-12 font-bold" disabled={isSubmitting}>
+                      {isSubmitting ? <Loader2 className="animate-spin h-4 w-4 mr-2" /> : <ShieldAlert className="h-4 w-4 mr-2" />}
+                      Issue Access Authorization
+                    </Button>
+                  </DialogFooter>
+                </form>
+              </DialogContent>
+            </Dialog>
+          )}
+          <Badge variant="outline" className="px-4 py-1 text-xs uppercase tracking-widest font-bold border-primary text-primary">
+            Live Feed
+          </Badge>
+        </div>
       </div>
 
       <Card className="border-none shadow-2xl rounded-[2.5rem] overflow-hidden bg-white">
@@ -139,7 +246,7 @@ export default function AdminCommandDetailPage() {
                     <TableHead className="pl-8">Institution Name</TableHead>
                     <TableHead>Vertical</TableHead>
                     <TableHead>County</TableHead>
-                    <TableHead>Status</TableHead>
+                    <TableHead>Auth Status</TableHead>
                   </>
                 )}
                 {type === 'jobs' && (
@@ -178,7 +285,11 @@ export default function AdminCommandDetailPage() {
                         <TableCell className="pl-8 font-bold">{item.name}</TableCell>
                         <TableCell>{item.field || item.sector}</TableCell>
                         <TableCell>{item.county}</TableCell>
-                        <TableCell><Badge className="bg-blue-500 text-white border-none text-[9px]">Active Hub</Badge></TableCell>
+                        <TableCell>
+                          <Badge className={item.ownerUserId ? "bg-green-500 text-white border-none text-[9px]" : "bg-primary text-white border-none text-[9px]"}>
+                            {item.ownerUserId ? "Claimed" : "Authorized"}
+                          </Badge>
+                        </TableCell>
                       </>
                     )}
                     {type === 'jobs' && (
