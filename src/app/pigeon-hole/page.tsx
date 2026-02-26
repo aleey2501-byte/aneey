@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useState } from 'react';
@@ -25,10 +26,12 @@ import {
   Building2,
   Network,
   FileText,
-  Clock
+  Clock,
+  UserMinus,
+  Trash2
 } from 'lucide-react';
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
-import { doc, collection, addDoc, query, where, serverTimestamp } from 'firebase/firestore';
+import { doc, collection, addDoc, query, where, serverTimestamp, deleteDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { CAREER_FIELDS, COUNTIES, DISCIPLINE_MAPPING, INSTITUTIONS, UNIVERSITIES } from '@/services/data-service';
 import { AnimatedCounter } from '@/components/animated-counter';
@@ -66,6 +69,27 @@ export default function PigeonHolePage() {
     return query(collection(db, 'learner_profiles'), where('universityOwnerUserId', '==', user.uid));
   }, [db, user?.uid, isUniversity]);
   const { data: myStudents, isLoading: studentsLoading } = useCollection(studentsQuery);
+
+  const handleDelete = async (collectionName: string, id: string) => {
+    if (!db) return;
+    
+    const label = collectionName === 'learner_profiles' ? 'student profile' : 'job vacancy';
+    if (!window.confirm(`Are you sure you want to permanently remove this ${label}?`)) return;
+
+    try {
+      await deleteDoc(doc(db, collectionName, id));
+      toast({
+        title: "Record Removed",
+        description: "The data has been successfully deleted from the Samaritan network.",
+      });
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Deletion Failed",
+        description: error.message,
+      });
+    }
+  };
 
   const handlePostJob = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -164,9 +188,19 @@ export default function PigeonHolePage() {
           </div>
         </div>
         <div className="flex gap-4">
-          <Button variant="outline" className="h-12 px-6 rounded-xl border-primary/20 hover:bg-primary/5 font-bold">
-            <Settings className="h-4 w-4 mr-2" /> Portal Settings
-          </Button>
+          {isUniversity ? (
+            <Button 
+              variant="outline" 
+              className="h-12 px-6 rounded-xl border-destructive/20 hover:bg-destructive/5 text-destructive font-bold"
+              onClick={() => toast({ title: "Removal Mode", description: "Use the trash icons in the Learner Pool tab to remove profiles." })}
+            >
+              <UserMinus className="h-4 w-4 mr-2" /> Remove student
+            </Button>
+          ) : (
+            <Button variant="outline" className="h-12 px-6 rounded-xl border-primary/20 hover:bg-primary/5 font-bold">
+              <Settings className="h-4 w-4 mr-2" /> Portal Settings
+            </Button>
+          )}
           
           {isUniversity ? (
             <Dialog open={isStudentDialogOpen} onOpenChange={setIsStudentDialogOpen}>
@@ -374,7 +408,17 @@ export default function PigeonHolePage() {
                                 </div>
                               </div>
                             </div>
-                            <Button variant="ghost" className="h-10 px-6 font-bold hover:bg-primary/10 text-primary rounded-xl">Manage Listing</Button>
+                            <div className="flex items-center gap-2">
+                              <Button variant="ghost" className="h-10 px-6 font-bold hover:bg-primary/10 text-primary rounded-xl">Manage</Button>
+                              <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                className="h-10 w-10 text-destructive hover:bg-destructive/10 rounded-xl"
+                                onClick={() => handleDelete('job_vacancies', job.id)}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
                           </CardContent>
                         </Card>
                       );
@@ -414,7 +458,17 @@ export default function PigeonHolePage() {
                               </div>
                             </div>
                           </div>
-                          <Button variant="ghost" className="h-10 px-6 font-bold hover:bg-accent/10 text-accent rounded-xl">Edit Profile</Button>
+                          <div className="flex items-center gap-2">
+                            <Button variant="ghost" className="h-10 px-6 font-bold hover:bg-accent/10 text-accent rounded-xl">Edit</Button>
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="h-10 w-10 text-destructive hover:bg-destructive/10 rounded-xl"
+                              onClick={() => handleDelete('learner_profiles', student.id)}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
                         </CardContent>
                       </Card>
                     ))
@@ -475,7 +529,7 @@ export default function PigeonHolePage() {
                               onClick={() => setBroadcastStep('institutions')}
                             >
                               <div className="flex items-center gap-4">
-                                <div className="h-12 w-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                                <div className="h-12 w-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-colors">
                                   <Building2 className="h-6 w-6" />
                                 </div>
                                 <div className="text-left">
