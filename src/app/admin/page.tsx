@@ -10,7 +10,7 @@ import {
   Briefcase, 
   Settings, 
   UserPlus, 
-  AlertTriangle,
+  GraduationCap,
   ChevronRight,
   ArrowUpRight
 } from 'lucide-react';
@@ -77,12 +77,12 @@ export default function AdminDashboard() {
           onClick={() => handleCommand('jobs')}
         />
         <StatsCard 
-          icon={<AlertTriangle className="text-destructive" />} 
-          label="Pending Reports" 
-          value="14" 
-          trend="-2%" 
+          icon={<GraduationCap className="text-purple-500" />} 
+          label="Universities" 
+          value="72" 
+          trend="+2%" 
           isCommand
-          onClick={() => handleCommand('reports')}
+          onClick={() => handleCommand('universities')}
         />
       </div>
 

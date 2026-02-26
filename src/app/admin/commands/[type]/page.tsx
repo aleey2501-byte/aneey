@@ -1,10 +1,9 @@
-
 "use client"
 
 import React, { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, limit, orderBy, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, query, limit, addDoc, serverTimestamp } from 'firebase/firestore';
 import { 
   Card, 
   CardContent, 
@@ -28,7 +27,7 @@ import {
   Users, 
   Building2, 
   Briefcase, 
-  AlertTriangle,
+  GraduationCap,
   CheckCircle2,
   XCircle,
   MoreVertical,
@@ -54,7 +53,6 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AnimatedCounter } from '@/components/animated-counter';
 import { CAREER_FIELDS, COUNTIES } from '@/services/data-service';
 import { useToast } from '@/hooks/use-toast';
@@ -73,7 +71,7 @@ export default function AdminCommandDetailPage() {
       case 'users': return 'users';
       case 'institutions': return 'institutions';
       case 'jobs': return 'job_vacancies';
-      case 'reports': return 'institutional_issues';
+      case 'universities': return 'universities';
       default: return 'users';
     }
   }, [type]);
@@ -85,14 +83,24 @@ export default function AdminCommandDetailPage() {
 
   const { data, isLoading } = useCollection(dataQuery);
 
-  const handleAddInstitution = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleAddEntity = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!db) return;
 
     setIsSubmitting(true);
     const formData = new FormData(e.currentTarget);
+    const coll = type === 'universities' ? 'universities' : 'institutions';
     
-    const newEntity = {
+    const newEntity = type === 'universities' ? {
+      name: formData.get('name'),
+      category: formData.get('category'),
+      county: formData.get('county'),
+      location: formData.get('location'),
+      description: formData.get('description'),
+      isAuthorized: true,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    } : {
       name: formData.get('name'),
       field: formData.get('field'),
       county: formData.get('county'),
@@ -104,10 +112,10 @@ export default function AdminCommandDetailPage() {
     };
 
     try {
-      await addDoc(collection(db, 'institutions'), newEntity);
+      await addDoc(collection(db, coll), newEntity);
       toast({
         title: "Entity Authorized",
-        description: `${newEntity.name} is now available for registration in the network.`,
+        description: `${newEntity.name} is now available for registration in the Samaritan network.`,
       });
       setIsAddOpen(false);
     } catch (error: any) {
@@ -126,7 +134,7 @@ export default function AdminCommandDetailPage() {
       case 'users': return 'User Directory';
       case 'institutions': return 'Institutional Registry';
       case 'jobs': return 'Job Moderation Center';
-      case 'reports': return 'Security & Oversight';
+      case 'universities': return 'University Hub Registry';
       default: return 'System Oversight';
     }
   };
@@ -137,7 +145,7 @@ export default function AdminCommandDetailPage() {
       case 'users': return <Users className={iconClass} />;
       case 'institutions': return <Building2 className={iconClass} />;
       case 'jobs': return <Briefcase className={iconClass} />;
-      case 'reports': return <AlertTriangle className={iconClass} />;
+      case 'universities': return <GraduationCap className={iconClass} />;
       default: return <ShieldAlert className={iconClass} />;
     }
   };
@@ -169,29 +177,37 @@ export default function AdminCommandDetailPage() {
           </div>
         </div>
         <div className="flex items-center gap-3">
-          {type === 'institutions' && (
+          {(type === 'institutions' || type === 'universities') && (
             <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
               <DialogTrigger asChild>
                 <Button className="bg-primary text-primary-foreground font-bold gap-2 rounded-xl h-12 shadow-lg">
-                  <Plus className="h-4 w-4" /> Authorize New Entity
+                  <Plus className="h-4 w-4" /> Authorize New {type === 'universities' ? 'University' : 'Entity'}
                 </Button>
               </DialogTrigger>
               <DialogContent className="sm:max-w-[500px]">
                 <DialogHeader>
-                  <DialogTitle className="text-2xl font-headline font-bold">Authorize Institution</DialogTitle>
+                  <DialogTitle className="text-2xl font-headline font-bold">Authorize {type === 'universities' ? 'University' : 'Institution'}</DialogTitle>
                   <DialogDescription>Add a new organization to the vetted Samaritan registry.</DialogDescription>
                 </DialogHeader>
-                <form onSubmit={handleAddInstitution} className="space-y-4 pt-4">
+                <form onSubmit={handleAddEntity} className="space-y-4 pt-4">
                   <div className="grid gap-2">
                     <Label className="font-bold">Official Name</Label>
-                    <Input name="name" placeholder="e.g. Kenya Ports Authority" required />
+                    <Input name="name" placeholder={type === 'universities' ? "e.g. Nairobi University" : "e.g. Kenya Ports Authority"} required />
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="grid gap-2">
-                      <Label className="font-bold">Industry Vertical</Label>
-                      <select name="field" className="h-10 px-3 bg-muted rounded-md text-sm font-bold" required>
-                        {CAREER_FIELDS.map(f => <option key={f} value={f}>{f}</option>)}
-                      </select>
+                      <Label className="font-bold">{type === 'universities' ? 'Category' : 'Industry Vertical'}</Label>
+                      {type === 'universities' ? (
+                        <select name="category" className="h-10 px-3 bg-muted rounded-md text-sm font-bold" required>
+                          <option value="Public">Public</option>
+                          <option value="Private">Private</option>
+                          <option value="Constituent">Constituent</option>
+                        </select>
+                      ) : (
+                        <select name="field" className="h-10 px-3 bg-muted rounded-md text-sm font-bold" required>
+                          {CAREER_FIELDS.map(f => <option key={f} value={f}>{f}</option>)}
+                        </select>
+                      )}
                     </div>
                     <div className="grid gap-2">
                       <Label className="font-bold">County Hub</Label>
@@ -202,11 +218,11 @@ export default function AdminCommandDetailPage() {
                   </div>
                   <div className="grid gap-2">
                     <Label className="font-bold">Headquarters Location</Label>
-                    <Input name="location" placeholder="e.g. Kilindini, Mombasa" required />
+                    <Input name="location" placeholder="e.g. Westlands, Nairobi" required />
                   </div>
                   <div className="grid gap-2">
                     <Label className="font-bold">Brief Description</Label>
-                    <Input name="description" placeholder="Role within the ecosystem..." required />
+                    <Input name="description" placeholder="Mission and role within the ecosystem..." required />
                   </div>
                   <DialogFooter className="pt-4">
                     <Button type="submit" className="w-full h-12 font-bold" disabled={isSubmitting}>
@@ -249,19 +265,19 @@ export default function AdminCommandDetailPage() {
                     <TableHead>Auth Status</TableHead>
                   </>
                 )}
+                {type === 'universities' && (
+                  <>
+                    <TableHead className="pl-8">University Name</TableHead>
+                    <TableHead>Category</TableHead>
+                    <TableHead>County</TableHead>
+                    <TableHead>Auth Status</TableHead>
+                  </>
+                )}
                 {type === 'jobs' && (
                   <>
                     <TableHead className="pl-8">Vacancy Title</TableHead>
                     <TableHead>Institution</TableHead>
                     <TableHead>Field</TableHead>
-                    <TableHead>Status</TableHead>
-                  </>
-                )}
-                {type === 'reports' && (
-                  <>
-                    <TableHead className="pl-8">Issue Title</TableHead>
-                    <TableHead>Origin</TableHead>
-                    <TableHead>Priority</TableHead>
                     <TableHead>Status</TableHead>
                   </>
                 )}
@@ -292,24 +308,24 @@ export default function AdminCommandDetailPage() {
                         </TableCell>
                       </>
                     )}
+                    {type === 'universities' && (
+                      <>
+                        <TableCell className="pl-8 font-bold">{item.name}</TableCell>
+                        <TableCell>{item.category || 'Private'}</TableCell>
+                        <TableCell>{item.county}</TableCell>
+                        <TableCell>
+                          <Badge className={item.ownerUserId ? "bg-green-500 text-white border-none text-[9px]" : "bg-accent text-white border-none text-[9px]"}>
+                            {item.ownerUserId ? "Claimed" : "Authorized"}
+                          </Badge>
+                        </TableCell>
+                      </>
+                    )}
                     {type === 'jobs' && (
                       <>
                         <TableCell className="pl-8 font-bold">{item.title}</TableCell>
                         <TableCell className="text-primary font-medium">{item.company}</TableCell>
                         <TableCell>{item.field}</TableCell>
                         <TableCell><Badge variant="outline" className="text-[9px] border-green-500 text-green-600">Published</Badge></TableCell>
-                      </>
-                    )}
-                    {type === 'reports' && (
-                      <>
-                        <TableCell className="pl-8 font-bold">{item.title}</TableCell>
-                        <TableCell>{item.institution || 'System'}</TableCell>
-                        <TableCell>
-                          <Badge className={item.priority === 'High' ? 'bg-destructive text-white border-none' : 'bg-primary text-white border-none'}>
-                            {item.priority || 'Normal'}
-                          </Badge>
-                        </TableCell>
-                        <TableCell><Badge variant="outline" className="text-[9px] uppercase tracking-widest">{item.status || 'Pending'}</Badge></TableCell>
                       </>
                     )}
                     <TableCell className="text-right pr-8">
