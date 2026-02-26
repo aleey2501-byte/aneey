@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState, useEffect } from 'react';
@@ -56,7 +55,7 @@ export default function SignupPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!auth || !db) return;
+    if (!auth || !db || isLoading) return;
 
     if (password !== confirmPassword) {
       toast({
@@ -134,7 +133,7 @@ export default function SignupPage() {
   };
 
   const handleGoogleSignup = async () => {
-    if (!auth || !db) return;
+    if (!auth || !db || isLoading) return;
     setIsLoading(true);
     
     const provider = new GoogleAuthProvider();
@@ -162,11 +161,18 @@ export default function SignupPage() {
       });
       router.push('/dashboard');
     } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Google Sign-up Failed",
-        description: error.message || "Could not complete Google authentication.",
-      });
+      if (error.code === 'auth/popup-closed-by-user') {
+        toast({
+          title: "Sign-up Cancelled",
+          description: "The registration window was closed. Please try again.",
+        });
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Google Sign-up Failed",
+          description: error.message || "Could not complete Google authentication.",
+        });
+      }
     } finally {
       setIsLoading(false);
     }

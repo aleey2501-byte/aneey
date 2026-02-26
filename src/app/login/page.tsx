@@ -26,7 +26,7 @@ export default function LoginPage() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!auth) return;
+    if (!auth || isLoading) return;
     
     setIsLoading(true);
     try {
@@ -63,7 +63,7 @@ export default function LoginPage() {
   };
 
   const handleGoogleLogin = async () => {
-    if (!auth || !db) return;
+    if (!auth || !db || isLoading) return;
     setIsLoading(true);
     
     const provider = new GoogleAuthProvider();
@@ -97,11 +97,18 @@ export default function LoginPage() {
         router.push('/dashboard');
       }
     } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Google Sign-in Failed",
-        description: error.message || "Could not complete Google authentication.",
-      });
+      if (error.code === 'auth/popup-closed-by-user') {
+        toast({
+          title: "Sign-in Cancelled",
+          description: "The authentication window was closed. Please try again.",
+        });
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Google Sign-in Failed",
+          description: error.message || "Could not complete Google authentication.",
+        });
+      }
     } finally {
       setIsLoading(false);
     }
