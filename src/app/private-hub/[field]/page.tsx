@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useState } from 'react';
@@ -34,7 +35,8 @@ import {
   Users2,
   Plus,
   ArrowRight,
-  AlertTriangle
+  AlertTriangle,
+  GraduationCap
 } from 'lucide-react';
 import { useUser, useDoc, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { JOBS, INSTITUTIONAL_ISSUES, INSTITUTIONS as STATIC_INSTITUTIONS } from '@/services/data-service';
@@ -67,7 +69,7 @@ export default function SecureVerticalHubPage() {
   const userDocRef = useMemoFirebase(() => (db && user?.uid ? doc(db, 'users', user.uid) : null), [db, user?.uid]);
   const { data: profile, isLoading: profileLoading } = useDoc(userDocRef);
 
-  // Fetch registered institutions for this vertical from the dedicated institutions collection
+  // Fetch registered institutions for this vertical
   const institutionsQuery = useMemoFirebase(() => {
     if (!db || !decodedField) return null;
     return query(
@@ -77,6 +79,18 @@ export default function SecureVerticalHubPage() {
   }, [db, decodedField]);
 
   const { data: registeredInstitutions } = useCollection(institutionsQuery);
+
+  // Fetch registered universities specialized in this vertical
+  const universitiesQuery = useMemoFirebase(() => {
+    if (!db || !decodedField) return null;
+    // Check if the specializedFields array contains the current decodedField
+    return query(
+      collection(db, 'universities'),
+      where('specializedFields', 'array-contains', decodedField)
+    );
+  }, [db, decodedField]);
+
+  const { data: registeredUniversities } = useCollection(universitiesQuery);
 
   // Fetch existing groups for this user in this vertical
   const myGroupsQuery = useMemoFirebase(() => {
@@ -105,22 +119,23 @@ export default function SecureVerticalHubPage() {
   const instNames = fieldInstitutions.map(i => i.name.toLowerCase());
   const fieldIssues = INSTITUTIONAL_ISSUES.filter(issue => instNames.includes(issue.institution.toLowerCase()));
 
-  const startDirectChat = async (targetInst: any) => {
+  const startDirectChat = async (targetEntity: any, type: 'i2i' | 'i2u') => {
     if (!user || !db) return;
-    const chatId = [user.uid, targetInst.ownerUserId].sort().join('_');
+    const targetUid = targetEntity.ownerUserId;
+    const chatId = [user.uid, targetUid].sort().join('_');
     const chatRef = doc(db, 'conversations', chatId);
 
     try {
       await setDoc(chatRef, {
         members: {
           [user.uid]: true,
-          [targetInst.ownerUserId]: true
+          [targetUid]: true
         },
         participantNames: {
           [user.uid]: profile?.name || user.displayName || 'Vetted Member',
-          [targetInst.name]: targetInst.name
+          [targetUid]: targetEntity.name
         },
-        type: 'i2i',
+        type: type,
         field: decodedField,
         updatedAt: serverTimestamp()
       }, { merge: true });
@@ -147,7 +162,9 @@ export default function SecureVerticalHubPage() {
       selectedForGroup.forEach(id => {
         members[id] = true;
         const inst = registeredInstitutions?.find(i => i.ownerUserId === id);
+        const uni = registeredUniversities?.find(u => u.ownerUserId === id);
         if (inst) participantNames[id] = inst.name;
+        else if (uni) participantNames[id] = uni.name;
       });
 
       const newChatRef = await addDoc(collection(db, 'conversations'), {
@@ -206,7 +223,7 @@ export default function SecureVerticalHubPage() {
     );
   }
 
-  const isMemberUser = profile?.role === 'admin' || profile?.field === decodedField;
+  const isMemberUser = profile?.role === 'admin' || (profile?.role === 'institution' && profile?.field === decodedField) || (profile?.role === 'university' && profile?.specializedFields?.includes(decodedField));
   const isWrongHub = profile?.role === 'institution' && profile?.field && profile?.field !== decodedField;
 
   if (!user || !isMemberUser) {
@@ -304,8 +321,8 @@ export default function SecureVerticalHubPage() {
                       <Button variant="outline" className="h-28 text-xl font-bold gap-6 justify-start p-8 group border-muted rounded-3xl hover:border-primary hover:bg-primary/5 transition-all" onClick={() => setDiscussionStep('direct')}>
                         <div className="h-14 w-14 bg-primary/10 rounded-2xl flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-all duration-500"><Building2 className="h-8 w-8" /></div>
                         <div className="text-left">
-                          <p>1-on-1 Discussion</p>
-                          <p className="text-sm font-normal text-muted-foreground mt-1">Direct secure line to a single verified institution.</p>
+                          <p>Direct Channel</p>
+                          <p className="text-sm font-normal text-muted-foreground mt-1">1-on-1 line to a verified Institution or University.</p>
                         </div>
                       </Button>
                       <Button variant="outline" className="h-28 text-xl font-bold gap-6 justify-start p-8 group border-muted rounded-3xl hover:border-accent hover:bg-accent/5 transition-all" onClick={() => setDiscussionStep('create-group')}>
@@ -326,24 +343,45 @@ export default function SecureVerticalHubPage() {
                   )}
 
                   {discussionStep === 'direct' && (
-                    <div className="space-y-4">
+                    <div className="space-y-6">
                       <Button variant="ghost" size="sm" className="mb-2 gap-2 text-primary font-bold" onClick={() => setDiscussionStep('options')}><ArrowLeft className="h-4 w-4" /> Back to Options</Button>
-                      <div className="grid gap-3">
-                        {registeredInstitutions?.map((inst: any) => (
-                          <Card key={inst.id} className="hover:border-primary/50 transition-all cursor-pointer group rounded-2xl border-muted" onClick={() => startDirectChat(inst)}>
-                            <CardContent className="p-5 flex items-center justify-between">
-                              <div className="flex items-center gap-4">
-                                <div className="h-12 w-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-all"><Building2 className="h-6 w-6" /></div>
-                                <div>
-                                  <h4 className="font-bold text-lg">{inst.name}</h4>
-                                  <p className="text-xs text-muted-foreground flex items-center gap-1 font-medium uppercase tracking-widest"><MapPin className="h-3 w-3" /> {inst.location}</p>
+                      
+                      <div className="space-y-4">
+                        <h4 className="font-bold text-xs uppercase tracking-widest text-muted-foreground">Registered Institutions</h4>
+                        <div className="grid gap-3">
+                          {registeredInstitutions?.map((inst: any) => (
+                            <Card key={inst.id} className="hover:border-primary/50 transition-all cursor-pointer group rounded-2xl border-muted" onClick={() => startDirectChat(inst, 'i2i')}>
+                              <CardContent className="p-5 flex items-center justify-between">
+                                <div className="flex items-center gap-4">
+                                  <div className="h-12 w-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-all"><Building2 className="h-6 w-6" /></div>
+                                  <div>
+                                    <h4 className="font-bold text-lg">{inst.name}</h4>
+                                    <p className="text-xs text-muted-foreground flex items-center gap-1 font-medium uppercase tracking-widest"><MapPin className="h-3 w-3" /> {inst.location}</p>
+                                  </div>
                                 </div>
-                              </div>
-                              <div className="h-10 w-10 bg-muted rounded-full flex items-center justify-center group-hover:bg-primary/10 transition-all"><ArrowRight className="h-5 w-5 text-muted-foreground group-hover:text-primary transition-all" /></div>
-                            </CardContent>
-                          </Card>
-                        ))}
-                        {(!registeredInstitutions || registeredInstitutions.length === 0) && <p className="text-center py-12 text-muted-foreground font-bold">No other verified institutions in this vertical yet.</p>}
+                                <ArrowRight className="h-5 w-5 text-muted-foreground group-hover:text-primary transition-all" />
+                              </CardContent>
+                            </Card>
+                          ))}
+                        </div>
+
+                        <h4 className="font-bold text-xs uppercase tracking-widest text-accent mt-8">Academic Hubs (Universities)</h4>
+                        <div className="grid gap-3">
+                          {registeredUniversities?.map((uni: any) => (
+                            <Card key={uni.id} className="hover:border-accent/50 transition-all cursor-pointer group rounded-2xl border-muted" onClick={() => startDirectChat(uni, 'i2u')}>
+                              <CardContent className="p-5 flex items-center justify-between">
+                                <div className="flex items-center gap-4">
+                                  <div className="h-12 w-12 bg-accent/10 rounded-xl flex items-center justify-center text-accent group-hover:bg-accent group-hover:text-white transition-all"><GraduationCap className="h-6 w-6" /></div>
+                                  <div>
+                                    <h4 className="font-bold text-lg">{uni.name}</h4>
+                                    <p className="text-xs text-muted-foreground flex items-center gap-1 font-medium uppercase tracking-widest"><MapPin className="h-3 w-3" /> {uni.location}</p>
+                                  </div>
+                                </div>
+                                <ArrowRight className="h-5 w-5 text-muted-foreground group-hover:text-accent transition-all" />
+                              </CardContent>
+                            </Card>
+                          ))}
+                        </div>
                       </div>
                     </div>
                   )}
@@ -364,12 +402,15 @@ export default function SecureVerticalHubPage() {
                       <div className="space-y-4">
                         <Label className="font-bold text-lg">Select Partners to Invite</Label>
                         <div className="grid gap-3 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
-                          {registeredInstitutions?.filter(i => i.ownerUserId !== user?.uid).map((inst: any) => (
+                          {/* Mix Institutions and Universities in invite list */}
+                          {[...(registeredInstitutions || []), ...(registeredUniversities || [])].filter(i => i.ownerUserId !== user?.uid).map((inst: any) => (
                             <div key={inst.id} className="flex items-center space-x-4 p-4 rounded-2xl border hover:bg-primary/5 transition-all cursor-pointer border-muted">
                               <Checkbox id={inst.id} checked={selectedForGroup.includes(inst.ownerUserId)} onCheckedChange={() => toggleParticipant(inst.ownerUserId)} className="h-6 w-6 rounded-md" />
                               <label htmlFor={inst.id} className="flex-1 flex items-center justify-between cursor-pointer">
                                 <span className="font-bold text-lg">{inst.name}</span>
-                                <Badge variant="outline" className="text-[10px] uppercase font-bold tracking-widest border-muted-foreground/20">{inst.county}</Badge>
+                                <Badge variant="outline" className="text-[9px] uppercase font-bold tracking-widest border-muted-foreground/20">
+                                  {inst.field ? 'Institution' : 'University'}
+                                </Badge>
                               </label>
                             </div>
                           ))}
@@ -401,7 +442,7 @@ export default function SecureVerticalHubPage() {
                                       </div>
                                     </div>
                                   </div>
-                                  <div className="h-10 w-10 bg-muted rounded-full flex items-center justify-center group-hover:bg-primary/10 transition-all"><ArrowRight className="h-5 w-5 text-muted-foreground group-hover:text-primary transition-all" /></div>
+                                  <ArrowRight className="h-5 w-5 text-muted-foreground group-hover:text-primary transition-all" />
                                 </CardContent>
                               </Card>
                             ))}
@@ -546,12 +587,12 @@ export default function SecureVerticalHubPage() {
                 </div>
                 <div className="flex justify-between items-end border-b border-white/20 pb-6">
                   <div className="space-y-1">
-                    <span className="text-xs opacity-80 font-bold uppercase tracking-widest">Vetted Members</span>
+                    <span className="text-xs opacity-80 font-bold uppercase tracking-widest">Academic Hubs</span>
                     <p className="text-5xl font-headline font-bold">
-                      <AnimatedCounter value="1,204" />
+                      <AnimatedCounter value={registeredUniversities?.length || 0} />
                     </p>
                   </div>
-                  <div className="h-12 w-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-md"><Users className="h-6 w-6" /></div>
+                  <div className="h-12 w-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-md"><GraduationCap className="h-6 w-6" /></div>
                 </div>
                 <div className="pt-4">
                   <Button className="w-full bg-white text-primary font-bold h-14 rounded-2xl shadow-xl hover:bg-white/90 uppercase tracking-widest text-xs">Download Vertical Report</Button>
@@ -567,17 +608,20 @@ export default function SecureVerticalHubPage() {
                 <CardDescription className="font-bold text-[10px] uppercase tracking-widest text-muted-foreground mt-2">Verified Real-time Presence</CardDescription>
               </CardHeader>
               <CardContent className="p-0 space-y-6">
-                {[1, 2, 3, 4, 5].map(i => (
-                  <div key={i} className="flex items-center gap-4 p-3 rounded-2xl hover:bg-muted/30 transition-all cursor-pointer group">
+                {/* Dynamically list registered partners first */}
+                {[...(registeredInstitutions || []), ...(registeredUniversities || [])].slice(0, 5).map((partner: any) => (
+                  <div key={partner.id} className="flex items-center gap-4 p-3 rounded-2xl hover:bg-muted/30 transition-all cursor-pointer group">
                     <div className="relative">
-                      <div className="h-12 w-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center text-lg font-bold group-hover:bg-primary group-hover:text-white transition-all">
-                        {String.fromCharCode(64 + i)}
+                      <div className={`h-12 w-12 rounded-2xl flex items-center justify-center text-white font-bold group-hover:scale-110 transition-all shadow-sm ${partner.specializedFields ? 'bg-accent' : 'bg-primary'}`}>
+                        {partner.specializedFields ? <GraduationCap className="h-6 w-6" /> : <Building2 className="h-6 w-6" />}
                       </div>
                       <div className="absolute -bottom-1 -right-1 h-4 w-4 bg-green-500 border-2 border-white rounded-full shadow-sm" />
                     </div>
                     <div className="flex-1">
-                      <p className="text-lg font-bold group-hover:text-primary transition-colors">Vertical Lead {i}</p>
-                      <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">Institutional Delegate • Online</p>
+                      <p className="text-lg font-bold group-hover:text-primary transition-colors line-clamp-1">{partner.name}</p>
+                      <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">
+                        {partner.specializedFields ? 'Academic Partner' : 'Industry Partner'} • Online
+                      </p>
                     </div>
                   </div>
                 ))}

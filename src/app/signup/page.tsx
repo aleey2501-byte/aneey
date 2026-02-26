@@ -9,16 +9,23 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { PhoenixLogo } from '@/components/icons/phoenix-logo';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Loader2, Chrome, Building2, MapPin, ShieldCheck, AlertCircle, GraduationCap, CheckCircle2 } from 'lucide-react';
+import { Loader2, Chrome, Building2, MapPin, ShieldCheck, AlertCircle, GraduationCap, CheckCircle2, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
 import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { useAuth, useFirestore, useUser, useDoc, useMemoFirebase } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
-import { CAREER_FIELDS, COUNTIES } from '@/services/data-service';
+import { CAREER_FIELDS, COUNTIES, UNIVERSITIES as STATIC_UNIVERSITIES } from '@/services/data-service';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
 export default function SignupPage() {
   const searchParams = useSearchParams();
@@ -38,6 +45,9 @@ export default function SignupPage() {
   const [location, setLocation] = useState('');
   const [county, setCounty] = useState(COUNTIES[0]);
   const [bio, setBio] = useState('');
+  
+  // University specific claiming
+  const [selectedStaticUniId, setSelectedStaticUniId] = useState<string>('none');
 
   const auth = useAuth();
   const db = useFirestore();
@@ -61,6 +71,19 @@ export default function SignupPage() {
     setSelectedCourses(prev => 
       prev.includes(course) ? prev.filter(c => c !== course) : [...prev, course]
     );
+  };
+
+  const handleStaticUniSelect = (val: string) => {
+    setSelectedStaticUniId(val);
+    if (val !== 'none') {
+      const uni = STATIC_UNIVERSITIES.find(u => u.id === val);
+      if (uni) {
+        setName(uni.name);
+        setLocation(uni.location);
+        setCounty(uni.county);
+        setSelectedCourses(uni.specializedFields || []);
+      }
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -102,6 +125,7 @@ export default function SignupPage() {
         location: location,
         county: county,
         bio: bio,
+        staticId: role === 'university' ? selectedStaticUniId : null,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
@@ -126,12 +150,13 @@ export default function SignupPage() {
           ownerUserId: user.uid,
           id: user.uid,
           name: name,
-          category: 'Private', // Default for registered hubs
+          category: 'Private', // Registered hubs are treated as Private Managed Hubs
           specializedFields: selectedCourses,
           location: location,
           county: county,
           description: bio,
           contactEmail: email,
+          staticId: selectedStaticUniId !== 'none' ? selectedStaticUniId : null,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
@@ -244,6 +269,26 @@ export default function SignupPage() {
           </Tabs>
 
           <form onSubmit={handleSubmit} className="space-y-8">
+            {role === 'university' && (
+              <div className="space-y-4 p-6 bg-accent/5 rounded-2xl border border-accent/10 mb-8">
+                <Label className="font-bold flex items-center gap-2 text-accent">
+                  <Search className="h-4 w-4" /> Link to Existing University Registry
+                </Label>
+                <Select value={selectedStaticUniId} onValueChange={handleStaticUniSelect}>
+                  <SelectTrigger className="h-12 border-accent/20 bg-white">
+                    <SelectValue placeholder="Is your university already in our list?" />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-[300px]">
+                    <SelectItem value="none">Create New University Profile</SelectItem>
+                    {STATIC_UNIVERSITIES.map(u => (
+                      <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest italic">Linking will pre-populate your official details from the Kenyan academic registry.</p>
+              </div>
+            )}
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <Label htmlFor="name" className="font-bold">
@@ -337,7 +382,7 @@ export default function SignupPage() {
                   ) : (
                     <div className="space-y-2 md:col-span-2">
                       <Label className="font-bold flex items-center gap-2">
-                        <GraduationCap className="h-4 w-4 text-accent" /> Courses/Fields Offered
+                        <GraduationCap className="h-4 w-4 text-accent" /> Academic Specializations
                       </Label>
                       <div className="border border-muted rounded-xl p-4 bg-background">
                         <ScrollArea className="h-48 pr-4">

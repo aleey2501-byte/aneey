@@ -21,7 +21,25 @@ export default function UniversityHubPage() {
   const { data: dbUniversities, isLoading } = useCollection(universitiesRef);
 
   const filteredUniversities = useMemo(() => {
-    const combined = [...STATIC_UNIVERSITIES, ...(dbUniversities || [])];
+    // 1. Create a Map using name as key to de-duplicate. DB records overwrite static ones.
+    const uniMap = new Map<string, UniversityData>();
+    
+    // Add static ones first
+    STATIC_UNIVERSITIES.forEach(u => uniMap.set(u.name.toLowerCase(), u));
+    
+    // Add/Overwrite with live DB records
+    if (dbUniversities) {
+      dbUniversities.forEach((u: any) => {
+        uniMap.set(u.name.toLowerCase(), {
+          ...u,
+          id: u.id, // Use Firestore ID
+          category: u.category || 'Private'
+        });
+      });
+    }
+
+    const combined = Array.from(uniMap.values());
+    
     return combined.filter(uni => 
       uni.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       uni.location.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -153,7 +171,7 @@ function UniversityCard({ uni }: { uni: UniversityData }) {
     <Card className="group hover:shadow-2xl transition-all border-muted/50 rounded-3xl overflow-hidden hover:-translate-y-1">
       <CardHeader className="pb-4">
         <div className="flex justify-between items-start gap-4">
-          <CardTitle className="text-xl font-headline font-bold leading-tight group-hover:text-primary transition-colors">{uni.name}</CardTitle>
+          <CardTitle className="text-xl font-headline font-bold leading-tight group-hover:text-primary transition-colors line-clamp-2">{uni.name}</CardTitle>
           <div className="h-10 w-10 shrink-0 bg-muted rounded-xl flex items-center justify-center">
             <GraduationCap className="h-5 w-5 text-muted-foreground" />
           </div>
@@ -163,13 +181,15 @@ function UniversityCard({ uni }: { uni: UniversityData }) {
         </div>
       </CardHeader>
       <CardContent>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Badge variant="secondary" className="bg-muted/50 text-[10px] font-bold uppercase tracking-wider">
             {uni.category} Hub
           </Badge>
-          <Badge variant="outline" className="text-[10px] uppercase tracking-wider border-muted">
-            Accredited
-          </Badge>
+          {uni.id.length > 5 && (
+            <Badge className="bg-green-500/10 text-green-600 border-none text-[9px] font-bold uppercase tracking-widest">
+              Live Hub Verified
+            </Badge>
+          )}
         </div>
       </CardContent>
       <CardFooter className="pt-0">
