@@ -126,7 +126,7 @@ export function Navbar() {
         </nav>
 
         <div className="flex items-center gap-4">
-          {user ? (
+          {mounted && user ? (
             <div className="flex items-center gap-2">
                <Link href="/dashboard">
                 <Button variant="ghost" className="gap-2">
@@ -140,7 +140,7 @@ export function Navbar() {
                 </Button>
               </Link>
             </div>
-          ) : (
+          ) : mounted ? (
             <>
               <Link href="/login">
                 <Button variant="ghost" className="hidden sm:flex gap-2">
@@ -154,7 +154,7 @@ export function Navbar() {
                 </Button>
               </Link>
             </>
-          )}
+          ) : null}
         </div>
       </div>
     </header>
