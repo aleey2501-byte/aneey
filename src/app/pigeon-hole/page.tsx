@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState } from 'react';
@@ -37,6 +36,7 @@ import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@
 import { doc, collection, addDoc, query, where, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { CAREER_FIELDS, COUNTIES, DISCIPLINE_MAPPING, INSTITUTIONS, UNIVERSITIES } from '@/services/data-service';
+import { AnimatedCounter } from '@/components/animated-counter';
 
 export default function PigeonHolePage() {
   const { user } = useUser();
@@ -322,7 +322,9 @@ export default function PigeonHolePage() {
               <div className="flex justify-between items-center p-4 bg-white rounded-2xl shadow-sm">
                 <div className="space-y-1">
                   <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">{isUniversity ? 'Managed Profiles' : 'Active Listings'}</p>
-                  <p className="text-3xl font-headline font-bold text-primary">{isUniversity ? (myStudents?.length || 0) : (myJobs?.length || 0)}</p>
+                  <p className="text-3xl font-headline font-bold text-primary">
+                    <AnimatedCounter value={isUniversity ? (myStudents?.length || 0) : (myJobs?.length || 0)} />
+                  </p>
                 </div>
                 <div className={`h-10 w-10 ${isUniversity ? 'bg-accent/10 text-accent' : 'bg-primary/10 text-primary'} rounded-full flex items-center justify-center`}>
                   {isUniversity ? <Users className="h-5 w-5" /> : <Briefcase className="h-5 w-5" />}
@@ -331,7 +333,9 @@ export default function PigeonHolePage() {
               <div className="flex justify-between items-center p-4 bg-white rounded-2xl shadow-sm">
                 <div className="space-y-1">
                   <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Applications</p>
-                  <p className="text-3xl font-headline font-bold text-accent">{applications?.length || 0}</p>
+                  <p className="text-3xl font-headline font-bold text-accent">
+                    <AnimatedCounter value={applications?.length || 0} />
+                  </p>
                 </div>
                 <div className="h-10 w-10 bg-accent/10 text-accent rounded-full flex items-center justify-center">
                   <FileText className="h-5 w-5" />
@@ -384,7 +388,9 @@ export default function PigeonHolePage() {
                                 <div className="flex gap-4 text-xs font-bold text-muted-foreground uppercase tracking-wider">
                                   <span>{job.field}</span>
                                   <span className="text-primary">•</span>
-                                  <span className="flex items-center gap-1 text-accent"><FileText className="h-3 w-3" /> {jobApps.length} Applicants</span>
+                                  <span className="flex items-center gap-1 text-accent">
+                                    <FileText className="h-3 w-3" /> <AnimatedCounter value={jobApps.length} /> Applicants
+                                  </span>
                                   <Badge variant="outline" className="text-[10px] border-primary/20 text-primary">{job.status}</Badge>
                                 </div>
                               </div>

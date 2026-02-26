@@ -1,4 +1,3 @@
-
 'use client';
 
 import React from 'react';
@@ -23,6 +22,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { JOBS } from '@/services/data-service';
+import { AnimatedCounter } from '@/components/animated-counter';
 
 export default function UserDashboard() {
   const { user, loading: authLoading } = useUser();
@@ -123,11 +123,15 @@ export default function UserDashboard() {
                   <>
                     <div className="flex justify-between items-center text-sm">
                       <span className="text-muted-foreground">Applications sent</span>
-                      <span className="font-bold">{applications?.length || 0}</span>
+                      <span className="font-bold">
+                        <AnimatedCounter value={applications?.length || 0} />
+                      </span>
                     </div>
                     <div className="flex justify-between items-center text-sm">
                       <span className="text-muted-foreground">Profile completion</span>
-                      <span className="font-bold text-primary">85%</span>
+                      <span className="font-bold text-primary">
+                        <AnimatedCounter value="85%" />
+                      </span>
                     </div>
                   </>
                 ) : (

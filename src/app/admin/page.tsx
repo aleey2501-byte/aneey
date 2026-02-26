@@ -1,4 +1,3 @@
-
 "use client"
 
 import React from 'react';
@@ -18,6 +17,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { AnimatedCounter } from '@/components/animated-counter';
 
 export default function AdminDashboard() {
   const router = useRouter();
@@ -125,14 +125,16 @@ function StatsCard({
           </div>
           <div className="flex items-center gap-2">
             <span className={`text-xs font-bold ${trend.startsWith('+') ? 'text-green-600' : 'text-destructive'}`}>
-              {trend}
+              <AnimatedCounter value={trend} />
             </span>
             {isCommand && (
               <ArrowUpRight className="h-3 w-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-all" />
             )}
           </div>
         </div>
-        <h3 className="text-3xl font-headline font-bold mb-1 group-hover:text-primary transition-colors">{value}</h3>
+        <h3 className="text-3xl font-headline font-bold mb-1 group-hover:text-primary transition-colors">
+          <AnimatedCounter value={value} />
+        </h3>
         <p className="text-sm text-muted-foreground font-medium uppercase tracking-widest text-[10px]">{label}</p>
         
         {isCommand && (

@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState } from 'react';
@@ -43,6 +42,7 @@ import { doc, collection, query, where, setDoc, serverTimestamp, addDoc } from '
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { Checkbox } from '@/components/ui/checkbox';
+import { AnimatedCounter } from '@/components/animated-counter';
 
 export default function SecureVerticalHubPage() {
   const { field } = useParams();
@@ -172,7 +172,7 @@ export default function SecureVerticalHubPage() {
 
   const handleEnterGroup = (chat: any) => {
     if (chat.password) {
-      setActiveGroupToVerify(chat);
+      setActiveGroupToEnter(chat);
       setIsPasswordVerifyOpen(true);
     } else {
       router.push(`/institutions/chat/${chat.id}`);
@@ -459,7 +459,9 @@ export default function SecureVerticalHubPage() {
                     </div>
                     <CardDescription className="text-muted-foreground text-lg">Internal opportunities shared exclusively within the {decodedField} vertical.</CardDescription>
                   </div>
-                  <Badge variant="outline" className="border-primary/40 text-primary bg-primary/5 px-6 py-2 rounded-full font-bold text-lg shadow-sm">{fieldJobs.length} Stealth Listings</Badge>
+                  <Badge variant="outline" className="border-primary/40 text-primary bg-primary/5 px-6 py-2 rounded-full font-bold text-lg shadow-sm">
+                    <AnimatedCounter value={fieldJobs.length} /> Stealth Listings
+                  </Badge>
                 </div>
               </CardHeader>
               <CardContent className="p-0">
@@ -536,14 +538,18 @@ export default function SecureVerticalHubPage() {
                 <div className="flex justify-between items-end border-b border-white/20 pb-6">
                   <div className="space-y-1">
                     <span className="text-xs opacity-80 font-bold uppercase tracking-widest">Active Institutions</span>
-                    <p className="text-5xl font-headline font-bold">{(registeredInstitutions?.length || 0) + fieldInstitutions.length}</p>
+                    <p className="text-5xl font-headline font-bold">
+                      <AnimatedCounter value={(registeredInstitutions?.length || 0) + fieldInstitutions.length} />
+                    </p>
                   </div>
                   <div className="h-12 w-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-md"><Building2 className="h-6 w-6" /></div>
                 </div>
                 <div className="flex justify-between items-end border-b border-white/20 pb-6">
                   <div className="space-y-1">
                     <span className="text-xs opacity-80 font-bold uppercase tracking-widest">Vetted Members</span>
-                    <p className="text-5xl font-headline font-bold">1,204</p>
+                    <p className="text-5xl font-headline font-bold">
+                      <AnimatedCounter value="1,204" />
+                    </p>
                   </div>
                   <div className="h-12 w-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-md"><Users className="h-6 w-6" /></div>
                 </div>

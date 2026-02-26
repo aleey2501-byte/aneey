@@ -1,4 +1,3 @@
-
 "use client"
 
 import React from 'react';
@@ -14,6 +13,7 @@ import { ArrowLeft, MapPin, Briefcase, GraduationCap, ChevronRight } from 'lucid
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { CAREER_FIELDS, DISCIPLINE_MAPPING } from '@/services/data-service';
+import { AnimatedCounter } from '@/components/animated-counter';
 
 export default function CountyHubPage() {
   const { countyName } = useParams();
@@ -83,11 +83,15 @@ export default function CountyHubPage() {
             <CardContent className="p-0 space-y-6">
               <div className="space-y-2">
                 <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Active Institutions</p>
-                <p className="text-3xl font-headline font-bold">42</p>
+                <p className="text-3xl font-headline font-bold">
+                  <AnimatedCounter value="42" />
+                </p>
               </div>
               <div className="space-y-2">
                 <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Open Vacancies</p>
-                <p className="text-3xl font-headline font-bold text-primary">124</p>
+                <p className="text-3xl font-headline font-bold text-primary">
+                  <AnimatedCounter value="124" />
+                </p>
               </div>
               <div className="pt-6 border-t border-muted-foreground/10">
                 <Button className="w-full bg-foreground text-background font-bold h-12 rounded-xl">Download County Report</Button>
