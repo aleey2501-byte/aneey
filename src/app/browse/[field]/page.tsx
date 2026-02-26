@@ -17,14 +17,14 @@ export default function FieldJobsPage() {
   const decodedField = decodeURIComponent(field as string);
   const db = useFirestore();
 
-  // Fetch Firestore jobs for this field
-  const jobsRef = useMemoFirebase(() => (db ? collection(db, 'jobs') : null), [db]);
+  // Fetch Firestore jobs for this field - Aligned with job_vacancies collection
+  const jobsRef = useMemoFirebase(() => (db ? collection(db, 'job_vacancies') : null), [db]);
   const jobsQuery = useMemoFirebase(() => {
     if (!jobsRef || !decodedField) return null;
     return query(jobsRef, where('field', '==', decodedField));
   }, [jobsRef, decodedField]);
   
-  const { data: dbJobs, loading: jobsLoading } = useCollection(jobsQuery);
+  const { data: dbJobs, isLoading: jobsLoading } = useCollection(jobsQuery);
 
   const allJobs = React.useMemo(() => {
     const staticFieldJobs = STATIC_JOBS.filter(job => 
@@ -109,8 +109,8 @@ export default function FieldJobsPage() {
                   <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
                     <h3 className="text-2xl font-headline font-bold group-hover:text-primary transition-colors">{job.title}</h3>
                     <div className="flex gap-2">
-                      <Badge variant="secondary">{job.type}</Badge>
-                      <Badge variant="outline" className="flex items-center gap-1"><Clock className="h-3 w-3" /> {job.posted}</Badge>
+                      <Badge variant="secondary">{job.employmentType || job.type}</Badge>
+                      <Badge variant="outline" className="flex items-center gap-1"><Clock className="h-3 w-3" /> {job.posted || 'Recently'}</Badge>
                     </div>
                   </div>
                   <p className="text-muted-foreground mb-6 leading-relaxed">{job.description}</p>

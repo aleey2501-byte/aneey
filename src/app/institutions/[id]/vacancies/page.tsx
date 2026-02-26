@@ -5,12 +5,12 @@ import React from 'react';
 import { useParams } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Building2, MapPin, Briefcase, ArrowLeft, Zap, ExternalLink } from 'lucide-react';
+import { Building2, MapPin, Briefcase, ArrowLeft, Zap, ExternalLink, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { INSTITUTIONS, JOBS } from '@/services/data-service';
-import { useCollection, useFirestore } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 
 export default function InstitutionVacanciesTablePage() {
@@ -24,16 +24,18 @@ export default function InstitutionVacanciesTablePage() {
     job.company.toLowerCase().includes(institution?.name.toLowerCase() || '')
   );
 
-  // Firestore jobs filter (real-time)
-  const jobsRef = React.useMemo(() => (db ? collection(db, 'jobs') : null), [db]);
-  const jobsQuery = React.useMemo(() => {
+  // Firestore jobs filter (real-time) - Aligned with job_vacancies
+  const jobsRef = useMemoFirebase(() => (db ? collection(db, 'job_vacancies') : null), [db]);
+  const jobsQuery = useMemoFirebase(() => {
     if (!jobsRef || !institution?.name) return null;
     return query(jobsRef, where('company', '==', institution.name));
   }, [jobsRef, institution?.name]);
   
-  const { data: dbVacancies, loading: jobsLoading } = useCollection(jobsQuery);
+  const { data: dbVacancies, isLoading: jobsLoading } = useCollection(jobsQuery);
 
-  const allVacancies = [...staticVacancies, ...(dbVacancies || [])];
+  const allVacancies = React.useMemo(() => {
+    return [...staticVacancies, ...(dbVacancies || [])];
+  }, [staticVacancies, dbVacancies]);
 
   if (!institution) {
     return (
@@ -96,7 +98,7 @@ export default function InstitutionVacanciesTablePage() {
                         {job.field}
                       </Badge>
                     </TableCell>
-                    <TableCell>{job.type}</TableCell>
+                    <TableCell>{job.employmentType || job.type}</TableCell>
                     <TableCell>
                       <div className="flex flex-wrap gap-1.5">
                         {job.skills?.map((skill: string) => (
@@ -114,7 +116,11 @@ export default function InstitutionVacanciesTablePage() {
               ) : (
                 <TableRow>
                   <TableCell colSpan={5} className="h-32 text-center text-muted-foreground italic">
-                    {jobsLoading ? "Loading vacancies..." : "No active vacancies found for this institution."}
+                    {jobsLoading ? (
+                      <div className="flex items-center justify-center gap-2">
+                        <Loader2 className="h-4 w-4 animate-spin" /> Loading vacancies...
+                      </div>
+                    ) : "No active vacancies found for this institution."}
                   </TableCell>
                 </TableRow>
               )}

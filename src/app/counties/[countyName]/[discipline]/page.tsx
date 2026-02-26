@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { INSTITUTIONS, JOBS as STATIC_JOBS } from '@/services/data-service';
 import { Badge } from '@/components/ui/badge';
-import { useCollection, useFirestore } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 
 export default function CountyDisciplineInstitutionsPage() {
@@ -18,14 +18,14 @@ export default function CountyDisciplineInstitutionsPage() {
   const decodedDiscipline = decodeURIComponent(discipline as string);
   const db = useFirestore();
   
-  // Fetch real-time jobs in this county for this discipline
-  const jobsRef = React.useMemo(() => (db ? collection(db, 'jobs') : null), [db]);
-  const jobsQuery = React.useMemo(() => {
+  // Fetch real-time jobs in this county for this discipline - Aligned with job_vacancies
+  const jobsRef = useMemoFirebase(() => (db ? collection(db, 'job_vacancies') : null), [db]);
+  const jobsQuery = useMemoFirebase(() => {
     if (!jobsRef || !decodedCounty || !decodedDiscipline) return null;
     return query(jobsRef, where('county', '==', decodedCounty), where('discipline', '==', decodedDiscipline));
   }, [jobsRef, decodedCounty, decodedDiscipline]);
   
-  const { data: dbJobs, loading: jobsLoading } = useCollection(jobsQuery);
+  const { data: dbJobs, isLoading: jobsLoading } = useCollection(jobsQuery);
 
   const matchingInstitutions = React.useMemo(() => {
     return INSTITUTIONS.filter(inst => {
