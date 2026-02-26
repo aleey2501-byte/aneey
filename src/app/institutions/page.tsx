@@ -40,8 +40,8 @@ export default function InstitutionsPage() {
           </div>
         ) : isOrg ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {/* Institution to Institution - Restricted to Institutions only for Private Hub entry */}
-            <Link href={isInstitution ? "/institutions/collaboration" : "/universities/collaboration"} className="group">
+            {/* Institution to Institution - Now accessible to Universities to find institutions */}
+            <Link href="/institutions/collaboration" className="group">
               <Card className="h-full border-none bg-muted/30 hover:bg-primary transition-all duration-500 rounded-[2.5rem] overflow-hidden group-hover:shadow-2xl group-hover:-translate-y-2">
                 <CardContent className="p-10 flex flex-col items-center text-center h-full">
                   <div className="mb-8 p-5 bg-background rounded-2xl shadow-sm group-hover:scale-110 transition-transform duration-500 text-primary">
@@ -82,7 +82,7 @@ export default function InstitutionsPage() {
               <Lock className="h-8 w-8" />
             </div>
             <h3 className="text-3xl font-headline font-bold mb-4">Vetting Required</h3>
-            <p className="text-muted-foreground text-lg max-w-xl mx-auto mb-8">
+            <p className="text-muted-foreground text-lg max-xl mx-auto mb-8">
               Collaborative tools and recruitment pipelines are reserved for verified organizations. Please log in as an institutional partner or register your entity to continue.
             </p>
             <div className="flex justify-center gap-4">

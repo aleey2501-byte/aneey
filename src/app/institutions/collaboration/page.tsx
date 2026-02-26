@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Building2, MapPin, Handshake, ChevronRight, ArrowLeft, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useUser, useFirestore, useCollection, useMemoFirebase, useDoc } from '@/firebase';
 import { collection, query, where, doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { CAREER_FIELDS, COUNTIES } from '@/services/data-service';
 
@@ -16,13 +16,15 @@ export default function CollaborationFlowPage() {
   const { user } = useUser();
   const db = useFirestore();
   
+  const userDocRef = useMemoFirebase(() => (db && user?.uid ? doc(db, 'users', user.uid) : null), [db, user?.uid]);
+  const { data: profile } = useDoc(userDocRef);
+
   const [step, setStep] = useState(1); // 1: Field, 2: County, 3: Institutions
   const [selectedField, setSelectedField] = useState('');
   const [selectedCounty, setSelectedCounty] = useState('');
 
   const institutionsQuery = useMemoFirebase(() => {
     if (!db || step !== 3) return null;
-    // Query dedicated institutions collection instead of users to avoid permission errors
     return query(
       collection(db, 'institutions'), 
       where('field', '==', selectedField),
@@ -39,17 +41,19 @@ export default function CollaborationFlowPage() {
     const chatId = [user.uid, targetInst.ownerUserId].sort().join('_');
     const chatRef = doc(db, 'conversations', chatId);
 
-    // Initialize conversation with required members map for security rules
+    // If current user is a university, conversation type is 'i2u'
+    const isUniversityUser = profile?.role === 'university';
+
     await setDoc(chatRef, {
       members: {
         [user.uid]: true,
         [targetInst.ownerUserId]: true
       },
       participantNames: {
-        [user.uid]: user.displayName || 'Me',
+        [user.uid]: profile?.name || user.displayName || 'Me',
         [targetInst.ownerUserId]: targetInst.name
       },
-      type: 'i2i',
+      type: isUniversityUser ? 'i2u' : 'i2i',
       updatedAt: serverTimestamp()
     }, { merge: true });
 
@@ -63,7 +67,9 @@ export default function CollaborationFlowPage() {
           <Handshake className="h-8 w-8" />
         </div>
         <div>
-          <h1 className="text-4xl font-headline font-bold">Institutional Collaboration</h1>
+          <h1 className="text-4xl font-headline font-bold">
+            {profile?.role === 'university' ? 'University-Industry Collaboration' : 'Institutional Collaboration'}
+          </h1>
           <p className="text-muted-foreground">Find partners and initiate secure communication.</p>
         </div>
       </div>

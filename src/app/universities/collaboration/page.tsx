@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { GraduationCap, ChevronRight, ArrowLeft, Loader2, MapPin } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useUser, useFirestore, useCollection, useMemoFirebase, useDoc } from '@/firebase';
 import { collection, query, where, doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { CAREER_FIELDS, COUNTIES } from '@/services/data-service';
 
@@ -15,6 +15,9 @@ export default function UniversityCollaborationPage() {
   const router = useRouter();
   const { user } = useUser();
   const db = useFirestore();
+
+  const userDocRef = useMemoFirebase(() => (db && user?.uid ? doc(db, 'users', user.uid) : null), [db, user?.uid]);
+  const { data: profile } = useDoc(userDocRef);
   
   const [step, setStep] = useState(1); 
   const [selectedField, setSelectedField] = useState('');
@@ -22,7 +25,6 @@ export default function UniversityCollaborationPage() {
 
   const universityQuery = useMemoFirebase(() => {
     if (!db || step !== 3) return null;
-    // Query dedicated universities collection instead of users to avoid permission errors
     return query(
       collection(db, 'universities'), 
       where('field', '==', selectedField),
@@ -38,16 +40,19 @@ export default function UniversityCollaborationPage() {
     const chatId = [user.uid, targetUni.ownerUserId].sort().join('_');
     const chatRef = doc(db, 'conversations', chatId);
 
+    // If current user is an institution, conversation type is 'i2u'
+    const isInstitutionUser = profile?.role === 'institution' || profile?.role === 'admin';
+
     await setDoc(chatRef, {
       members: {
         [user.uid]: true,
         [targetUni.ownerUserId]: true
       },
       participantNames: {
-        [user.uid]: user.displayName || 'Me',
+        [user.uid]: profile?.name || user.displayName || 'Me',
         [targetUni.ownerUserId]: targetUni.name
       },
-      type: 'i2u',
+      type: isInstitutionUser ? 'i2u' : 'u2u',
       updatedAt: serverTimestamp()
     }, { merge: true });
 
@@ -61,7 +66,9 @@ export default function UniversityCollaborationPage() {
           <GraduationCap className="h-8 w-8" />
         </div>
         <div>
-          <h1 className="text-4xl font-headline font-bold">Academic-Industry Partnership</h1>
+          <h1 className="text-4xl font-headline font-bold">
+            {profile?.role === 'university' ? 'Academic Networking' : 'Academic-Industry Partnership'}
+          </h1>
           <p className="text-muted-foreground">Find University Hubs and secure direct talent pipelines.</p>
         </div>
       </div>
@@ -108,7 +115,7 @@ export default function UniversityCollaborationPage() {
                 }}
               >
                 {county}
-                <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-accent transition-transform group-hover:translate-x-1" />
+                <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-transform group-hover:translate-x-1" />
               </Button>
             ))}
           </div>
