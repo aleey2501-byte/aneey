@@ -109,7 +109,9 @@ export default function InstitutionVacanciesTablePage() {
                       </div>
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button size="sm" className="bg-accent hover:bg-accent/90">Apply Now</Button>
+                      <Link href={job.id && job.id.length > 5 ? `/apply/${job.id}` : '#'}>
+                        <Button size="sm" className="bg-accent hover:bg-accent/90">Apply Now</Button>
+                      </Link>
                     </TableCell>
                   </TableRow>
                 ))

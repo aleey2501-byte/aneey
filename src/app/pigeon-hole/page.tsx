@@ -25,7 +25,10 @@ import {
   ArrowLeft,
   Mail,
   Building2,
-  Network
+  Network,
+  FileText,
+  ExternalLink,
+  ChevronRight
 } from 'lucide-react';
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
 import { doc, collection, addDoc, query, where, serverTimestamp } from 'firebase/firestore';
@@ -42,23 +45,30 @@ export default function PigeonHolePage() {
   const [isBroadcastOpen, setIsBroadcastOpen] = useState(false);
   const [broadcastStep, setBroadcastStep] = useState<'options' | 'institutions' | 'universities'>('options');
   const [selectedField, setSelectedField] = useState(CAREER_FIELDS[0]);
+  
+  // Application details dialog
+  const [selectedApp, setSelectedApp] = useState<any>(null);
+  const [isAppDetailsOpen, setIsAppDetailsOpen] = useState(false);
 
   const userDocRef = useMemoFirebase(() => (db && user?.uid ? doc(db, 'users', user.uid) : null), [db, user?.uid]);
   const { data: profile } = useDoc(userDocRef);
 
   const isUniversity = profile?.role === 'university';
-  const universityId = profile?.institutionId || user?.uid;
 
   const jobsQuery = useMemoFirebase(() => {
     if (!db || !user?.uid || isUniversity) return null;
-    // Changed to 'job_vacancies' and 'institutionOwnerUserId' to match rules
     return query(collection(db, 'job_vacancies'), where('institutionOwnerUserId', '==', user.uid));
   }, [db, user?.uid, isUniversity]);
   const { data: myJobs, isLoading: jobsLoading } = useCollection(jobsQuery);
 
+  const applicationsQuery = useMemoFirebase(() => {
+    if (!db || !user?.uid || isUniversity) return null;
+    return query(collection(db, 'job_applications'), where('institutionOwnerUserId', '==', user.uid));
+  }, [db, user?.uid, isUniversity]);
+  const { data: applications, isLoading: appsLoading } = useCollection(applicationsQuery);
+
   const studentsQuery = useMemoFirebase(() => {
     if (!db || !user?.uid || !isUniversity) return null;
-    // Changed to 'learner_profiles' root collection and 'universityOwnerUserId'
     return query(collection(db, 'learner_profiles'), where('universityOwnerUserId', '==', user.uid));
   }, [db, user?.uid, isUniversity]);
   const { data: myStudents, isLoading: studentsLoading } = useCollection(studentsQuery);
@@ -73,7 +83,7 @@ export default function PigeonHolePage() {
     const newJob = {
       title: formData.get('title'),
       institutionId: profile?.institutionId || user.uid,
-      institutionOwnerUserId: user.uid, // Required by security rules
+      institutionOwnerUserId: user.uid, 
       company: profile?.name || "Independent Institution",
       location: formData.get('location'),
       county: formData.get('county'),
@@ -114,7 +124,7 @@ export default function PigeonHolePage() {
 
     const newStudent = {
       universityId: profile?.universityId || user.uid,
-      universityOwnerUserId: user.uid, // Required by security rules
+      universityOwnerUserId: user.uid,
       learnerName: formData.get('name'),
       email: formData.get('email'),
       field: formData.get('field'),
@@ -311,11 +321,11 @@ export default function PigeonHolePage() {
               </div>
               <div className="flex justify-between items-center p-4 bg-white rounded-2xl shadow-sm">
                 <div className="space-y-1">
-                  <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Network Links</p>
-                  <p className="text-3xl font-headline font-bold text-green-600">Active</p>
+                  <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Applications</p>
+                  <p className="text-3xl font-headline font-bold text-accent">{applications?.length || 0}</p>
                 </div>
-                <div className="h-10 w-10 bg-green-50 text-green-600 rounded-full flex items-center justify-center">
-                  <Handshake className="h-5 w-5" />
+                <div className="h-10 w-10 bg-accent/10 text-accent rounded-full flex items-center justify-center">
+                  <FileText className="h-5 w-5" />
                 </div>
               </div>
             </CardContent>
@@ -351,27 +361,30 @@ export default function PigeonHolePage() {
                   {jobsLoading ? (
                     <div className="flex justify-center py-24"><Loader2 className="animate-spin h-12 w-12 text-primary" /></div>
                   ) : myJobs && myJobs.length > 0 ? (
-                    myJobs.map((job: any) => (
-                      <Card key={job.id} className="hover:border-primary/50 transition-all group overflow-hidden border-muted shadow-sm rounded-2xl">
-                        <CardContent className="p-6 flex items-center justify-between">
-                          <div className="flex items-center gap-4">
-                            <div className="h-12 w-12 bg-primary/10 text-primary rounded-xl flex items-center justify-center group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
-                              <Briefcase className="h-6 w-6" />
-                            </div>
-                            <div>
-                              <h3 className="text-xl font-bold mb-1">{job.title}</h3>
-                              <div className="flex gap-4 text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                                <span>{job.field}</span>
-                                <span className="text-primary">•</span>
-                                <span>{job.discipline}</span>
-                                <Badge variant="outline" className="text-[10px] border-primary/20 text-primary">{job.status}</Badge>
+                    myJobs.map((job: any) => {
+                      const jobApps = applications?.filter(a => a.jobVacancyId === job.id) || [];
+                      return (
+                        <Card key={job.id} className="hover:border-primary/50 transition-all group overflow-hidden border-muted shadow-sm rounded-2xl">
+                          <CardContent className="p-6 flex items-center justify-between">
+                            <div className="flex items-center gap-4">
+                              <div className="h-12 w-12 bg-primary/10 text-primary rounded-xl flex items-center justify-center group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                                <Briefcase className="h-6 w-6" />
+                              </div>
+                              <div>
+                                <h3 className="text-xl font-bold mb-1">{job.title}</h3>
+                                <div className="flex gap-4 text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                                  <span>{job.field}</span>
+                                  <span className="text-primary">•</span>
+                                  <span className="flex items-center gap-1 text-accent"><FileText className="h-3 w-3" /> {jobApps.length} Applicants</span>
+                                  <Badge variant="outline" className="text-[10px] border-primary/20 text-primary">{job.status}</Badge>
+                                </div>
                               </div>
                             </div>
-                          </div>
-                          <Button variant="ghost" className="h-10 px-6 font-bold hover:bg-primary/10 text-primary rounded-xl">Manage Listing</Button>
-                        </CardContent>
-                      </Card>
-                    ))
+                            <Button variant="ghost" className="h-10 px-6 font-bold hover:bg-primary/10 text-primary rounded-xl">Manage Listing</Button>
+                          </CardContent>
+                        </Card>
+                      );
+                    })
                   ) : (
                     <div className="text-center py-24 border-2 border-dashed rounded-[2.5rem] bg-muted/10 border-primary/20">
                       <Briefcase className="h-16 w-16 text-muted-foreground/30 mx-auto mb-6" />
@@ -382,6 +395,59 @@ export default function PigeonHolePage() {
                   )}
                 </div>
               )}
+            </TabsContent>
+
+            <TabsContent value="skills" className="mt-0">
+              <div className="space-y-6">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-2xl font-headline font-bold">Skills Sync: Applicant Review</h2>
+                  <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Global Candidate Pipeline</p>
+                </div>
+                
+                {appsLoading ? (
+                  <div className="flex justify-center py-24"><Loader2 className="animate-spin h-12 w-12 text-accent" /></div>
+                ) : applications && applications.length > 0 ? (
+                  <div className="grid gap-4">
+                    {applications.map((app: any) => (
+                      <Card key={app.id} className="hover:border-accent/50 transition-all border-muted shadow-sm rounded-2xl group overflow-hidden">
+                        <CardContent className="p-6">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-4">
+                              <div className="h-12 w-12 bg-accent/10 text-accent rounded-full flex items-center justify-center group-hover:bg-accent group-hover:text-white transition-colors">
+                                <Users className="h-6 w-6" />
+                              </div>
+                              <div>
+                                <h3 className="text-xl font-bold">{app.applicantName}</h3>
+                                <p className="text-sm text-muted-foreground font-bold">Applied for: <span className="text-primary">{app.jobTitle}</span></p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <Badge variant="secondary" className="bg-muted/50">{app.status}</Badge>
+                              <Button 
+                                variant="outline" 
+                                size="sm" 
+                                className="font-bold gap-2"
+                                onClick={() => {
+                                  setSelectedApp(app);
+                                  setIsAppDetailsOpen(true);
+                                }}
+                              >
+                                View Profile <ChevronRight className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-24 border-2 border-dashed rounded-[2.5rem] bg-muted/10 border-accent/20">
+                    <Users className="h-16 w-16 text-muted-foreground/30 mx-auto mb-6" />
+                    <h3 className="text-2xl font-bold mb-2">Syncing talent pools...</h3>
+                    <p className="text-muted-foreground mb-8 max-w-sm mx-auto">No applicants have applied to your active vacancies yet. New talent will appear here for vetting.</p>
+                  </div>
+                )}
+              </div>
             </TabsContent>
 
             <TabsContent value="students" className="mt-0">
@@ -567,6 +633,61 @@ export default function PigeonHolePage() {
           </Tabs>
         </div>
       </div>
+
+      {/* Applicant Detail Dialog */}
+      <Dialog open={isAppDetailsOpen} onOpenChange={setIsAppDetailsOpen}>
+        <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto rounded-[2.5rem]">
+          {selectedApp && (
+            <>
+              <DialogHeader className="p-4 bg-primary/5 rounded-t-[2rem]">
+                <div className="flex items-center gap-4">
+                  <div className="h-16 w-16 bg-white rounded-2xl shadow-sm flex items-center justify-center text-primary">
+                    <Users className="h-8 w-8" />
+                  </div>
+                  <div>
+                    <DialogTitle className="text-3xl font-headline font-bold">{selectedApp.applicantName}</DialogTitle>
+                    <DialogDescription className="text-lg">Applying for <span className="text-primary font-bold">{selectedApp.jobTitle}</span></DialogDescription>
+                  </div>
+                </div>
+              </DialogHeader>
+              <div className="p-8 space-y-8">
+                <div className="space-y-3">
+                  <h4 className="text-sm font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+                    <FileText className="h-4 w-4 text-accent" /> Cover Letter / Statement
+                  </h4>
+                  <div className="bg-muted/30 p-6 rounded-2xl text-lg leading-relaxed italic">
+                    "{selectedApp.coverLetterText}"
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  <div className="space-y-3">
+                    <h4 className="text-sm font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+                      <Mail className="h-4 w-4 text-primary" /> Contact Channels
+                    </h4>
+                    <p className="font-bold">{selectedApp.applicantEmail}</p>
+                  </div>
+                  <div className="space-y-3">
+                    <h4 className="text-sm font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+                      <Upload className="h-4 w-4 text-primary" /> Verified CV/Documents
+                    </h4>
+                    <Button variant="outline" className="w-full h-12 rounded-xl font-bold gap-2 border-primary/20 text-primary" asChild>
+                      <a href={selectedApp.cvUrl} target="_blank" rel="noopener noreferrer">
+                        Review CV Portfolio <ExternalLink className="h-4 w-4" />
+                      </a>
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="pt-8 border-t flex flex-col sm:flex-row gap-4">
+                  <Button className="flex-1 h-14 rounded-xl font-bold bg-primary text-primary-foreground text-lg shadow-xl">Shortlist Candidate</Button>
+                  <Button variant="ghost" className="flex-1 h-14 rounded-xl font-bold text-destructive hover:bg-destructive/5" onClick={() => setIsAppDetailsOpen(false)}>Reject Application</Button>
+                </div>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

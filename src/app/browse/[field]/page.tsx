@@ -131,7 +131,9 @@ export default function FieldJobsPage() {
                   )}
                   
                   <div className="mt-8 flex justify-end gap-3">
-                    <Button className="bg-primary text-primary-foreground font-bold px-8">Apply Now</Button>
+                    <Link href={job.id && job.id.length > 5 ? `/apply/${job.id}` : '#'}>
+                      <Button className="bg-primary text-primary-foreground font-bold px-8">Apply Now</Button>
+                    </Link>
                   </div>
                 </div>
               </div>

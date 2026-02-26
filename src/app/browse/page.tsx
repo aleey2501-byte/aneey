@@ -40,21 +40,6 @@ export default function BrowsePage() {
     );
   }, [dbJobs, searchTerm]);
 
-  const handleApply = async (job: any) => {
-    if (!user) {
-      toast({
-        title: "Authentication Required",
-        description: "Please log in to apply for this position.",
-        variant: "destructive"
-      });
-      return;
-    }
-    toast({
-      title: "Opening Application",
-      description: "Redirecting you to the institutional portal...",
-    });
-  };
-
   return (
     <div className="container mx-auto py-16 px-4">
       <div className="flex flex-col md:flex-row items-start justify-between mb-12 gap-8">
@@ -169,12 +154,11 @@ export default function BrowsePage() {
 
                       <div className="mt-6 pt-4 border-t flex justify-end gap-3">
                         <Button variant="ghost" className="font-bold text-primary">Details</Button>
-                        <Button 
-                          className="bg-primary text-primary-foreground font-bold px-8 shadow-sm"
-                          onClick={() => handleApply(job)}
-                        >
-                          Apply Now
-                        </Button>
+                        <Link href={job.id && job.id.length > 5 ? `/apply/${job.id}` : '#'}>
+                          <Button className="bg-primary text-primary-foreground font-bold px-8 shadow-sm">
+                            Apply Now
+                          </Button>
+                        </Link>
                       </div>
                     </div>
                   </div>

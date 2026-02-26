@@ -1,12 +1,26 @@
+
 'use client';
 
 import React from 'react';
 import { useUser, useDoc, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { doc, collection, query, where } from 'firebase/firestore';
+import { doc, collection, query, where, orderBy, limit } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { LayoutDashboard, User, Briefcase, Bell, ArrowRight, Loader2, MapPin, MessageSquare, Building2, ShieldCheck } from 'lucide-react';
+import { 
+  LayoutDashboard, 
+  User, 
+  Briefcase, 
+  Bell, 
+  ArrowRight, 
+  Loader2, 
+  MapPin, 
+  MessageSquare, 
+  Building2, 
+  ShieldCheck,
+  FileText,
+  Clock
+} from 'lucide-react';
 import Link from 'next/link';
 import { JOBS } from '@/services/data-service';
 
@@ -24,8 +38,19 @@ export default function UserDashboard() {
     return query(collection(db, 'job_applications'), where('userId', '==', user.uid));
   }, [db, user?.uid]);
 
+  const notificationsQuery = useMemoFirebase(() => {
+    if (!db || !user?.uid) return null;
+    // Query notifications nested under user
+    return query(
+      collection(db, 'users', user.uid, 'notifications'), 
+      orderBy('createdAt', 'desc'),
+      limit(5)
+    );
+  }, [db, user?.uid]);
+
   const { data: profile, isLoading: profileLoading } = useDoc(userDocRef);
   const { data: applications, isLoading: appsLoading } = useCollection(appsQuery);
+  const { data: notifications, isLoading: notifyLoading } = useCollection(notificationsQuery);
 
   if (authLoading || profileLoading || appsLoading) {
     return (
@@ -64,58 +89,92 @@ export default function UserDashboard() {
               <User className="h-4 w-4" /> Edit Profile
             </Button>
           </Link>
-          <Button className="bg-primary text-primary-foreground gap-2">
-            <Bell className="h-4 w-4" /> Notifications
-          </Button>
+          <div className="relative">
+            <Button className="bg-primary text-primary-foreground gap-2">
+              <Bell className="h-4 w-4" /> Notifications
+            </Button>
+            {notifications && notifications.some(n => !n.isRead) && (
+              <span className="absolute -top-1 -right-1 h-3 w-3 bg-accent rounded-full border-2 border-white" />
+            )}
+          </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        <Card className="md:col-span-1 border-none shadow-sm bg-muted/30">
-          <CardHeader>
-            <CardTitle className="text-xl font-headline">My Status</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="text-center pb-6 border-b border-muted">
-              <div className="h-20 w-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                <User className="h-10 w-10 text-primary" />
+        <div className="md:col-span-1 space-y-8">
+          <Card className="border-none shadow-sm bg-muted/30">
+            <CardHeader>
+              <CardTitle className="text-xl font-headline">My Status</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="text-center pb-6 border-b border-muted">
+                <div className="h-20 w-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <User className="h-10 w-10 text-primary" />
+                </div>
+                <h3 className="font-bold text-lg">{profile?.name || 'Set your name'}</h3>
+                <p className="text-sm text-muted-foreground flex items-center justify-center gap-1">
+                  <MapPin className="h-3 w-3" /> {profile?.location || 'Location not set'}
+                </p>
+                <Badge className="mt-2 uppercase text-[10px] tracking-widest">{profile?.role || 'seeker'}</Badge>
               </div>
-              <h3 className="font-bold text-lg">{profile?.name || 'Set your name'}</h3>
-              <p className="text-sm text-muted-foreground flex items-center justify-center gap-1">
-                <MapPin className="h-3 w-3" /> {profile?.location || 'Location not set'}
-              </p>
-              <Badge className="mt-2 uppercase text-[10px] tracking-widest">{profile?.role || 'seeker'}</Badge>
-            </div>
-            
-            <div className="space-y-4">
-              {!isInstitutionOrUniversity ? (
-                <>
-                  <div className="flex justify-between items-center text-sm">
-                    <span className="text-muted-foreground">Applications sent</span>
-                    <span className="font-bold">{applications?.length || 0}</span>
+              
+              <div className="space-y-4">
+                {!isInstitutionOrUniversity ? (
+                  <>
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="text-muted-foreground">Applications sent</span>
+                      <span className="font-bold">{applications?.length || 0}</span>
+                    </div>
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="text-muted-foreground">Profile completion</span>
+                      <span className="font-bold text-primary">85%</span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2 text-sm font-bold text-primary">
+                      <ShieldCheck className="h-4 w-4" /> Vetted Network Member
+                    </div>
+                    <p className="text-xs text-muted-foreground italic">Authorized to access private hubs and post institutional vacancies.</p>
                   </div>
-                  <div className="flex justify-between items-center text-sm">
-                    <span className="text-muted-foreground">Profile completion</span>
-                    <span className="font-bold text-primary">85%</span>
-                  </div>
-                </>
+                )}
+              </div>
+
+              <Link href="/profile" className="block">
+                <Button variant="ghost" className="w-full text-primary font-bold">
+                  {isInstitutionOrUniversity ? 'Manage Account' : 'Complete your profile'} <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
+              </Link>
+            </CardContent>
+          </Card>
+
+          {/* Real-time Alerts */}
+          <Card className="border-none shadow-sm overflow-hidden">
+            <CardHeader className="bg-primary/5 border-b">
+              <CardTitle className="text-lg font-headline flex items-center gap-2">
+                <Bell className="h-4 w-4 text-primary" /> Recent Alerts
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-0">
+              {notifications && notifications.length > 0 ? (
+                <div className="divide-y divide-muted">
+                  {notifications.map((n: any) => (
+                    <div key={n.id} className={`p-4 hover:bg-muted/20 transition-colors ${!n.isRead ? 'bg-primary/5' : ''}`}>
+                      <p className="text-sm font-bold leading-tight">{n.message}</p>
+                      <p className="text-[10px] text-muted-foreground mt-1 flex items-center gap-1">
+                        <Clock className="h-2.5 w-2.5" /> {n.createdAt ? new Date(n.createdAt.seconds * 1000).toLocaleDateString() : 'Just now'}
+                      </p>
+                    </div>
+                  ))}
+                </div>
               ) : (
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2 text-sm font-bold text-primary">
-                    <ShieldCheck className="h-4 w-4" /> Vetted Network Member
-                  </div>
-                  <p className="text-xs text-muted-foreground italic">Authorized to access private hubs and post institutional vacancies.</p>
+                <div className="p-8 text-center text-muted-foreground text-sm italic">
+                  No new notifications.
                 </div>
               )}
-            </div>
-
-            <Link href="/profile" className="block">
-              <Button variant="ghost" className="w-full text-primary font-bold">
-                {isInstitutionOrUniversity ? 'Manage Account' : 'Complete your profile'} <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
-            </Link>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        </div>
 
         <div className="md:col-span-2 space-y-8">
           {!isInstitutionOrUniversity ? (
@@ -136,7 +195,7 @@ export default function UserDashboard() {
                             </div>
                             <div>
                               <p className="font-bold">{app.jobTitle || 'Job Position'}</p>
-                              <p className="text-xs text-muted-foreground">{app.company || 'Institution'} • Applied {app.appliedAt ? new Date(app.appliedAt).toLocaleDateString() : 'Recently'}</p>
+                              <p className="text-xs text-muted-foreground">Applied {app.appliedAt ? new Date(app.appliedAt.seconds * 1000).toLocaleDateString() : 'Recently'}</p>
                             </div>
                           </div>
                           <Badge variant={app.status === 'Shortlisted' ? 'default' : 'secondary'}>{app.status || 'Submitted'}</Badge>
@@ -166,7 +225,7 @@ export default function UserDashboard() {
                         <div className="flex justify-between items-center">
                           <Badge variant="outline" className="text-[10px]">{job.field}</Badge>
                           <Button size="sm" variant="ghost" className="h-8 p-0 px-2 font-bold" asChild>
-                            <Link href="/browse">Apply <ArrowRight className="ml-1 h-3 w-3" /></Link>
+                            <Link href="/browse">View Details <ArrowRight className="ml-1 h-3 w-3" /></Link>
                           </Button>
                         </div>
                       </CardContent>
