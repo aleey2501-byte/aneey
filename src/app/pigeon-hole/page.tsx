@@ -7,12 +7,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { 
   Briefcase, 
-  AlertCircle, 
   Handshake, 
   Plus, 
   Send,
@@ -27,9 +25,6 @@ import {
   Building2,
   Network,
   FileText,
-  ExternalLink,
-  ChevronRight,
-  Upload,
   Clock
 } from 'lucide-react';
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
@@ -49,10 +44,6 @@ export default function PigeonHolePage() {
   const [broadcastStep, setBroadcastStep] = useState<'options' | 'institutions' | 'universities'>('options');
   const [selectedField, setSelectedField] = useState(CAREER_FIELDS[0]);
   
-  // Application details dialog
-  const [selectedApp, setSelectedApp] = useState<any>(null);
-  const [isAppDetailsOpen, setIsAppDetailsOpen] = useState(false);
-
   const userDocRef = useMemoFirebase(() => (db && user?.uid ? doc(db, 'users', user.uid) : null), [db, user?.uid]);
   const { data: profile } = useDoc(userDocRef);
 
@@ -68,13 +59,7 @@ export default function PigeonHolePage() {
     if (!db || !user?.uid || isUniversity) return null;
     return query(collection(db, 'job_applications'), where('institutionOwnerUserId', '==', user.uid));
   }, [db, user?.uid, isUniversity]);
-  const { data: applications, isLoading: appsLoading } = useCollection(applicationsQuery);
-
-  const issuesQuery = useMemoFirebase(() => {
-    if (!db || !user?.uid || isUniversity) return null;
-    return query(collection(db, 'institutional_issues'), where('institutionOwnerUserId', '==', user.uid));
-  }, [db, user?.uid, isUniversity]);
-  const { data: myIssues, isLoading: issuesLoading } = useCollection(issuesQuery);
+  const { data: applications } = useCollection(applicationsQuery);
 
   const studentsQuery = useMemoFirebase(() => {
     if (!db || !user?.uid || !isUniversity) return null;
@@ -231,7 +216,7 @@ export default function PigeonHolePage() {
                   </div>
                   <div className="grid gap-2">
                     <Label htmlFor="bio" className="font-bold">Professional Bio</Label>
-                    <Textarea id="bio" name="bio" placeholder="Brief professional summary..." required className="min-h-[100px]" />
+                    <textarea id="bio" name="bio" placeholder="Brief professional summary..." required className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" />
                   </div>
                   <Button type="submit" className="w-full h-14 font-bold bg-accent text-accent-foreground rounded-xl text-lg mt-4" disabled={isPosting}>
                     {isPosting ? <Loader2 className="h-5 w-5 animate-spin mr-2" /> : <Plus className="h-5 w-5 mr-2" />}
@@ -347,7 +332,7 @@ export default function PigeonHolePage() {
 
         <div className="lg:col-span-3">
           <Tabs defaultValue={isUniversity ? "students" : "vacancies"} className="w-full">
-            <TabsList className="grid w-full grid-cols-4 h-16 bg-muted/30 p-1.5 rounded-2xl mb-8">
+            <TabsList className="grid w-full grid-cols-2 h-16 bg-muted/30 p-1.5 rounded-2xl mb-8">
               {isUniversity ? (
                 <TabsTrigger value="students" className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-lg h-full gap-2 font-bold transition-all">
                   <Users className="h-4 w-4" /> Learner Pool
@@ -357,12 +342,6 @@ export default function PigeonHolePage() {
                   <Briefcase className="h-4 w-4" /> Vacancy Table
                 </TabsTrigger>
               )}
-              <TabsTrigger value="issues" className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-lg h-full gap-2 font-bold transition-all">
-                <AlertCircle className="h-4 w-4" /> Challenge Log
-              </TabsTrigger>
-              <TabsTrigger value="skills" className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-lg h-full gap-2 font-bold transition-all">
-                <Users className="h-4 w-4" /> Applied Posts
-              </TabsTrigger>
               <TabsTrigger value="partnerships" className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-lg h-full gap-2 font-bold transition-all">
                 <Handshake className="h-4 w-4" /> Partnerships
               </TabsTrigger>
@@ -412,59 +391,6 @@ export default function PigeonHolePage() {
               )}
             </TabsContent>
 
-            <TabsContent value="skills" className="mt-0">
-              <div className="space-y-6">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-2xl font-headline font-bold">Applied Posts: Applicant Review</h2>
-                  <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Global Candidate Pipeline</p>
-                </div>
-                
-                {appsLoading ? (
-                  <div className="flex justify-center py-24"><Loader2 className="animate-spin h-12 w-12 text-accent" /></div>
-                ) : applications && applications.length > 0 ? (
-                  <div className="grid gap-4">
-                    {applications.map((app: any) => (
-                      <Card key={app.id} className="hover:border-accent/50 transition-all border-muted shadow-sm rounded-2xl group overflow-hidden">
-                        <CardContent className="p-6">
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-4">
-                              <div className="h-12 w-12 bg-accent/10 text-accent rounded-full flex items-center justify-center group-hover:bg-accent group-hover:text-white transition-colors">
-                                <Users className="h-6 w-6" />
-                              </div>
-                              <div>
-                                <h3 className="text-xl font-bold">{app.applicantName}</h3>
-                                <p className="text-sm text-muted-foreground font-bold">Applied for: <span className="text-primary">{app.jobTitle}</span></p>
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-3">
-                              <Badge variant="secondary" className="bg-muted/50">{app.status}</Badge>
-                              <Button 
-                                variant="outline" 
-                                size="sm" 
-                                className="font-bold gap-2"
-                                onClick={() => {
-                                  setSelectedApp(app);
-                                  setIsAppDetailsOpen(true);
-                                }}
-                              >
-                                View Profile <ChevronRight className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="text-center py-24 border-2 border-dashed rounded-[2.5rem] bg-muted/10 border-accent/20">
-                    <Users className="h-16 w-16 text-muted-foreground/30 mx-auto mb-6" />
-                    <h3 className="text-2xl font-bold mb-2">Syncing talent pools...</h3>
-                    <p className="text-muted-foreground mb-8 max-w-sm mx-auto">No applicants have applied to your active vacancies yet. New talent will appear here for vetting.</p>
-                  </div>
-                )}
-              </div>
-            </TabsContent>
-
             <TabsContent value="students" className="mt-0">
               {isUniversity && (
                 <div className="grid gap-4">
@@ -502,75 +428,6 @@ export default function PigeonHolePage() {
                   )}
                 </div>
               )}
-            </TabsContent>
-
-            <TabsContent value="issues" className="mt-0">
-              <Card className="border-none shadow-sm rounded-3xl overflow-hidden bg-white">
-                <CardHeader className="bg-destructive/5 border-b border-destructive/10 p-8">
-                  <div className="flex items-center justify-between">
-                    <div className="space-y-1">
-                      <CardTitle className="text-2xl font-headline font-bold">Internal Challenge Log</CardTitle>
-                      <CardDescription>Monitor platform inquiries and institutional needs flagged for your attention.</CardDescription>
-                    </div>
-                    <div className="h-12 w-12 bg-destructive/10 rounded-2xl flex items-center justify-center text-destructive">
-                      <AlertCircle className="h-6 w-6" />
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent className="p-0">
-                  {issuesLoading ? (
-                    <div className="flex justify-center py-12"><Loader2 className="animate-spin h-8 w-8 text-primary" /></div>
-                  ) : myIssues && myIssues.length > 0 ? (
-                    <Table>
-                      <TableHeader className="bg-muted/10">
-                        <TableRow>
-                          <TableHead className="pl-8 font-bold uppercase tracking-widest text-[10px]">Date Posted</TableHead>
-                          <TableHead className="font-bold uppercase tracking-widest text-[10px]">Problem</TableHead>
-                          <TableHead className="font-bold uppercase tracking-widest text-[10px]">Solution</TableHead>
-                          <TableHead className="font-bold uppercase tracking-widest text-[10px]">Taken / Not Taken</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {myIssues.map((issue: any) => (
-                          <TableRow key={issue.id} className="hover:bg-primary/5 transition-colors border-muted/50">
-                            <TableCell className="pl-8">
-                              <div className="flex items-center gap-2 text-sm">
-                                <Clock className="h-3 w-3 text-muted-foreground" />
-                                {issue.postedAt?.toDate ? issue.postedAt.toDate().toLocaleDateString() : 'Recently'}
-                              </div>
-                            </TableCell>
-                            <TableCell>
-                              <div className="space-y-1">
-                                <p className="font-bold text-foreground">{issue.title}</p>
-                                <p className="text-[10px] text-muted-foreground line-clamp-1">{issue.description}</p>
-                              </div>
-                            </TableCell>
-                            <TableCell>
-                              <p className="text-sm italic text-muted-foreground">
-                                {issue.solution || 'Awaiting vertical inquiry...'}
-                              </p>
-                            </TableCell>
-                            <TableCell>
-                              <Badge 
-                                variant={issue.status === 'Open' ? 'outline' : 'default'}
-                                className={issue.status === 'Open' ? 'border-muted-foreground/30 text-muted-foreground' : 'bg-green-500 hover:bg-green-600'}
-                              >
-                                {issue.status === 'Open' ? 'Not Taken' : 'Taken'}
-                              </Badge>
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  ) : (
-                    <div className="p-12 text-center bg-muted/20 rounded-[2rem] border-2 border-dashed m-8">
-                      <AlertCircle className="h-12 w-12 text-muted-foreground/30 mx-auto mb-4" />
-                      <p className="text-muted-foreground font-bold">No active observations currently flagged.</p>
-                      <p className="text-xs text-muted-foreground mt-2 uppercase tracking-widest font-bold">System Status: Synchronized</p>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
             </TabsContent>
 
             <TabsContent value="partnerships" className="mt-0">
@@ -694,61 +551,6 @@ export default function PigeonHolePage() {
           </Tabs>
         </div>
       </div>
-
-      {/* Applicant Detail Dialog */}
-      <Dialog open={isAppDetailsOpen} onOpenChange={setIsAppDetailsOpen}>
-        <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto rounded-[2.5rem]">
-          {selectedApp && (
-            <>
-              <DialogHeader className="p-4 bg-primary/5 rounded-t-[2rem]">
-                <div className="flex items-center gap-4">
-                  <div className="h-16 w-16 bg-white rounded-2xl shadow-sm flex items-center justify-center text-primary">
-                    <Users className="h-8 w-8" />
-                  </div>
-                  <div>
-                    <DialogTitle className="text-3xl font-headline font-bold">{selectedApp.applicantName}</DialogTitle>
-                    <DialogDescription className="text-lg">Applying for <span className="text-primary font-bold">{selectedApp.jobTitle}</span></DialogDescription>
-                  </div>
-                </div>
-              </DialogHeader>
-              <div className="p-8 space-y-8">
-                <div className="space-y-3">
-                  <h4 className="text-sm font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
-                    <FileText className="h-4 w-4 text-accent" /> Cover Letter / Statement
-                  </h4>
-                  <div className="bg-muted/30 p-6 rounded-2xl text-lg leading-relaxed italic">
-                    "{selectedApp.coverLetterText}"
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  <div className="space-y-3">
-                    <h4 className="text-sm font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
-                      <Mail className="h-4 w-4 text-primary" /> Contact Channels
-                    </h4>
-                    <p className="font-bold">{selectedApp.applicantEmail}</p>
-                  </div>
-                  <div className="space-y-3">
-                    <h4 className="text-sm font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
-                      <Upload className="h-4 w-4 text-primary" /> Verified CV/Documents
-                    </h4>
-                    <Button variant="outline" className="w-full h-12 rounded-xl font-bold gap-2 border-primary/20 text-primary" asChild>
-                      <a href={selectedApp.cvUrl} target="_blank" rel="noopener noreferrer">
-                        Review CV Portfolio <ExternalLink className="h-4 w-4" />
-                      </a>
-                    </Button>
-                  </div>
-                </div>
-
-                <div className="pt-8 border-t flex flex-col sm:flex-row gap-4">
-                  <Button className="flex-1 h-14 rounded-xl font-bold bg-primary text-primary-foreground text-lg shadow-xl">Shortlist Candidate</Button>
-                  <Button variant="ghost" className="flex-1 h-14 rounded-xl font-bold text-destructive hover:bg-destructive/5" onClick={() => setIsAppDetailsOpen(false)}>Reject Application</Button>
-                </div>
-              </div>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
