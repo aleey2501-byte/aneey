@@ -4,9 +4,9 @@
 import React from 'react';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where, orderBy } from 'firebase/firestore';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Building2, MessageSquare, ArrowRight, Loader2, Clock, Plus, UserPlus, GraduationCap, School } from 'lucide-react';
+import { Building2, MessageSquare, ArrowRight, Loader2, Clock, Plus, School } from 'lucide-react';
 import Link from 'next/link';
 
 export default function InboxPage() {
@@ -14,8 +14,8 @@ export default function InboxPage() {
   const db = useFirestore();
 
   const chatsQuery = useMemoFirebase(() => {
-    if (!db || !user) return null;
-    // Use 'conversations' instead of 'chats' and map-based query for security rules
+    if (!db || !user?.uid) return null;
+    // Use membership map for Query-Authorized Rules (QAPs)
     return query(
       collection(db, 'conversations'),
       where(`members.${user.uid}`, '==', true),
@@ -44,27 +44,7 @@ export default function InboxPage() {
               <School className="h-4 w-4" /> University Inbox
             </Button>
           </Link>
-          <Link href="/institutions/collaboration">
-            <Button className="bg-primary text-primary-foreground font-bold gap-2 h-12 px-6 rounded-xl shadow-lg">
-              <UserPlus className="h-4 w-4" /> New Discussion
-            </Button>
-          </Link>
         </div>
-      </div>
-
-      <div className="mb-8 p-6 bg-accent/5 border border-accent/10 rounded-2xl flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <div className="h-12 w-12 bg-white rounded-xl flex items-center justify-center shadow-sm">
-            <GraduationCap className="h-6 w-6 text-accent" />
-          </div>
-          <div>
-            <h3 className="font-bold">Talent Pipeline Messages</h3>
-            <p className="text-sm text-muted-foreground">Inquiries sent to University Placement Offices are managed separately.</p>
-          </div>
-        </div>
-        <Link href="/inbox-university">
-          <Button variant="link" className="font-bold text-accent">Open University Inbox <ArrowRight className="ml-2 h-4 w-4" /></Button>
-        </Link>
       </div>
 
       {isLoading ? (

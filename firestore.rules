@@ -123,22 +123,19 @@ service cloud.firestore {
     }
 
     /**
-     * @description Shared conversation threads. Fixes legacy 'chats' permission issues.
-     * @principle Shared Access (Closed Collaborators) - Uses a members map for Query-Authorized Rules.
+     * Shared conversation threads. 
+     * Uses a membership map for Query-Authorized Rules (QAPs).
      */
     match /conversations/{conversationId} {
-      allow get: if isMember(resource.data.members);
-      // Fixed: Explicitly verify membership during list operations to satisfy strict rules engine.
-      allow list: if isSignedIn() && (resource == null || isMember(resource.data.members));
+      allow get, list: if isMember(resource.data.members);
       allow create: if isSignedIn() && isMember(request.resource.data.members);
       allow update: if isExistingMember(resource.data.members);
       allow delete: if isSuperAdmin();
 
       match /messages/{messageId} {
-        // Nested rules must also satisfy membership checks.
-        allow get: if isMember(get(/databases/$(database)/documents/conversations/$(conversationId)).data.members);
-        allow list: if isSignedIn() && isMember(get(/databases/$(database)/documents/conversations/$(conversationId)).data.members);
-        allow create: if isSignedIn() && isMember(get(/databases/$(database)/documents/conversations/$(conversationId)).data.members) && request.resource.data.senderId == request.auth.uid;
+        // Subcollection access also verified via membership.
+        allow get, list: if isMember(resource.data.members);
+        allow create: if isMember(request.resource.data.members) && request.resource.data.senderId == request.auth.uid;
         allow update: if false; 
         allow delete: if isExistingOwner(resource.data.senderId);
       }

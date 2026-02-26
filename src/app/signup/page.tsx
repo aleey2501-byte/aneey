@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { PhoenixLogo } from '@/components/icons/phoenix-logo';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Loader2, Chrome, Building2, MapPin, Globe, ShieldCheck, AlertCircle } from 'lucide-react';
+import { Loader2, Chrome, Building2, MapPin, ShieldCheck, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
@@ -94,7 +94,7 @@ export default function SignupPage() {
         await setDoc(doc(db, 'institutions', user.uid), {
           ownerUserId: user.uid,
           name: name,
-          field: field, // Primary Industry Vertical
+          field: field, 
           location: location,
           county: county,
           description: bio,
@@ -106,7 +106,7 @@ export default function SignupPage() {
         await setDoc(doc(db, 'universities', user.uid), {
           ownerUserId: user.uid,
           name: name,
-          field: field, // Primary Vertical
+          field: field, 
           location: location,
           county: county,
           description: bio,
