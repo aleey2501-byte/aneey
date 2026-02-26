@@ -57,14 +57,27 @@ export default function InboxPage() {
             <p className="text-muted-foreground">Vetted discussions and institutional collaborations.</p>
           </div>
         </div>
-        <div className="flex gap-3">
+      </div>
+
+      {/* entry to university Talent links integrated into page body */}
+      <Card className="mb-8 border-dashed bg-accent/5 border-accent/20 rounded-[2rem] overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+        <CardContent className="p-8 flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="flex items-center gap-4">
+            <div className="h-12 w-12 bg-white rounded-2xl flex items-center justify-center shadow-sm">
+              <School className="h-6 w-6 text-accent" />
+            </div>
+            <div>
+              <h3 className="font-bold text-lg">Academic Talent Links</h3>
+              <p className="text-sm text-muted-foreground">Direct access to University Hub inquiries and talent pipelines.</p>
+            </div>
+          </div>
           <Link href="/inbox-university">
-            <Button variant="outline" className="border-accent text-accent hover:bg-accent hover:text-white font-bold gap-2 h-12 px-6 rounded-xl">
-              <School className="h-4 w-4" /> University Hub
+            <Button className="bg-accent text-accent-foreground font-bold h-12 px-8 rounded-xl shadow-lg hover:scale-105 transition-transform">
+              Open University Inbox
             </Button>
           </Link>
-        </div>
-      </div>
+        </CardContent>
+      </Card>
 
       {dataLoading ? (
         <div className="flex justify-center py-24">
