@@ -1,7 +1,7 @@
 
 "use client"
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -13,8 +13,8 @@ import { Loader2, Chrome, Building2, MapPin, ShieldCheck, AlertCircle, Graduatio
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
-import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
-import { useAuth, useFirestore, useUser, useDoc, useMemoFirebase } from '@/firebase';
+import { doc, setDoc, getDoc, serverTimestamp, collection } from 'firebase/firestore';
+import { useAuth, useFirestore, useUser, useDoc, useMemoFirebase, useCollection } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { CAREER_FIELDS, COUNTIES, UNIVERSITIES as STATIC_UNIVERSITIES, INSTITUTIONS as STATIC_INSTITUTIONS } from '@/services/data-service';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -58,8 +58,48 @@ export default function SignupPage() {
   const dbUserRef = useMemoFirebase(() => (db && currentUser?.uid ? doc(db, 'users', currentUser.uid) : null), [db, currentUser?.uid]);
   const { data: profile } = useDoc(dbUserRef);
 
+  // Dynamic Vetting: Fetch institutions and universities from Firestore to include Admin-added ones
+  const instRef = useMemoFirebase(() => db ? collection(db, 'institutions') : null, [db]);
+  const { data: dbInstitutions } = useCollection(instRef);
+  
+  const uniRef = useMemoFirebase(() => db ? collection(db, 'universities') : null, [db]);
+  const { data: dbUniversities } = useCollection(uniRef);
+
+  // Combine static and live organizations for the "Listed only" registry
+  const allAvailableInstitutions = useMemo(() => {
+    const instMap = new Map<string, any>();
+    // Add static first
+    STATIC_INSTITUTIONS.forEach(i => instMap.set(i.id, i));
+    // Add/Overwrite with live DB records (only ones not yet claimed)
+    if (dbInstitutions) {
+      dbInstitutions.forEach((i: any) => {
+        if (!i.ownerUserId) {
+          instMap.set(i.id, {
+            ...i,
+            sector: i.field || i.sector
+          });
+        }
+      });
+    }
+    return Array.from(instMap.values()).sort((a, b) => a.name.localeCompare(b.name));
+  }, [dbInstitutions]);
+
+  const allAvailableUniversities = useMemo(() => {
+    const uniMap = new Map<string, any>();
+    STATIC_UNIVERSITIES.forEach(u => uniMap.set(u.id, u));
+    if (dbUniversities) {
+      dbUniversities.forEach((u: any) => {
+        if (!u.ownerUserId) {
+          uniMap.set(u.id, u);
+        }
+      });
+    }
+    return Array.from(uniMap.values()).sort((a, b) => a.name.localeCompare(b.name));
+  }, [dbUniversities]);
+
   useEffect(() => {
-    if (profile?.role === 'institution' && profile?.field) {
+    // Only redirect if not an admin (admins can register others)
+    if (profile?.role === 'institution' && profile?.field && profile?.role !== 'admin') {
       toast({
         title: "Already Registered",
         description: `Your organization is already registered in the ${profile.field} hub.`,
@@ -77,27 +117,31 @@ export default function SignupPage() {
   const handleStaticUniSelect = (val: string) => {
     setSelectedStaticUniId(val);
     if (val !== 'none') {
-      const uni = STATIC_UNIVERSITIES.find(u => u.id === val);
+      const uni = allAvailableUniversities.find(u => u.id === val);
       if (uni) {
         setName(uni.name);
         setLocation(uni.location);
         setCounty(uni.county);
         setSelectedCourses(uni.specializedFields || []);
       }
+    } else {
+      setName(''); setLocation('');
     }
   };
 
   const handleStaticInstSelect = (val: string) => {
     setSelectedStaticInstId(val);
     if (val !== 'none') {
-      const inst = STATIC_INSTITUTIONS.find(i => i.id === val);
+      const inst = allAvailableInstitutions.find(i => i.id === val);
       if (inst) {
         setName(inst.name);
         setLocation(inst.location);
         setCounty(inst.county);
         setField(inst.sector);
-        setBio(inst.description);
+        setBio(inst.description || '');
       }
+    } else {
+      setName(''); setLocation('');
     }
   };
 
@@ -106,29 +150,17 @@ export default function SignupPage() {
     if (!auth || !db || isLoading) return;
 
     if (password !== confirmPassword) {
-      toast({
-        variant: "destructive",
-        title: "Passwords do not match",
-        description: "Please ensure both passwords are identical.",
-      });
+      toast({ variant: "destructive", title: "Passwords do not match", description: "Please ensure both passwords are identical." });
       return;
     }
 
     if (role === 'institution' && selectedStaticInstId === 'none') {
-      toast({
-        variant: "destructive",
-        title: "Vetted Selection Required",
-        description: "Only listed institutions can register. Please select your organization from the list or contact an administrator.",
-      });
+      toast({ variant: "destructive", title: "Vetted Selection Required", description: "Only listed institutions can register. Select your organization from the registry." });
       return;
     }
 
     if (role === 'university' && selectedCourses.length === 0) {
-      toast({
-        variant: "destructive",
-        title: "Courses required",
-        description: "Please select at least one course offered by the university.",
-      });
+      toast({ variant: "destructive", title: "Courses required", description: "Please select at least one academic specialization." });
       return;
     }
 
@@ -158,9 +190,10 @@ export default function SignupPage() {
 
       // 2. Public Institutional Directory Records
       if (role === 'institution') {
-        await setDoc(doc(db, 'institutions', user.uid), {
+        const instId = selectedStaticInstId === 'none' ? user.uid : selectedStaticInstId;
+        await setDoc(doc(db, 'institutions', instId), {
           ownerUserId: user.uid,
-          id: user.uid,
+          id: instId,
           name: name,
           field: field, 
           location: location,
@@ -170,11 +203,12 @@ export default function SignupPage() {
           staticId: selectedStaticInstId,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
-        });
+        }, { merge: true });
       } else if (role === 'university') {
-        await setDoc(doc(db, 'universities', user.uid), {
+        const uniId = selectedStaticUniId === 'none' ? user.uid : selectedStaticUniId;
+        await setDoc(doc(db, 'universities', uniId), {
           ownerUserId: user.uid,
-          id: user.uid,
+          id: uniId,
           name: name,
           category: 'Private',
           specializedFields: selectedCourses,
@@ -185,21 +219,13 @@ export default function SignupPage() {
           staticId: selectedStaticUniId !== 'none' ? selectedStaticUniId : null,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
-        });
+        }, { merge: true });
       }
 
-      toast({
-        title: "Registration Successful",
-        description: `Welcome to the ${role === 'institution' ? 'Institutional Network' : 'Samaritan Network'}!`,
-      });
-
+      toast({ title: "Registration Successful", description: `Welcome to the ${role === 'institution' ? 'Institutional Network' : 'Samaritan Network'}!` });
       router.push('/dashboard');
     } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Registration Failed",
-        description: error.message || "An error occurred during signup.",
-      });
+      toast({ variant: "destructive", title: "Registration Failed", description: error.message || "An error occurred during signup." });
     } finally {
       setIsLoading(false);
     }
@@ -228,23 +254,13 @@ export default function SignupPage() {
         });
       }
 
-      toast({
-        title: "Signed up with Google",
-        description: `Welcome, ${user.displayName || 'User'}!`,
-      });
+      toast({ title: "Signed up with Google", description: `Welcome, ${user.displayName || 'User'}!` });
       router.push('/dashboard');
     } catch (error: any) {
       if (error.code === 'auth/popup-closed-by-user') {
-        toast({
-          title: "Sign-up Cancelled",
-          description: "The registration window was closed. Please try again.",
-        });
+        toast({ title: "Sign-up Cancelled", description: "The registration window was closed. Please try again." });
       } else {
-        toast({
-          variant: "destructive",
-          title: "Google Sign-up Failed",
-          description: error.message || "Could not complete Google authentication.",
-        });
+        toast({ variant: "destructive", title: "Google Sign-up Failed", description: error.message || "Could not complete Google authentication." });
       }
     } finally {
       setIsLoading(false);
@@ -268,7 +284,7 @@ export default function SignupPage() {
           <div className="bg-accent/5 p-4 rounded-xl border border-accent/20 mb-8 flex items-start gap-3">
             <AlertCircle className="h-5 w-5 text-accent mt-0.5" />
             <p className="text-xs text-muted-foreground leading-relaxed">
-              <span className="font-bold text-foreground">Security Notice:</span> Institutions and specialized professionals are restricted to <strong>one Private Hub registration</strong>.
+              <span className="font-bold text-foreground">Vetting Policy:</span> Institutional registration requires choosing from our authorized registry. If your organization is not listed, contact an administrator.
             </p>
           </div>
 
@@ -284,12 +300,12 @@ export default function SignupPage() {
             </TabsContent>
             <TabsContent value="institution" className="mt-0">
               <p className="text-sm text-center text-muted-foreground mb-8 font-bold flex items-center justify-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-primary" /> Only vetted institutional entities can register. Admin approval required for new additions.
+                <ShieldCheck className="h-4 w-4 text-primary" /> Listed organizations only. Select from authorized partners below.
               </p>
             </TabsContent>
             <TabsContent value="university" className="mt-0">
               <p className="text-sm text-center text-muted-foreground mb-8 font-bold flex items-center justify-center gap-2">
-                <GraduationCap className="h-4 w-4 text-accent" /> Connect your academic hub to the industry pipeline.
+                <GraduationCap className="h-4 w-4 text-accent" /> Register your University Hub to link talent with the workforce.
               </p>
             </TabsContent>
           </Tabs>
@@ -298,15 +314,15 @@ export default function SignupPage() {
             {role === 'university' && (
               <div className="space-y-4 p-6 bg-accent/5 rounded-2xl border border-accent/10 mb-8">
                 <Label className="font-bold flex items-center gap-2 text-accent">
-                  <Search className="h-4 w-4" /> Link to University Registry
+                  <Search className="h-4 w-4" /> Academic Registry
                 </Label>
                 <Select value={selectedStaticUniId} onValueChange={handleStaticUniSelect}>
                   <SelectTrigger className="h-12 border-accent/20 bg-white">
                     <SelectValue placeholder="Select your university..." />
                   </SelectTrigger>
                   <SelectContent className="max-h-[300px]">
-                    <SelectItem value="none">New University Profile</SelectItem>
-                    {STATIC_UNIVERSITIES.map(u => (
+                    <SelectItem value="none">New University Profile (Requires Vetting)</SelectItem>
+                    {allAvailableUniversities.map(u => (
                       <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
                     ))}
                   </SelectContent>
@@ -317,7 +333,7 @@ export default function SignupPage() {
             {role === 'institution' && (
               <div className="space-y-4 p-6 bg-primary/5 rounded-2xl border border-primary/10 mb-8">
                 <Label className="font-bold flex items-center gap-2 text-primary">
-                  <Building2 className="h-4 w-4" /> Select Authorized Institution
+                  <Building2 className="h-4 w-4" /> Authorized Institutional Registry
                 </Label>
                 <Select value={selectedStaticInstId} onValueChange={handleStaticInstSelect}>
                   <SelectTrigger className="h-12 border-primary/20 bg-white">
@@ -325,7 +341,7 @@ export default function SignupPage() {
                   </SelectTrigger>
                   <SelectContent className="max-h-[300px]">
                     <SelectItem value="none" disabled>Choose from Vetted Network</SelectItem>
-                    {STATIC_INSTITUTIONS.sort((a,b) => a.name.localeCompare(b.name)).map(i => (
+                    {allAvailableInstitutions.map(i => (
                       <SelectItem key={i.id} value={i.id}>{i.name}</SelectItem>
                     ))}
                   </SelectContent>
@@ -364,7 +380,7 @@ export default function SignupPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="email" className="font-bold">Official Work/Academic Email</Label>
+              <Label htmlFor="email" className="font-bold">Official Email</Label>
               <Input 
                 id="email" 
                 type="email" 
@@ -379,25 +395,11 @@ export default function SignupPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <Label htmlFor="password" title="password" className="font-bold">Password</Label>
-                <Input 
-                  id="password" 
-                  type="password" 
-                  required 
-                  className="h-12 border-muted" 
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
+                <Input id="password" type="password" required className="h-12 border-muted" value={password} onChange={(e) => setPassword(e.target.value)} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="confirm" className="font-bold">Confirm Password</Label>
-                <Input 
-                  id="confirm" 
-                  type="password" 
-                  required 
-                  className="h-12 border-muted" 
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                />
+                <Input id="confirm" type="password" required className="h-12 border-muted" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
               </div>
             </div>
 
@@ -413,22 +415,16 @@ export default function SignupPage() {
                     </div>
                   ) : (
                     <div className="space-y-2 md:col-span-2">
-                      <Label className="font-bold flex items-center gap-2">
-                        <GraduationCap className="h-4 w-4 text-accent" /> Academic Specializations
+                      <Label className="font-bold flex items-center gap-2 text-accent">
+                        <GraduationCap className="h-4 w-4" /> Academic Specializations
                       </Label>
                       <div className="border border-muted rounded-xl p-4 bg-background">
                         <ScrollArea className="h-48 pr-4">
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             {CAREER_FIELDS.map(f => (
                               <div key={f} className="flex items-center space-x-2 p-2 rounded hover:bg-muted/30 transition-colors">
-                                <Checkbox 
-                                  id={`course-${f}`} 
-                                  checked={selectedCourses.includes(f)}
-                                  onCheckedChange={() => toggleCourse(f)}
-                                />
-                                <label htmlFor={`course-${f}`} className="text-sm font-medium leading-none cursor-pointer flex-1">
-                                  {f}
-                                </label>
+                                <Checkbox id={`course-${f}`} checked={selectedCourses.includes(f)} onCheckedChange={() => toggleCourse(f)} />
+                                <label htmlFor={`course-${f}`} className="text-sm font-medium leading-none cursor-pointer flex-1">{f}</label>
                               </div>
                             ))}
                           </div>
@@ -447,24 +443,12 @@ export default function SignupPage() {
 
                 <div className="space-y-2">
                   <Label htmlFor="location" className="font-bold">Headquarters Location</Label>
-                  <Input 
-                    id="location" 
-                    required 
-                    className="h-12 border-muted bg-muted/50"
-                    value={location}
-                    readOnly
-                  />
+                  <Input id="location" required className="h-12 border-muted bg-muted/50" value={location} readOnly />
                 </div>
 
                 <div className="space-y-2">
                   <Label htmlFor="bio" className="font-bold">Organizational Mission</Label>
-                  <Textarea 
-                    id="bio" 
-                    className="min-h-[100px] border-muted"
-                    required
-                    value={bio}
-                    onChange={(e) => setBio(e.target.value)}
-                  />
+                  <Textarea id="bio" className="min-h-[100px] border-muted" required value={bio} onChange={(e) => setBio(e.target.value)} />
                 </div>
               </div>
             )}
@@ -475,30 +459,16 @@ export default function SignupPage() {
           </form>
 
           <div className="relative my-10">
-            <div className="absolute inset-0 flex items-center">
-              <span className="w-full border-t border-muted" />
-            </div>
-            <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-background px-4 text-muted-foreground font-bold">Or continue with</span>
-            </div>
+            <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-muted" /></div>
+            <div className="relative flex justify-center text-xs uppercase"><span className="bg-background px-4 text-muted-foreground font-bold">Or continue with</span></div>
           </div>
 
-          <Button 
-            variant="outline" 
-            className="w-full h-14 gap-3 font-bold border-2 rounded-xl" 
-            onClick={handleGoogleSignup}
-            disabled={isLoading}
-          >
+          <Button variant="outline" className="w-full h-14 gap-3 font-bold border-2 rounded-xl" onClick={handleGoogleSignup} disabled={isLoading}>
             <Chrome className="h-5 w-5 text-primary" /> Continue with Google
           </Button>
         </CardContent>
         <CardFooter className="flex justify-center border-t py-8 bg-muted/10">
-          <p className="text-muted-foreground font-medium">
-            Already registered?{' '}
-            <Link href="/login" className="text-primary font-bold hover:underline">
-              Log in to dashboard
-            </Link>
-          </p>
+          <p className="text-muted-foreground font-medium">Already registered? <Link href="/login" className="text-primary font-bold hover:underline">Log in to dashboard</Link></p>
         </CardFooter>
       </Card>
     </div>

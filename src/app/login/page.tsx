@@ -61,11 +61,11 @@ export default function LoginPage() {
         router.push('/dashboard');
       }
     } catch (error: any) {
-      console.error("Login error:", error);
-      let errorMessage = "Please check your credentials or ensure you have an account.";
+      // Improved error feedback for 'invalid-credential' which covers wrong email/password/not found
+      let errorMessage = "Access denied. Please check your email and password or create an account if you haven't joined the Samaritan network yet.";
       
-      if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
-        errorMessage = "Invalid email or password. If you don't have an account, please sign up first.";
+      if (error.code === 'auth/invalid-credential') {
+        errorMessage = "Invalid credentials. If you are new, please register as a Seeker or Partner first.";
       }
 
       toast({
@@ -212,9 +212,9 @@ export default function LoginPage() {
           
           <Alert variant="default" className="bg-primary/5 border-primary/20 mt-4 text-left">
             <AlertCircle className="h-4 w-4 text-primary" />
-            <AlertTitle className="text-xs font-bold">Sign-in Tip</AlertTitle>
+            <AlertTitle className="text-xs font-bold">New to the platform?</AlertTitle>
             <AlertDescription className="text-[10px]">
-              If you just registered, make sure you're using the same email and password. If the error persists, try creating a new account or using Google Sign-in.
+              If you haven't registered yet, please create an account first. For institutional representatives, ensure your organization is authorized in our registry.
             </AlertDescription>
           </Alert>
 
