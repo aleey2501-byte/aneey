@@ -25,8 +25,8 @@ service cloud.firestore {
     }
 
     function isMember(membersMap) {
-      // Use .get() for resilient map access in QAP scenarios
-      return isSignedIn() && membersMap != null && membersMap.get(request.auth.uid, false) == true;
+      // Direct map access is preferred for QAP (Query-Authorized Permission) satisfaction
+      return isSignedIn() && membersMap != null && membersMap[request.auth.uid] == true;
     }
 
     function isExistingOwner(ownerId) {
@@ -134,8 +134,7 @@ service cloud.firestore {
       allow delete: if isSuperAdmin();
 
       match /messages/{messageId} {
-        // Subcollection access also verified via membership.
-        // The query MUST include a filter for members.UID == true
+        // Subcollection access verified via membership map on the document.
         allow get, list: if isMember(resource.data.members);
         allow create: if isMember(request.resource.data.members) && request.resource.data.senderId == request.auth.uid;
         allow update: if false; 
@@ -165,8 +164,9 @@ service cloud.firestore {
       allow delete: if isExistingOwner(resource.data.universityOwnerUserId);
     }
 
-    match /chats/{chatId} {
-      allow read, write: if false; 
-    }
+    // Legacy or strictly denied paths
+    match /chats/{chatId} { allow read, write: if false; }
+    match /jobs/{jobId} { allow read, write: if false; }
+    match /applications/{appId} { allow read, write: if false; }
   }
 }
