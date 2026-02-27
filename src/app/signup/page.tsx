@@ -29,7 +29,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 /**
  * Unified Registration Portal.
  * Enforces atomic profile creation to prevent 'invalid credentials' during subsequent logins.
- * Now featuring Dynamic Discipline/Course Autofill for both Universities and Institutions.
+ * Standardized on 'Courses' terminology for both Institutions and Universities.
  */
 export default function SignupPage() {
   const searchParams = useSearchParams();
@@ -47,9 +47,8 @@ export default function SignupPage() {
   const [county, setCounty] = useState(COUNTIES[0]);
   const [bio, setBio] = useState('');
   
-  // Discipline/Course Selection States
+  // Unified Course Selection State for both Institutions and Universities
   const [selectedCourses, setSelectedCourses] = useState<string[]>([]);
-  const [selectedInstitutionDisciplines, setSelectedInstitutionDisciplines] = useState<string[]>([]);
   
   const [selectedStaticUniId, setSelectedStaticUniId] = useState<string>('none');
   const [selectedStaticInstId, setSelectedStaticInstId] = useState<string>('none');
@@ -100,12 +99,12 @@ export default function SignupPage() {
         setName(uni.name);
         setLocation(uni.location || '');
         setCounty(uni.county || COUNTIES[0]);
-        // Autofill specialized fields based on institutional profile
+        // Autofill specialized courses based on academic hub profile
         setSelectedCourses(uni.specializedFields || []);
         
         toast({
           title: "Registry Match",
-          description: `Academic profile found for ${uni.name}. specialized fields synchronized.`,
+          description: `Academic profile found for ${uni.name}. Course portfolio synchronized.`,
         });
       }
     }
@@ -123,12 +122,12 @@ export default function SignupPage() {
         setField(sector);
         setBio(inst.description || '');
         
-        // Autofill institution disciplines based on its sector/field
-        setSelectedInstitutionDisciplines(DISCIPLINE_MAPPING[sector] || []);
+        // Autofill institution courses based on its sector/field vertical
+        setSelectedCourses(DISCIPLINE_MAPPING[sector] || []);
 
         toast({
           title: "Registry Match",
-          description: `Vetted profile found for ${inst.name}. Professional vertical synchronized.`,
+          description: `Vetted profile found for ${inst.name}. Professional courses synchronized.`,
         });
       }
     }
@@ -137,12 +136,6 @@ export default function SignupPage() {
   const toggleCourse = (course: string) => {
     setSelectedCourses(prev => 
       prev.includes(course) ? prev.filter(c => c !== course) : [...prev, course]
-    );
-  };
-
-  const toggleInstDiscipline = (disc: string) => {
-    setSelectedInstitutionDisciplines(prev => 
-      prev.includes(disc) ? prev.filter(d => d !== disc) : [...prev, disc]
     );
   };
 
@@ -158,7 +151,7 @@ export default function SignupPage() {
       location: location,
       county: county,
       bio: bio,
-      specializedFields: role === 'university' ? selectedCourses : (role === 'institution' ? selectedInstitutionDisciplines : null),
+      specializedFields: (role === 'university' || role === 'institution') ? selectedCourses : null,
       staticId: role === 'university' ? selectedStaticUniId : role === 'institution' ? selectedStaticInstId : null,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -172,7 +165,7 @@ export default function SignupPage() {
       await setDoc(doc(db, 'institutions', selectedStaticInstId), {
         ownerUserId: uid,
         field: field,
-        disciplines: selectedInstitutionDisciplines,
+        specializedFields: selectedCourses,
         updatedAt: serverTimestamp(),
       }, { merge: true });
     } else if (role === 'university' && selectedStaticUniId !== 'none') {
@@ -276,7 +269,7 @@ export default function SignupPage() {
             </div>
           ) : (
             <>
-              <Tabs defaultValue={role} className="w-full mb-12" onValueChange={setRole}>
+              <Tabs defaultValue={role} className="w-full mb-12" onValueChange={(val) => { setRole(val); setSelectedCourses([]); }}>
                 <TabsList className="grid w-full grid-cols-3 h-16 bg-muted/50 p-1.5 rounded-2xl">
                   <TabsTrigger value="seeker" className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-lg font-bold">Job Seeker</TabsTrigger>
                   <TabsTrigger value="institution" className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-lg font-bold">Institution</TabsTrigger>
@@ -310,13 +303,13 @@ export default function SignupPage() {
 
                     <div className="space-y-4">
                       <Label className="font-bold flex items-center gap-2 text-muted-foreground uppercase tracking-[0.2em] text-[10px]">
-                        <Briefcase className="h-4 w-4 text-primary" /> Professional Focus Checklist
+                        <BookOpen className="h-4 w-4 text-primary" /> Specialized Course Selection
                       </Label>
                       <div className="flex items-center justify-between px-1">
-                        <p className="text-xs text-muted-foreground">Select disciplines to enable stealth vacancy matching.</p>
-                        {selectedInstitutionDisciplines.length > 0 && (
+                        <p className="text-xs text-muted-foreground">Select relevant courses to enable stealth vacancy matching.</p>
+                        {selectedCourses.length > 0 && (
                           <Badge variant="secondary" className="bg-primary/10 text-primary border-none text-[10px]">
-                            {selectedInstitutionDisciplines.length} Fields Synced
+                            {selectedCourses.length} Courses Selected
                           </Badge>
                         )}
                       </div>
@@ -329,19 +322,19 @@ export default function SignupPage() {
                                 {f}
                               </h4>
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pl-4">
-                                {disciplines.map((disc) => (
-                                  <div key={disc} className="flex items-center space-x-3 group">
+                                {disciplines.map((course) => (
+                                  <div key={course} className="flex items-center space-x-3 group">
                                     <Checkbox 
-                                      id={`inst-disc-${disc}`} 
-                                      checked={selectedInstitutionDisciplines.includes(disc)}
-                                      onCheckedChange={() => toggleInstDiscipline(disc)}
+                                      id={`inst-course-${course}`} 
+                                      checked={selectedCourses.includes(course)}
+                                      onCheckedChange={() => toggleCourse(course)}
                                       className="h-5 w-5 rounded-md border-muted group-hover:border-primary transition-colors"
                                     />
                                     <label 
-                                      htmlFor={`inst-disc-${disc}`} 
+                                      htmlFor={`inst-course-${course}`} 
                                       className="text-sm font-medium leading-none cursor-pointer group-hover:text-primary transition-colors"
                                     >
-                                      {disc}
+                                      {course}
                                     </label>
                                   </div>
                                 ))}
@@ -448,7 +441,9 @@ export default function SignupPage() {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                     <div className="space-y-2">
-                      <Label htmlFor="password" title="password" className="font-bold uppercase tracking-widest text-[10px]">Access Key</Label>
+                      <div className="flex items-center justify-between">
+                        <Label htmlFor="password" title="password" className="font-bold uppercase tracking-widest text-[10px]">Access Key</Label>
+                      </div>
                       <Input id="password" type="password" placeholder="••••••••" required className="h-12 border-muted rounded-xl" value={password} onChange={(e) => setPassword(e.target.value)} />
                     </div>
                     <div className="space-y-2">
