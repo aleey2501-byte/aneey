@@ -6,8 +6,8 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PhoenixLogo } from '@/components/icons/phoenix-logo';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Loader2, Chrome, Building2, ShieldCheck, GraduationCap, CheckCircle2, Mail, BookOpen, Briefcase, Lock, ArrowLeft } from 'lucide-react';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/tabs';
+import { Loader2, Chrome, Building2, ShieldCheck, GraduationCap, CheckCircle2, Mail, BookOpen, Briefcase, Lock, ArrowLeft, Phone } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -258,7 +258,7 @@ export default function SignupPage() {
                   </div>
                   <h3 className="text-3xl font-headline font-bold mb-4 tracking-tight text-destructive">Restricted Clearance</h3>
                   <p className="text-muted-foreground text-lg max-w-md mx-auto mb-8">
-                    Organizational registration is reserved for vetted Samaritan Administrators. Industry partners must contact an admin to initiate onboarding.
+                    Organizational registration is reserved for vetted Samaritan Administrators. Industry partners must contact an admin at 0783648194 or 0768996758 to initiate onboarding.
                   </p>
                   <Button variant="outline" className="rounded-xl px-8" onClick={() => setRole('seeker')}>
                     <ArrowLeft className="h-4 w-4 mr-2" /> Back to Seeker Onboarding
@@ -409,8 +409,11 @@ export default function SignupPage() {
             </>
           )}
         </CardContent>
-        <CardFooter className="flex justify-center border-t py-10 bg-muted/10">
+        <CardFooter className="flex flex-col items-center border-t py-10 bg-muted/10 gap-4">
           <p className="text-muted-foreground font-medium">Already member? <Link href="/login" className="text-primary font-bold hover:underline">Log In</Link></p>
+          <div className="flex items-center gap-2 text-xs text-muted-foreground font-bold uppercase tracking-widest">
+            <Phone className="h-3 w-3" /> Admin Help: 0783648194 | 0768996758
+          </div>
         </CardFooter>
       </Card>
     </div>

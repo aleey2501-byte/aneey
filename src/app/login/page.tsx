@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState } from 'react';
@@ -7,7 +6,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PhoenixLogo } from '@/components/icons/phoenix-logo';
-import { Chrome, Mail, Loader2, AlertCircle, UserPlus, ShieldCheck } from 'lucide-react';
+import { Chrome, Mail, Loader2, AlertCircle, UserPlus, ShieldCheck, Phone } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { 
@@ -300,7 +299,7 @@ export default function LoginPage() {
             <ShieldCheck className="h-4 w-4 text-primary" />
             <AlertTitle className="text-[10px] font-bold uppercase tracking-wider">Samaritan Protocol</AlertTitle>
             <AlertDescription className="text-[10px] leading-relaxed opacity-80">
-              Users pre-registered in the Admin User Directory can activate their accounts here using their official email.
+              Users pre-registered in the Admin User Directory can activate their accounts here. For assistance, contact Admin at 0783648194 or 0768996758.
             </AlertDescription>
           </Alert>
         </CardFooter>
