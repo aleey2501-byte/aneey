@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -14,7 +13,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
 import { doc, setDoc, serverTimestamp, collection, getDoc } from 'firebase/firestore';
-import { useAuth, useFirestore, useUser, useMemoFirebase, useCollection } from '@/firebase';
+import { useAuth, useFirestore, useUser, useMemoFirebase, useCollection, useDoc } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { CAREER_FIELDS, COUNTIES, UNIVERSITIES as STATIC_UNIVERSITIES, INSTITUTIONS as STATIC_INSTITUTIONS, DISCIPLINE_MAPPING } from '@/services/data-service';
 import {
@@ -194,6 +193,30 @@ export default function SignupPage() {
     }
   };
 
+  const handleGoogleSignup = async () => {
+    if (!auth || !db || isLoading) return;
+    
+    if ((role === 'institution' || role === 'university') && !isAdmin) {
+      toast({ variant: "destructive", title: "Access Denied", description: "Only platform administrators can register organizations." });
+      return;
+    }
+
+    setIsLoading(true);
+    const provider = new GoogleAuthProvider();
+    try {
+      const result = await signInWithPopup(auth, provider);
+      await finalizeProfile(result.user.uid, result.user.email, result.user.displayName || name);
+      toast({ title: "Google Authorized", description: "Access sequence complete." });
+      router.push('/dashboard');
+    } catch (error: any) {
+      if (error.code !== 'auth/popup-closed-by-user') {
+        toast({ variant: "destructive", title: "Universal Auth Failed", description: "Check your browser settings or connection." });
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const isRestrictedRole = role === 'institution' || role === 'university';
   const showRestrictionUI = isRestrictedRole && !isAdmin && !userLoading && !profileLoading;
 
@@ -281,6 +304,11 @@ export default function SignupPage() {
                             ))}
                           </div>
                         </ScrollArea>
+                        {selectedCourses.length > 0 && (
+                          <div className="flex flex-wrap gap-2 pt-2">
+                            <Badge className="bg-primary/10 text-primary border-none">{selectedCourses.length} Courses Selected</Badge>
+                          </div>
+                        )}
                       </div>
                     </div>
                   )}
@@ -318,7 +346,12 @@ export default function SignupPage() {
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pl-4">
                                   {disciplines.map((course) => (
                                     <div key={course} className="flex items-center space-x-3 group">
-                                      <Checkbox id={`course-${course}`} checked={selectedCourses.includes(course)} onCheckedChange={() => toggleCourse(course)} className="h-5 w-5 rounded-md border-muted group-hover:border-primary transition-colors" />
+                                      <Checkbox 
+                                        id={`course-${course}`} 
+                                        checked={selectedCourses.includes(course)} 
+                                        onCheckedChange={() => toggleCourse(course)} 
+                                        className="h-5 w-5 rounded-md border-muted group-hover:border-primary transition-colors" 
+                                      />
                                       <label htmlFor={`course-${course}`} className="text-sm font-medium leading-none cursor-pointer group-hover:text-primary transition-colors">{course}</label>
                                     </div>
                                   ))}
@@ -327,6 +360,11 @@ export default function SignupPage() {
                             ))}
                           </div>
                         </ScrollArea>
+                        {selectedCourses.length > 0 && (
+                          <div className="flex flex-wrap gap-2 pt-2">
+                            <Badge className="bg-primary/10 text-primary border-none">{selectedCourses.length} Courses Selected</Badge>
+                          </div>
+                        )}
                       </div>
                     </div>
                   )}
