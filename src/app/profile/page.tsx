@@ -3,7 +3,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useUser, useFirestore, useDoc, useAuth } from '@/firebase';
-import { doc, setDoc, deleteDoc } from 'firebase/firestore';
+import { doc, setDoc, deleteDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { signOut, deleteUser } from 'firebase/auth';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -12,9 +12,11 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, User, Save, LogOut, Trash2, AlertTriangle } from 'lucide-react';
+import { Loader2, User, Save, LogOut, Trash2, AlertTriangle, ShieldCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError, type SecurityRuleContext } from '@/firebase/errors';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -80,12 +82,13 @@ export default function ProfilePage() {
           description: "Your information has been saved successfully.",
         });
       })
-      .catch((error) => {
-        toast({
-          variant: "destructive",
-          title: "Error",
-          description: "Failed to save profile. Please try again.",
-        });
+      .catch((serverError) => {
+        const permissionError = new FirestorePermissionError({
+          path: `users/${user.uid}`,
+          operation: 'update',
+          requestResourceData: updatedProfile,
+        } satisfies SecurityRuleContext);
+        errorEmitter.emit('permission-error', permissionError);
       })
       .finally(() => {
         setIsSaving(false);
@@ -109,32 +112,65 @@ export default function ProfilePage() {
     }
   };
 
+  /**
+   * Finalizes the account deletion by removing DB records and Auth credentials.
+   */
   const handleDeleteAccount = async () => {
     if (!user || !db) return;
     
     setIsDeleting(true);
+
     try {
-      // 1. Delete Firestore document
-      await deleteDoc(doc(db, 'users', user.uid));
-      // 2. Delete Auth user
+      // 1. Unclaim Institutional Entity if applicable (Organization roles only)
+      if ((profile?.role === 'institution' || profile?.role === 'university') && profile?.staticId) {
+        const coll = profile.role === 'university' ? 'universities' : 'institutions';
+        const entityRef = doc(db, coll, profile.staticId);
+        
+        // Non-blocking update to release the entity
+        updateDoc(entityRef, { 
+          ownerUserId: null, 
+          updatedAt: serverTimestamp() 
+        }).catch(() => {
+          console.warn("[Samaritan] Could not release entity ownership, proceeding with user deletion.");
+        });
+      }
+
+      // 2. Delete Firestore Profile (Non-blocking with error emitter)
+      const userRef = doc(db, 'users', user.uid);
+      deleteDoc(userRef).catch(async () => {
+        const permissionError = new FirestorePermissionError({
+          path: userRef.path,
+          operation: 'delete',
+        } satisfies SecurityRuleContext);
+        errorEmitter.emit('permission-error', permissionError);
+      });
+
+      // 3. Delete Firebase Authentication Account
       await deleteUser(user);
       
+      toast({
+        title: "Account Permanently Removed",
+        description: "Your profile and credentials have been deleted. You must register again to access the network.",
+      });
+      
       router.push('/');
-      toast({
-        title: "Account Deleted",
-        description: "Your account and data have been permanently removed.",
-      });
     } catch (error: any) {
-      console.error("Delete error:", error);
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: error.code === 'auth/requires-recent-login' 
-          ? "For security reasons, please log out and log back in before deleting your account."
-          : "Failed to delete account. Please try again.",
-      });
-    } finally {
       setIsDeleting(false);
+      console.error("[Samaritan] Delete failure:", error);
+      
+      if (error.code === 'auth/requires-recent-login') {
+        toast({
+          variant: "destructive",
+          title: "Security Verification Required",
+          description: "For your protection, please sign out and sign back in before deleting your account.",
+        });
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Deletion Failed",
+          description: "Could not remove your authentication account. Please try again later.",
+        });
+      }
     }
   };
 
@@ -156,20 +192,20 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="container mx-auto py-12 px-4 max-w-3xl">
-      <div className="mb-8 flex items-center justify-between">
+    <div className="container mx-auto py-12 px-4 max-w-3xl animate-in fade-in duration-500">
+      <div className="mb-8 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <div className="h-16 w-16 bg-primary/10 rounded-full flex items-center justify-center">
+          <div className="h-16 w-16 bg-primary/10 rounded-2xl flex items-center justify-center shadow-inner">
             <User className="h-8 w-8 text-primary" />
           </div>
           <div>
-            <h1 className="text-3xl font-headline font-bold">My Profile</h1>
+            <h1 className="text-3xl font-headline font-bold tracking-tight">My Profile</h1>
             <p className="text-muted-foreground">Manage your personal information and preferences.</p>
           </div>
         </div>
         <Button 
           variant="outline" 
-          className="border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground gap-2" 
+          className="border-destructive/20 text-destructive hover:bg-destructive/5 gap-2 rounded-xl h-12 px-6 font-bold" 
           onClick={handleSignOut}
         >
           <LogOut className="h-4 w-4" />
@@ -179,119 +215,128 @@ export default function ProfilePage() {
 
       <div className="space-y-8">
         <form onSubmit={handleSave}>
-          <Card className="border-none shadow-lg">
-            <CardHeader>
-              <CardTitle>Account Details</CardTitle>
-              <CardDescription>This information will be visible to institutions when you apply for jobs.</CardDescription>
+          <Card className="border-none shadow-xl rounded-[2rem] overflow-hidden">
+            <CardHeader className="bg-primary/5 p-8 border-b">
+              <CardTitle className="text-xl font-headline font-bold">Account Details</CardTitle>
+              <CardDescription>This information is used to verify your professional standing within the ecosystem.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <CardContent className="p-8 space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <Label htmlFor="name">Full Name</Label>
+                  <Label htmlFor="name" className="font-bold text-[10px] uppercase tracking-widest text-muted-foreground">Full Name / Representative</Label>
                   <input 
                     id="name" 
                     value={formData.name} 
                     onChange={(e) => setFormData({...formData, name: e.target.value})}
                     placeholder="Enter your full name"
-                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex h-12 w-full rounded-xl border border-input bg-background px-4 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-all"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="email">Email Address</Label>
+                  <Label htmlFor="email" className="font-bold text-[10px] uppercase tracking-widest text-muted-foreground">Vetted Email Address</Label>
                   <Input 
                     id="email" 
                     value={user.email || ''} 
                     disabled 
-                    className="bg-muted cursor-not-allowed"
+                    className="h-12 bg-muted/50 rounded-xl cursor-not-allowed border-none shadow-inner"
                   />
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="role">I am a...</Label>
+                <Label htmlFor="role" className="font-bold text-[10px] uppercase tracking-widest text-muted-foreground">Assigned Network Role</Label>
                 <Select 
                   value={formData.role} 
                   onValueChange={(val) => setFormData({...formData, role: val})}
+                  disabled={profile?.role === 'admin'} // Admin role cannot be self-downgraded
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className="h-12 rounded-xl">
                     <SelectValue placeholder="Select your role" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="rounded-xl">
                     <SelectItem value="seeker">Job Seeker</SelectItem>
-                    <SelectItem value="institution">Institution Rep</SelectItem>
+                    <SelectItem value="institution">Institutional Manager</SelectItem>
+                    <SelectItem value="university">University Placement Hub</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="location">Location</Label>
+                <Label htmlFor="location" className="font-bold text-[10px] uppercase tracking-widest text-muted-foreground">Location Hub</Label>
                 <Input 
                   id="location" 
                   value={formData.location} 
                   onChange={(e) => setFormData({...formData, location: e.target.value})}
-                  placeholder="e.g. Nairobi, Kenya"
+                  placeholder="e.g. Nairobi, Westlands"
+                  className="h-12 rounded-xl"
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="bio">Professional Bio</Label>
+                <Label htmlFor="bio" className="font-bold text-[10px] uppercase tracking-widest text-muted-foreground">Professional Summary</Label>
                 <Textarea 
                   id="bio" 
                   value={formData.bio} 
                   onChange={(e) => setFormData({...formData, bio: e.target.value})}
-                  placeholder="Tell institutions about your background and skills..."
-                  className="min-h-[120px]"
+                  placeholder="Describe your role or professional goals within the Samaritan network..."
+                  className="min-h-[150px] rounded-2xl p-4 shadow-inner border-muted"
                 />
               </div>
             </CardContent>
-            <CardFooter className="flex justify-between border-t p-6 bg-muted/50">
-              <p className="text-xs text-muted-foreground">Last updated: {profile?.updatedAt ? new Date(profile.updatedAt).toLocaleDateString() : 'Never'}</p>
-              <Button type="submit" className="gap-2 px-8 font-bold" disabled={isSaving}>
+            <CardFooter className="flex flex-col sm:flex-row justify-between items-center border-t p-8 bg-muted/20 gap-4">
+              <p className="text-xs text-muted-foreground font-medium flex items-center gap-2">
+                <ShieldCheck className="h-3 w-3 text-primary" />
+                Vetted Update: {profile?.updatedAt ? new Date(profile.updatedAt).toLocaleDateString() : 'New Profile'}
+              </p>
+              <Button type="submit" className="gap-2 px-10 h-12 rounded-xl font-bold bg-primary text-primary-foreground shadow-lg hover:scale-105 transition-all" disabled={isSaving}>
                 {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                Save Changes
+                Sync Profile
               </Button>
             </CardFooter>
           </Card>
         </form>
 
         {/* Danger Zone */}
-        <Card className="border-destructive/20 bg-destructive/5 shadow-none">
-          <CardHeader>
-            <CardTitle className="text-destructive flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5" /> Danger Zone
+        <Card className="border-destructive/20 bg-destructive/5 shadow-none rounded-[2rem] overflow-hidden">
+          <CardHeader className="p-8">
+            <CardTitle className="text-destructive flex items-center gap-2 font-headline text-xl">
+              <AlertTriangle className="h-5 w-5" /> Account Suspension & Removal
             </CardTitle>
-            <CardDescription>
-              Sensitive actions that cannot be undone.
+            <CardDescription className="text-destructive/70 font-medium">
+              Permanent removal of your credentials and data from the Samaritan network.
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-bold text-sm">Delete Account</p>
-                <p className="text-xs text-muted-foreground">Once you delete your account, there is no going back. Please be certain.</p>
+          <CardContent className="px-8 pb-8">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-6 p-6 bg-white/50 rounded-2xl border border-destructive/10">
+              <div className="flex-1">
+                <p className="font-bold text-sm text-foreground">Delete Account Permanently</p>
+                <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                  Removing your account will purge your vetted profile and release any claimed organizational hubs. This action is irreversible. You will have to register again to return.
+                </p>
               </div>
               <AlertDialog>
                 <AlertDialogTrigger asChild>
-                  <Button variant="destructive" className="gap-2">
+                  <Button variant="destructive" className="gap-2 rounded-xl h-12 px-6 font-bold shadow-md">
                     <Trash2 className="h-4 w-4" /> Delete My Account
                   </Button>
                 </AlertDialogTrigger>
-                <AlertDialogContent>
+                <AlertDialogContent className="rounded-[2.5rem] p-10 border-destructive/20 shadow-2xl">
                   <AlertDialogHeader>
-                    <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      This action cannot be undone. This will permanently delete your account
-                      and remove your data from our servers.
+                    <div className="h-16 w-16 bg-destructive/10 text-destructive rounded-2xl flex items-center justify-center mb-4"><AlertTriangle className="h-8 w-8" /></div>
+                    <AlertDialogTitle className="text-3xl font-headline font-bold">Irreversible Action</AlertDialogTitle>
+                    <AlertDialogDescription className="text-lg leading-relaxed pt-2">
+                      Are you absolutely sure? This will permanently delete your profile and credentials. If you manage an institution, it will be marked as unclaimed.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogFooter className="mt-8 gap-3">
+                    <AlertDialogCancel className="rounded-xl h-12 font-bold border-muted">Keep My Account</AlertDialogCancel>
                     <AlertDialogAction 
                       onClick={handleDeleteAccount}
-                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90 rounded-xl h-12 font-bold px-8"
                       disabled={isDeleting}
                     >
-                      {isDeleting ? "Deleting..." : "Yes, Delete Account"}
+                      {isDeleting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                      Yes, Remove My Access
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
