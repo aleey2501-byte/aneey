@@ -29,37 +29,28 @@ service cloud.firestore {
       );
     }
 
-    // Robust map lookup for QAP (Query-Authorized Permission) satisfaction
     function isMember(membersMap) {
       return isSignedIn() && membersMap != null && membersMap.get(request.auth.uid, false) == true;
     }
 
-    function isExistingOwner(ownerId) {
-      return resource != null && ownerId != null && request.auth.uid == ownerId;
-    }
-
     // --- COLLECTION RULES ---
 
+    // User Account & Profile Rules
     match /users/{userId} {
       allow get: if isSignedIn();
       allow list: if isSuperAdmin();
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
+      allow create, update, delete: if isOwner(userId);
+    }
+
+    match /users/{userId}/user_profiles/{userProfileId} {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId) && request.resource.data.userId == userId;
       allow delete: if isOwner(userId);
+    }
 
-      match /user_profiles/{userProfileId} {
-        allow get, list: if isOwner(userId);
-        allow create: if isOwner(userId) && request.resource.data.userId == userId;
-        allow update: if isOwner(userId) && request.resource.data.userId == userId;
-        allow delete: if isExistingOwner(userId);
-      }
-
-      match /notifications/{notificationId} {
-        allow get, list: if isOwner(userId);
-        allow create: if isOwner(userId);
-        allow update: if isOwner(userId);
-        allow delete: if isExistingOwner(userId);
-      }
+    match /users/{userId}/notifications/{notificationId} {
+      allow read: if isOwner(userId);
+      allow write: if isOwner(userId);
     }
 
     match /super_admins/{userId} {
@@ -67,7 +58,6 @@ service cloud.firestore {
       allow list, write: if false; 
     }
 
-    // New collection for dynamic admin email authorization
     match /authorized_admins/{email} {
       allow read: if isSignedIn();
       allow write: if isSuperAdmin();
@@ -76,30 +66,28 @@ service cloud.firestore {
     match /institutions/{institutionId} {
       allow get, list: if true;
       allow create: if isSignedIn() && request.resource.data.ownerUserId == request.auth.uid;
-      allow update: if (isSignedIn() && (!('ownerUserId' in resource.data) || resource.data.ownerUserId == null)) || isExistingOwner(resource.data.ownerUserId);
+      allow update: if (isSignedIn() && (!('ownerUserId' in resource.data) || resource.data.ownerUserId == null)) || (resource != null && resource.data.get('ownerUserId', null) == request.auth.uid);
       allow delete: if isSuperAdmin();
     }
 
     match /universities/{universityId} {
       allow get, list: if true;
       allow create: if isSignedIn() && request.resource.data.ownerUserId == request.auth.uid;
-      allow update: if (isSignedIn() && (!('ownerUserId' in resource.data) || resource.data.ownerUserId == null)) || isExistingOwner(resource.data.ownerUserId);
+      allow update: if (isSignedIn() && (!('ownerUserId' in resource.data) || resource.data.ownerUserId == null)) || (resource != null && resource.data.get('ownerUserId', null) == request.auth.uid);
       allow delete: if isSuperAdmin();
     }
 
     match /job_vacancies/{jobVacancyId} {
       allow get, list: if true;
       allow create: if isSignedIn() && (request.resource.data.institutionOwnerUserId == request.auth.uid || request.resource.data.universityOwnerUserId == request.auth.uid);
-      allow update: if isExistingOwner(resource.data.get('institutionOwnerUserId', null)) || isExistingOwner(resource.data.get('universityOwnerUserId', null));
-      allow delete: if isExistingOwner(resource.data.get('institutionOwnerUserId', null)) || isExistingOwner(resource.data.get('universityOwnerUserId', null));
+      allow update, delete: if resource != null && (resource.data.get('institutionOwnerUserId', null) == request.auth.uid || resource.data.get('universityOwnerUserId', null) == request.auth.uid);
     }
 
     match /institutional_issues/{issueId} {
-      allow get: if isSignedIn() && (isMember(resource.data.get('careerFieldGroupMembers', {})) || resource.data.institutionOwnerUserId == request.auth.uid);
+      allow get: if isSignedIn() && (isMember(resource.data.get('careerFieldGroupMembers', {})) || resource.data.get('institutionOwnerUserId', null) == request.auth.uid);
       allow list: if isSignedIn(); 
       allow create: if isSignedIn() && request.resource.data.institutionOwnerUserId == request.auth.uid;
-      allow update: if isExistingOwner(resource.data.institutionOwnerUserId);
-      allow delete: if isExistingOwner(resource.data.institutionOwnerUserId);
+      allow update, delete: if resource != null && resource.data.institutionOwnerUserId == request.auth.uid;
     }
 
     match /career_fields/{careerFieldId} {
@@ -118,55 +106,47 @@ service cloud.firestore {
     match /learner_profiles/{learnerProfileId} {
       allow get, list: if true;
       allow create: if isSignedIn() && request.resource.data.universityOwnerUserId == request.auth.uid;
-      allow update: if isExistingOwner(resource.data.universityOwnerUserId);
-      allow delete: if isExistingOwner(resource.data.universityOwnerUserId);
+      allow update, delete: if resource != null && resource.data.universityOwnerUserId == request.auth.uid;
     }
 
     match /job_applications/{jobApplicationId} {
       allow get: if isSignedIn() && (resource.data.userId == request.auth.uid || resource.data.institutionOwnerUserId == request.auth.uid);
-      allow list: if isSignedIn() && (resource == null || resource.data.userId == request.auth.uid || resource.data.institutionOwnerUserId == request.auth.uid); 
+      allow list: if isSignedIn(); 
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
       allow update: if isSignedIn() && (resource.data.userId == request.auth.uid || resource.data.institutionOwnerUserId == request.auth.uid);
-      allow delete: if isExistingOwner(resource.data.userId);
+      allow delete: if resource != null && resource.data.userId == request.auth.uid;
     }
 
-    /**
-     * Shared conversation threads. 
-     */
     match /conversations/{conversationId} {
-      allow get, list: if isSignedIn() && resource.data.get('members', {})[request.auth.uid] == true;
+      allow read, update: if isSignedIn() && resource.data.get('members', {})[request.auth.uid] == true;
       allow create: if isSignedIn() && request.resource.data.get('members', {})[request.auth.uid] == true;
-      allow update: if isSignedIn() && request.resource.data.get('members', {})[request.auth.uid] == true;
       allow delete: if isSuperAdmin();
 
       match /messages/{messageId} {
-        allow get, list: if isSignedIn() && resource.data.get('members', {})[request.auth.uid] == true;
-        allow create: if isSignedIn() && resource.data.get('members', {})[request.auth.uid] == true && request.resource.data.senderId == request.auth.uid;
+        allow read: if isSignedIn() && resource.data.get('members', {})[request.auth.uid] == true;
+        allow create: if isSignedIn() && request.resource.data.get('members', {})[request.auth.uid] == true && request.resource.data.senderId == request.auth.uid;
         allow update: if false; 
-        allow delete: if isExistingOwner(resource.data.senderId);
+        allow delete: if resource != null && resource.data.senderId == request.auth.uid;
       }
     }
 
     match /user_documents/{documentId} {
-      allow get, list: if isSignedIn() && (resource == null || resource.data.ownerUserId == request.auth.uid);
+      allow read: if isSignedIn() && (resource == null || resource.data.ownerUserId == request.auth.uid);
       allow create: if isSignedIn() && request.resource.data.ownerUserId == request.auth.uid;
-      allow update: if isExistingOwner(resource.data.ownerUserId);
-      allow delete: if isExistingOwner(resource.data.ownerUserId);
+      allow update, delete: if resource != null && resource.data.ownerUserId == request.auth.uid;
     }
 
     match /job_application_documents/{documentId} {
       allow get: if isSignedIn() && (resource.data.applicantUserId == request.auth.uid || resource.data.institutionOwnerUserId == request.auth.uid);
       allow list: if isSignedIn();
       allow create: if isSignedIn() && request.resource.data.applicantUserId == request.auth.uid;
-      allow update: if isExistingOwner(resource.data.applicantUserId);
-      allow delete: if isExistingOwner(resource.data.applicantUserId);
+      allow update, delete: if resource != null && resource.data.applicantUserId == request.auth.uid;
     }
 
     match /learner_profile_documents/{documentId} {
-      allow get, list: if isSignedIn() && (resource == null || resource.data.universityOwnerUserId == request.auth.uid);
+      allow read: if isSignedIn() && (resource == null || resource.data.universityOwnerUserId == request.auth.uid);
       allow create: if isSignedIn() && request.resource.data.universityOwnerUserId == request.auth.uid;
-      allow update: if isExistingOwner(resource.data.universityOwnerUserId);
-      allow delete: if isExistingOwner(resource.data.universityOwnerUserId);
+      allow update, delete: if resource != null && resource.data.universityOwnerUserId == request.auth.uid;
     }
 
     // Legacy or strictly denied paths
