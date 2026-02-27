@@ -1,3 +1,4 @@
+
 "use client"
 
 import React from 'react';
@@ -12,7 +13,8 @@ import {
   UserPlus, 
   GraduationCap,
   ChevronRight,
-  ArrowUpRight
+  ArrowUpRight,
+  ArrowRight
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
@@ -38,7 +40,7 @@ export default function AdminDashboard() {
             <p className="text-muted-foreground">Platform-wide management and oversight.</p>
           </div>
         </div>
-        <div className="flex gap-3">
+        <div className="flex gap-3 flex-wrap">
           <Button variant="outline" className="gap-2 rounded-xl h-12">
             <Settings className="h-4 w-4" /> System Config
           </Button>
@@ -84,6 +86,39 @@ export default function AdminDashboard() {
           isCommand
           onClick={() => handleCommand('universities')}
         />
+      </div>
+
+      {/* Quick Commands - Administrative Actions */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
+        <Card className="border-none shadow-xl bg-primary text-primary-foreground rounded-[2rem] overflow-hidden group cursor-pointer hover:scale-[1.02] transition-all">
+          <Link href="/signup?role=institution" className="flex items-center justify-between p-8">
+            <div className="flex items-center gap-6">
+              <div className="h-16 w-16 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur-md">
+                <Building2 className="h-8 w-8" />
+              </div>
+              <div>
+                <h3 className="text-2xl font-headline font-bold">Register Institution</h3>
+                <p className="text-primary-foreground/80">Onboard a new vetted organization to the network.</p>
+              </div>
+            </div>
+            <ArrowRight className="h-6 w-6 group-hover:translate-x-2 transition-transform" />
+          </Link>
+        </Card>
+
+        <Card className="border-none shadow-xl bg-accent text-accent-foreground rounded-[2rem] overflow-hidden group cursor-pointer hover:scale-[1.02] transition-all">
+          <Link href="/signup?role=university" className="flex items-center justify-between p-8">
+            <div className="flex items-center gap-6">
+              <div className="h-16 w-16 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur-md">
+                <GraduationCap className="h-8 w-8" />
+              </div>
+              <div>
+                <h3 className="text-2xl font-headline font-bold">Register University</h3>
+                <p className="text-accent-foreground/80">Enroll a new academic hub into the Samaritan ecosystem.</p>
+              </div>
+            </div>
+            <ArrowRight className="h-6 w-6 group-hover:translate-x-2 transition-transform" />
+          </Link>
+        </Card>
       </div>
 
       <div className="bg-muted/20 border-2 border-dashed rounded-[3rem] p-24 text-center">
