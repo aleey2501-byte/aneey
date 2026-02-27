@@ -8,14 +8,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PhoenixLogo } from '@/components/icons/phoenix-logo';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Loader2, Chrome, Building2, ShieldCheck, GraduationCap, CheckCircle2, Mail } from 'lucide-react';
+import { Loader2, Chrome, Building2, ShieldCheck, GraduationCap, CheckCircle2, Mail, BookOpen } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
 import { doc, setDoc, serverTimestamp, collection } from 'firebase/firestore';
 import { useAuth, useFirestore, useUser, useMemoFirebase, useCollection } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
-import { CAREER_FIELDS, COUNTIES, UNIVERSITIES as STATIC_UNIVERSITIES, INSTITUTIONS as STATIC_INSTITUTIONS } from '@/services/data-service';
+import { CAREER_FIELDS, COUNTIES, UNIVERSITIES as STATIC_UNIVERSITIES, INSTITUTIONS as STATIC_INSTITUTIONS, DISCIPLINE_MAPPING } from '@/services/data-service';
 import {
   Select,
   SelectContent,
@@ -23,6 +23,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { Checkbox } from '@/components/ui/checkbox';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 /**
  * Unified Registration Portal.
@@ -43,6 +45,7 @@ export default function SignupPage() {
   const [location, setLocation] = useState('');
   const [county, setCounty] = useState(COUNTIES[0]);
   const [bio, setBio] = useState('');
+  const [selectedCourses, setSelectedCourses] = useState<string[]>([]);
   
   const [selectedStaticUniId, setSelectedStaticUniId] = useState<string>('none');
   const [selectedStaticInstId, setSelectedStaticInstId] = useState<string>('none');
@@ -92,6 +95,7 @@ export default function SignupPage() {
         setName(uni.name);
         setLocation(uni.location || '');
         setCounty(uni.county || COUNTIES[0]);
+        setSelectedCourses(uni.specializedFields || []);
       }
     }
   };
@@ -110,6 +114,12 @@ export default function SignupPage() {
     }
   };
 
+  const toggleCourse = (course: string) => {
+    setSelectedCourses(prev => 
+      prev.includes(course) ? prev.filter(c => c !== course) : [...prev, course]
+    );
+  };
+
   /**
    * Finalizes the user profile atomically.
    */
@@ -125,6 +135,7 @@ export default function SignupPage() {
       location: location,
       county: county,
       bio: bio,
+      specializedFields: role === 'university' ? selectedCourses : null,
       staticId: role === 'university' ? selectedStaticUniId : role === 'institution' ? selectedStaticInstId : null,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -142,6 +153,7 @@ export default function SignupPage() {
     } else if (role === 'university' && selectedStaticUniId !== 'none') {
       await setDoc(doc(db, 'universities', selectedStaticUniId), {
         ownerUserId: uid,
+        specializedFields: selectedCourses,
         updatedAt: serverTimestamp(),
       }, { merge: true });
     }
@@ -163,6 +175,11 @@ export default function SignupPage() {
 
     if (role === 'university' && selectedStaticUniId === 'none') {
       toast({ variant: "destructive", title: "Selection Required", description: "Select your authorized university hub to proceed." });
+      return;
+    }
+
+    if (role === 'university' && selectedCourses.length === 0) {
+      toast({ variant: "destructive", title: "Courses Required", description: "Please select at least one academic specialization for your hub." });
       return;
     }
 
@@ -193,6 +210,11 @@ export default function SignupPage() {
 
     if (role === 'institution' && selectedStaticInstId === 'none') {
       toast({ variant: "destructive", title: "Action Required", description: "Please select your organization from the registry before syncing Google." });
+      return;
+    }
+
+    if (role === 'university' && selectedStaticUniId === 'none') {
+      toast({ variant: "destructive", title: "Action Required", description: "Please select your university hub from the registry before syncing Google." });
       return;
     }
 
@@ -268,21 +290,65 @@ export default function SignupPage() {
                 )}
 
                 {role === 'university' && (
-                  <div className="space-y-4 p-8 bg-accent/5 rounded-[2rem] border border-accent/10 mb-6 shadow-inner">
-                    <Label className="font-bold flex items-center gap-2 text-accent uppercase tracking-[0.2em] text-[10px]">
-                      <GraduationCap className="h-4 w-4" /> Academic Registry
-                    </Label>
-                    <Select value={selectedStaticUniId} onValueChange={handleStaticUniSelect}>
-                      <SelectTrigger className="h-14 border-accent/20 bg-white rounded-xl shadow-sm text-lg">
-                        <SelectValue placeholder="Identify your university hub..." />
-                      </SelectTrigger>
-                      <SelectContent className="max-h-[300px] rounded-xl shadow-2xl">
-                        <SelectItem value="none" disabled>Choose University Hub</SelectItem>
-                        {allAvailableUniversities.map(u => (
-                          <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                  <div className="space-y-8 animate-in fade-in duration-500">
+                    <div className="space-y-4 p-8 bg-accent/5 rounded-[2rem] border border-accent/10 shadow-inner">
+                      <Label className="font-bold flex items-center gap-2 text-accent uppercase tracking-[0.2em] text-[10px]">
+                        <GraduationCap className="h-4 w-4" /> Academic Registry
+                      </Label>
+                      <Select value={selectedStaticUniId} onValueChange={handleStaticUniSelect}>
+                        <SelectTrigger className="h-14 border-accent/20 bg-white rounded-xl shadow-sm text-lg">
+                          <SelectValue placeholder="Identify your university hub..." />
+                        </SelectTrigger>
+                        <SelectContent className="max-h-[300px] rounded-xl shadow-2xl">
+                          <SelectItem value="none" disabled>Choose University Hub</SelectItem>
+                          {allAvailableUniversities.map(u => (
+                            <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-4">
+                      <Label className="font-bold flex items-center gap-2 text-muted-foreground uppercase tracking-[0.2em] text-[10px]">
+                        <BookOpen className="h-4 w-4 text-primary" /> Specialized Course Portfolios
+                      </Label>
+                      <p className="text-xs text-muted-foreground px-1">Select the disciplines your hub specializes in to receive targeted placement inquiries.</p>
+                      <ScrollArea className="h-[350px] rounded-[2rem] border border-muted bg-white p-8 shadow-inner">
+                        <div className="space-y-10">
+                          {Object.entries(DISCIPLINE_MAPPING).map(([field, disciplines]) => (
+                            <div key={field} className="space-y-4">
+                              <h4 className="text-sm font-bold text-primary flex items-center gap-2 uppercase tracking-wider">
+                                <div className="h-2 w-2 rounded-full bg-primary" />
+                                {field}
+                              </h4>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pl-4">
+                                {disciplines.map((course) => (
+                                  <div key={course} className="flex items-center space-x-3 group">
+                                    <Checkbox 
+                                      id={`course-${course}`} 
+                                      checked={selectedCourses.includes(course)}
+                                      onCheckedChange={() => toggleCourse(course)}
+                                      className="h-5 w-5 rounded-md border-muted group-hover:border-primary transition-colors"
+                                    />
+                                    <label 
+                                      htmlFor={`course-${course}`} 
+                                      className="text-sm font-medium leading-none cursor-pointer group-hover:text-primary transition-colors"
+                                    >
+                                      {course}
+                                    </label>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </ScrollArea>
+                      {selectedCourses.length > 0 && (
+                        <div className="flex flex-wrap gap-2 pt-2">
+                          <Badge className="bg-primary/10 text-primary border-none">{selectedCourses.length} Courses Selected</Badge>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 )}
 
