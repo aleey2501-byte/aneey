@@ -34,6 +34,7 @@ export interface Institution {
   description: string;
   imageSeed: string;
   email: string;
+  websiteUrl?: string;
 }
 
 export interface UniversityData {
@@ -176,63 +177,63 @@ export const INSTITUTIONAL_ISSUES: InstitutionalIssue[] = [
 
 export const INSTITUTIONS: Institution[] = [
   // 1. Agriculture & Natural Resources
-  { id: 'inst-ag1', name: "Kenya Agricultural and Livestock Research Organization (KALRO)", location: "Kabete", county: "Nairobi", sector: "Agriculture & Natural Resources", description: "The premier national research body for agriculture.", imageSeed: "agri", email: "info@kalro.org" },
-  { id: 'inst-ag2', name: "Kenya Tea Development Agency (KTDA)", location: "Nairobi", county: "Nairobi", sector: "Agriculture & Natural Resources", description: "Managing smallholder tea production and marketing.", imageSeed: "tea", email: "info@ktdateas.com" },
-  { id: 'inst-ag3', name: "Ministry of Agriculture", location: "Kilimo House", county: "Nairobi", sector: "Agriculture & Natural Resources", description: "National policy and governance for the agricultural sector.", imageSeed: "ministry", email: "info@agriculture.go.ke" },
-  { id: 'inst-ag4', name: "Fresh Produce Exporters Association of Kenya (FPEAK)", location: "Nairobi", county: "Nairobi", sector: "Agriculture & Natural Resources", description: "Supporting horticulture exports and standards.", imageSeed: "fruit", email: "info@fpeak.org" },
-  { id: 'inst-ag5', name: "Brookside Dairy", location: "Ruiru", county: "Kiambu", sector: "Agriculture & Natural Resources", description: "Leaders in dairy production and processing.", imageSeed: "milk", email: "info@brookside.co.ke" },
-  { id: 'inst-ag6', name: "New Kenya Co-operative Creameries (New KCC)", location: "Nairobi", county: "Nairobi", sector: "Agriculture & Natural Resources", description: "State-owned dairy processing and marketing.", imageSeed: "dairy", email: "info@newkcc.co.ke" },
-  { id: 'inst-ag7', name: "Directorate of Veterinary Services Kenya", location: "Kabete", county: "Nairobi", sector: "Agriculture & Natural Resources", description: "Oversight of animal health and veterinary standards.", imageSeed: "vet", email: "info@dvskenya.go.ke" },
-  { id: 'inst-ag8', name: "Kenya Marine and Fisheries Research Institute (KMFRI)", location: "Mombasa", county: "Mombasa", sector: "Agriculture & Natural Resources", description: "Research in marine and freshwater fisheries.", imageSeed: "fish", email: "info@kmfri.go.ke" },
-  { id: 'inst-ag9', name: "Kenya Forest Service (KFS)", location: "Nairobi", county: "Nairobi", sector: "Agriculture & Natural Resources", description: "Management and conservation of national forests.", imageSeed: "forest", email: "info@kenyaforestservice.org" },
-  { id: 'inst-ag10', name: "Kenya Wildlife Service (KWS)", location: "Nairobi", county: "Nairobi", sector: "Agriculture & Natural Resources", description: "Conserving and managing Kenya's wildlife.", imageSeed: "wildlife", email: "info@kws.go.ke" },
+  { id: 'inst-ag1', name: "Kenya Agricultural and Livestock Research Organization (KALRO)", location: "Kabete", county: "Nairobi", sector: "Agriculture & Natural Resources", description: "The premier national research body for agriculture.", imageSeed: "agri", email: "info@kalro.org", websiteUrl: "https://www.kalro.org" },
+  { id: 'inst-ag2', name: "Kenya Tea Development Agency (KTDA)", location: "Nairobi", county: "Nairobi", sector: "Agriculture & Natural Resources", description: "Managing smallholder tea production and marketing.", imageSeed: "tea", email: "info@ktdateas.com", websiteUrl: "https://www.ktda.co.ke" },
+  { id: 'inst-ag3', name: "Ministry of Agriculture", location: "Kilimo House", county: "Nairobi", sector: "Agriculture & Natural Resources", description: "National policy and governance for the agricultural sector.", imageSeed: "ministry", email: "info@agriculture.go.ke", websiteUrl: "https://www.kilimo.go.ke" },
+  { id: 'inst-ag4', name: "Fresh Produce Exporters Association of Kenya (FPEAK)", location: "Nairobi", county: "Nairobi", sector: "Agriculture & Natural Resources", description: "Supporting horticulture exports and standards.", imageSeed: "fruit", email: "info@fpeak.org", websiteUrl: "https://www.fpeak.org" },
+  { id: 'inst-ag5', name: "Brookside Dairy", location: "Ruiru", county: "Kiambu", sector: "Agriculture & Natural Resources", description: "Leaders in dairy production and processing.", imageSeed: "milk", email: "info@brookside.co.ke", websiteUrl: "https://www.brookside.co.ke" },
+  { id: 'inst-ag6', name: "New Kenya Co-operative Creameries (New KCC)", location: "Nairobi", county: "Nairobi", sector: "Agriculture & Natural Resources", description: "State-owned dairy processing and marketing.", imageSeed: "dairy", email: "info@newkcc.co.ke", websiteUrl: "https://www.newkcc.co.ke" },
+  { id: 'inst-ag7', name: "Directorate of Veterinary Services Kenya", location: "Kabete", county: "Nairobi", sector: "Agriculture & Natural Resources", description: "Oversight of animal health and veterinary standards.", imageSeed: "vet", email: "info@dvskenya.go.ke", websiteUrl: "https://www.dvskenya.go.ke" },
+  { id: 'inst-ag8', name: "Kenya Marine and Fisheries Research Institute (KMFRI)", location: "Mombasa", county: "Mombasa", sector: "Agriculture & Natural Resources", description: "Research in marine and freshwater fisheries.", imageSeed: "fish", email: "info@kmfri.go.ke", websiteUrl: "https://www.kmfri.go.ke" },
+  { id: 'inst-ag9', name: "Kenya Forest Service (KFS)", location: "Nairobi", county: "Nairobi", sector: "Agriculture & Natural Resources", description: "Management and conservation of national forests.", imageSeed: "forest", email: "info@kenyaforestservice.org", websiteUrl: "https://www.kenyaforestservice.org" },
+  { id: 'inst-ag10', name: "Kenya Wildlife Service (KWS)", location: "Nairobi", county: "Nairobi", sector: "Agriculture & Natural Resources", description: "Conserving and managing Kenya's wildlife.", imageSeed: "wildlife", email: "info@kws.go.ke", websiteUrl: "https://www.kws.go.ke" },
   
   // 2. Health & Medical Sciences
-  { id: 'inst-h1', name: "Kenyatta National Hospital (KNH)", location: "Upper Hill", county: "Nairobi", sector: "Health & Medical Sciences", description: "The largest referral and teaching hospital in Kenya.", imageSeed: "hospital", email: "info@knh.or.ke" },
-  { id: 'inst-h2', name: "Moi Teaching and Referral Hospital (MTRH)", location: "Eldoret", county: "Uasin Gishu", sector: "Health & Medical Sciences", description: "Regional medical excellence hub.", imageSeed: "medical", email: "info@mtrh.go.ke" },
-  { id: 'inst-h3', name: "Kenya Medical Training College (KMTC)", location: "Nairobi", county: "Nairobi", sector: "Health & Medical Sciences", description: "Training the backbone of Kenya's medical workforce.", imageSeed: "college", email: "info@kmtc.ac.ke" },
-  { id: 'inst-h4', name: "Pharmacy and Poisons Board (PPB)", location: "Nairobi", county: "Nairobi", sector: "Health & Medical Sciences", description: "Regulating pharmacy and medications in Kenya.", imageSeed: "pharmacy", email: "info@ppb.go.ke" },
-  { id: 'inst-h5', name: "Kenya Medical Practitioners and Dentists Council (KMPDC)", location: "Nairobi", county: "Nairobi", sector: "Health & Medical Sciences", description: "Licensing and regulation of medical professionals.", imageSeed: "dentist", email: "info@kmpdc.go.ke" },
-  { id: 'inst-h6', name: "Aga Khan University Hospital", location: "Parklands", county: "Nairobi", sector: "Health & Medical Sciences", description: "Premium private healthcare and research.", imageSeed: "aku", email: "info@aku.edu" },
+  { id: 'inst-h1', name: "Kenyatta National Hospital (KNH)", location: "Upper Hill", county: "Nairobi", sector: "Health & Medical Sciences", description: "The largest referral and teaching hospital in Kenya.", imageSeed: "hospital", email: "info@knh.or.ke", websiteUrl: "https://www.knh.or.ke" },
+  { id: 'inst-h2', name: "Moi Teaching and Referral Hospital (MTRH)", location: "Eldoret", county: "Uasin Gishu", sector: "Health & Medical Sciences", description: "Regional medical excellence hub.", imageSeed: "medical", email: "info@mtrh.go.ke", websiteUrl: "https://www.mtrh.go.ke" },
+  { id: 'inst-h3', name: "Kenya Medical Training College (KMTC)", location: "Nairobi", county: "Nairobi", sector: "Health & Medical Sciences", description: "Training the backbone of Kenya's medical workforce.", imageSeed: "college", email: "info@kmtc.ac.ke", websiteUrl: "https://www.kmtc.ac.ke" },
+  { id: 'inst-h4', name: "Pharmacy and Poisons Board (PPB)", location: "Nairobi", county: "Nairobi", sector: "Health & Medical Sciences", description: "Regulating pharmacy and medications in Kenya.", imageSeed: "pharmacy", email: "info@ppb.go.ke", websiteUrl: "https://www.ppb.go.ke" },
+  { id: 'inst-h5', name: "Kenya Medical Practitioners and Dentists Council (KMPDC)", location: "Nairobi", county: "Nairobi", sector: "Health & Medical Sciences", description: "Licensing and regulation of medical professionals.", imageSeed: "dentist", email: "info@kmpdc.go.ke", websiteUrl: "https://www.kmpdc.go.ke" },
+  { id: 'inst-h6', name: "Aga Khan University Hospital", location: "Parklands", county: "Nairobi", sector: "Health & Medical Sciences", description: "Premium private healthcare and research.", imageSeed: "aku", email: "info@aku.edu", websiteUrl: "https://www.aku.edu" },
   
   // 3. Engineering & Technical Fields
-  { id: 'inst-e1', name: "Kenya National Highways Authority (KeNHA)", location: "Nairobi", county: "Nairobi", sector: "Engineering & Technical Fields", description: "Management of Kenya's national highway network.", imageSeed: "road", email: "info@kenha.co.ke" },
-  { id: 'inst-e2', name: "Kenya Railways Corporation", location: "Nairobi", county: "Nairobi", sector: "Engineering & Technical Fields", description: "Development and management of rail infrastructure.", imageSeed: "rail", email: "info@krc.co.ke" },
-  { id: 'inst-e3', name: "Kenya Power (KPLC)", location: "Nairobi", county: "Nairobi", sector: "Engineering & Technical Fields", description: "The national electric utility company.", imageSeed: "power", email: "info@kplc.co.ke" },
-  { id: 'inst-e4', name: "Bamburi Cement", location: "Mombasa", county: "Mombasa", sector: "Engineering & Technical Fields", description: "Leaders in construction materials and engineering.", imageSeed: "cement", email: "info@lafarge.com" },
-  { id: 'inst-e5', name: "KenGen", location: "Nairobi", county: "Nairobi", sector: "Engineering & Technical Fields", description: "Generating sustainable energy for Kenya.", imageSeed: "energy", email: "info@kengen.co.ke" },
+  { id: 'inst-e1', name: "Kenya National Highways Authority (KeNHA)", location: "Nairobi", county: "Nairobi", sector: "Engineering & Technical Fields", description: "Management of Kenya's national highway network.", imageSeed: "road", email: "info@kenha.co.ke", websiteUrl: "https://www.kenha.co.ke" },
+  { id: 'inst-e2', name: "Kenya Railways Corporation", location: "Nairobi", county: "Nairobi", sector: "Engineering & Technical Fields", description: "Development and management of rail infrastructure.", imageSeed: "rail", email: "info@krc.co.ke", websiteUrl: "https://www.krc.co.ke" },
+  { id: 'inst-e3', name: "Kenya Power (KPLC)", location: "Nairobi", county: "Nairobi", sector: "Engineering & Technical Fields", description: "The national electric utility company.", imageSeed: "power", email: "info@kplc.co.ke", websiteUrl: "https://www.kplc.co.ke" },
+  { id: 'inst-e4', name: "Bamburi Cement", location: "Mombasa", county: "Mombasa", sector: "Engineering & Technical Fields", description: "Leaders in construction materials and engineering.", imageSeed: "cement", email: "info@lafarge.com", websiteUrl: "https://www.bamburicement.com" },
+  { id: 'inst-e5', name: "KenGen", location: "Nairobi", county: "Nairobi", sector: "Engineering & Technical Fields", description: "Generating sustainable energy for Kenya.", imageSeed: "energy", email: "info@kengen.co.ke", websiteUrl: "https://www.kengen.co.ke" },
   
   // 4. Information Technology
-  { id: 'inst-it1', name: "Safaricom PLC", location: "Westlands", county: "Nairobi", sector: "IT & Computer Science", description: "Kenya's leading tech and telecom provider.", imageSeed: "tech", email: "careers@safaricom.co.ke" },
-  { id: 'inst-it2', name: "Microsoft Kenya", location: "Nairobi", county: "Nairobi", sector: "IT & Computer Science", description: "Global innovation and software excellence.", imageSeed: "software", email: "info@microsoft.co.ke" },
-  { id: 'inst-it3', name: "Communications Authority of Kenya (CAK)", location: "Nairobi", county: "Nairobi", sector: "IT & Computer Science", description: "Regulating the ICT sector and cybersecurity.", imageSeed: "comm", email: "info@ca.go.ke" },
-  { id: 'inst-it4', name: "Andela Kenya", location: "Nairobi", county: "Nairobi", sector: "IT & Computer Science", description: "Accelerating remote engineering talent.", imageSeed: "code", email: "info@andela.com" },
+  { id: 'inst-it1', name: "Safaricom PLC", location: "Westlands", county: "Nairobi", sector: "IT & Computer Science", description: "Kenya's leading tech and telecom provider.", imageSeed: "tech", email: "careers@safaricom.co.ke", websiteUrl: "https://www.safaricom.co.ke" },
+  { id: 'inst-it2', name: "Microsoft Kenya", location: "Nairobi", county: "Nairobi", sector: "IT & Computer Science", description: "Global innovation and software excellence.", imageSeed: "software", email: "info@microsoft.co.ke", websiteUrl: "https://www.microsoft.com/en-ke" },
+  { id: 'inst-it3', name: "Communications Authority of Kenya (CAK)", location: "Nairobi", county: "Nairobi", sector: "IT & Computer Science", description: "Regulating the ICT sector and cybersecurity.", imageSeed: "comm", email: "info@ca.go.ke", websiteUrl: "https://www.ca.go.ke" },
+  { id: 'inst-it4', name: "Andela Kenya", location: "Nairobi", county: "Nairobi", sector: "IT & Computer Science", description: "Accelerating remote engineering talent.", imageSeed: "code", email: "info@andela.com", websiteUrl: "https://andela.com" },
   
   // 5. Banking & Finance
-  { id: 'inst-f1', name: "KCB Bank Kenya", location: "Nairobi", county: "Nairobi", sector: "Banking & Finance", description: "A top financial institution in East Africa.", imageSeed: "bank", email: "contact@kcb.co.ke" },
-  { id: 'inst-f2', name: "Equity Bank Kenya", location: "Nairobi", county: "Nairobi", sector: "Banking & Finance", description: "Empowering the region through financial inclusion.", imageSeed: "finance", email: "info@equitybank.co.ke" },
-  { id: 'inst-f3', name: "Jubilee Insurance", location: "Nairobi", county: "Nairobi", sector: "Banking & Finance", description: "Kenya's largest and oldest composite insurer.", imageSeed: "insure", email: "info@jubileekenya.com" },
+  { id: 'inst-f1', name: "KCB Bank Kenya", location: "Nairobi", county: "Nairobi", sector: "Banking & Finance", description: "A top financial institution in East Africa.", imageSeed: "bank", email: "contact@kcb.co.ke", websiteUrl: "https://www.kcbgroup.com" },
+  { id: 'inst-f2', name: "Equity Bank Kenya", location: "Nairobi", county: "Nairobi", sector: "Banking & Finance", description: "Empowering the region through financial inclusion.", imageSeed: "finance", email: "info@equitybank.co.ke", websiteUrl: "https://equitygroupholdings.com" },
+  { id: 'inst-f3', name: "Jubilee Insurance", location: "Nairobi", county: "Nairobi", sector: "Banking & Finance", description: "Kenya's largest and oldest composite insurer.", imageSeed: "insure", email: "info@jubileekenya.com", websiteUrl: "https://jubileeinsurance.com" },
   
   // 6. Law, Governance & Public Administration
-  { id: 'inst-l1', name: "Judiciary of Kenya", location: "Nairobi", county: "Nairobi", sector: "Law & Public Administration", description: "The guardian of justice and law in Kenya.", imageSeed: "law", email: "info@judiciary.go.ke" },
-  { id: 'inst-l2', name: "National Police Service", location: "Nairobi", county: "Nairobi", sector: "Law & Public Administration", description: "Upholding security and safety for all Kenyans.", imageSeed: "police", email: "info@nps.go.ke" },
-  { id: 'inst-l3', name: "Ministry of Foreign and Diaspora Affairs", location: "Nairobi", county: "Nairobi", sector: "Law & Public Administration", description: "Managing Kenya's international relations.", imageSeed: "globe", email: "info@mfa.go.ke" },
+  { id: 'inst-l1', name: "Judiciary of Kenya", location: "Nairobi", county: "Nairobi", sector: "Law & Public Administration", description: "The guardian of justice and law in Kenya.", imageSeed: "law", email: "info@judiciary.go.ke", websiteUrl: "https://www.judiciary.go.ke" },
+  { id: 'inst-l2', name: "National Police Service", location: "Nairobi", county: "Nairobi", sector: "Law & Public Administration", description: "Upholding security and safety for all Kenyans.", imageSeed: "police", email: "info@nps.go.ke", websiteUrl: "https://www.nps.go.ke" },
+  { id: 'inst-l3', name: "Ministry of Foreign and Diaspora Affairs", location: "Nairobi", county: "Nairobi", sector: "Law & Public Administration", description: "Managing Kenya's international relations.", imageSeed: "globe", email: "info@mfa.go.ke", websiteUrl: "https://www.mfa.go.ke" },
   
   // 7. Education & Training
-  { id: 'inst-ed1', name: "Teachers Service Commission (TSC)", location: "Nairobi", county: "Nairobi", sector: "Education & Training", description: "Managing teaching standards and recruitment.", imageSeed: "teacher", email: "info@tsc.go.ke" },
-  { id: 'inst-ed2', name: "Kenya Institute of Curriculum Development (KICD)", location: "Nairobi", county: "Nairobi", sector: "Education & Training", description: "Shaping the future of Kenyan learning.", imageSeed: "book", email: "info@kicd.ac.ke" },
+  { id: 'inst-ed1', name: "Teachers Service Commission (TSC)", location: "Nairobi", county: "Nairobi", sector: "Education & Training", description: "Managing teaching standards and recruitment.", imageSeed: "teacher", email: "info@tsc.go.ke", websiteUrl: "https://www.tsc.go.ke" },
+  { id: 'inst-ed2', name: "Kenya Institute of Curriculum Development (KICD)", location: "Nairobi", county: "Nairobi", sector: "Education & Training", description: "Shaping the future of Kenyan learning.", imageSeed: "book", email: "info@kicd.ac.ke", websiteUrl: "https://www.kicd.ac.ke" },
   
   // 8. Arts, Media & Communication
-  { id: 'inst-a1', name: "Kenya Broadcasting Corporation (KBC)", location: "Nairobi", county: "Nairobi", sector: "Arts & Media", description: "The national broadcaster of Kenya.", imageSeed: "radio", email: "info@kbc.co.ke" },
-  { id: 'inst-a2', name: "Kenya Film Commission", location: "Nairobi", county: "Nairobi", sector: "Arts & Media", description: "Promoting Kenyan talent in the film industry.", imageSeed: "film", email: "info@kenyafilmcommission.go.ke" },
+  { id: 'inst-a1', name: "Kenya Broadcasting Corporation (KBC)", location: "Nairobi", county: "Nairobi", sector: "Arts & Media", description: "The national broadcaster of Kenya.", imageSeed: "radio", email: "info@kbc.co.ke", websiteUrl: "https://www.kbc.co.ke" },
+  { id: 'inst-a2', name: "Kenya Film Commission", location: "Nairobi", county: "Nairobi", sector: "Arts & Media", description: "Promoting Kenyan talent in the film industry.", imageSeed: "film", email: "info@kenyafilmcommission.go.ke", websiteUrl: "https://www.kenyafilmcommission.go.ke" },
   
   // 10. Security & Defence
-  { id: 'inst-s1', name: "Kenya Defence Forces (KDF)", location: "Hurlingham", county: "Nairobi", sector: "Security & Defense", description: "National sovereignty and security.", imageSeed: "military", email: "info@mod.go.ke" },
-  { id: 'inst-s2', name: "National Intelligence Service (NIS)", location: "Nairobi", county: "Nairobi", sector: "Security & Defense", description: "Ensuring national stability and intelligence.", imageSeed: "shield", email: "info@nis.go.ke" },
+  { id: 'inst-s1', name: "Kenya Defence Forces (KDF)", location: "Hurlingham", county: "Nairobi", sector: "Security & Defense", description: "National sovereignty and security.", imageSeed: "military", email: "info@mod.go.ke", websiteUrl: "https://www.mod.go.ke" },
+  { id: 'inst-s2', name: "National Intelligence Service (NIS)", location: "Nairobi", county: "Nairobi", sector: "Security & Defense", description: "Ensuring national stability and intelligence.", imageSeed: "shield", email: "info@nis.go.ke", websiteUrl: "https://www.nis.go.ke" },
   
   // 15. Creative & Emerging Fields
-  { id: 'inst-cr1', name: "Jumia Kenya", location: "Nairobi", county: "Nairobi", sector: "Creative & Emerging Fields", description: "The leading e-commerce platform in Africa.", imageSeed: "cart", email: "info@jumia.co.ke" },
-  { id: 'inst-cr2', name: "Kenya Climate Innovation Center (KCIC)", location: "Nairobi", county: "Nairobi", sector: "Creative & Emerging Fields", description: "Supporting startups in the climate change space.", imageSeed: "green", email: "info@kenyacic.org" },
+  { id: 'inst-cr1', name: "Jumia Kenya", location: "Nairobi", county: "Nairobi", sector: "Creative & Emerging Fields", description: "The leading e-commerce platform in Africa.", imageSeed: "cart", email: "info@jumia.co.ke", websiteUrl: "https://www.jumia.co.ke" },
+  { id: 'inst-cr2', name: "Kenya Climate Innovation Center (KCIC)", location: "Nairobi", county: "Nairobi", sector: "Creative & Emerging Fields", description: "Supporting startups in the climate change space.", imageSeed: "green", email: "info@kenyacic.org", websiteUrl: "https://www.kenyacic.org" },
 ];
 
 export const INSTITUTIONS_BY_FIELD = (field: string) => INSTITUTIONS.filter(i => i.sector === field);
