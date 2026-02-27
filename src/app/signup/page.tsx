@@ -12,7 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
-import { doc, setDoc, serverTimestamp, collection } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp, collection, getDoc } from 'firebase/firestore';
 import { useAuth, useFirestore, useUser, useMemoFirebase, useCollection } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { CAREER_FIELDS, COUNTIES, UNIVERSITIES as STATIC_UNIVERSITIES, INSTITUTIONS as STATIC_INSTITUTIONS, DISCIPLINE_MAPPING } from '@/services/data-service';
@@ -29,6 +29,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 /**
  * Unified Registration Portal.
  * Enforces atomic profile creation to prevent 'invalid credentials' during subsequent logins.
+ * Now featuring Dynamic Course Autofill for University Hubs.
  */
 export default function SignupPage() {
   const searchParams = useSearchParams();
@@ -55,6 +56,7 @@ export default function SignupPage() {
   const router = useRouter();
   const { toast } = useToast();
 
+  // Registry Synchronization: Fetches available institutions and universities
   const instRef = useMemoFirebase(() => db ? collection(db, 'institutions') : null, [db]);
   const { data: dbInstitutions } = useCollection(instRef);
   
@@ -95,7 +97,13 @@ export default function SignupPage() {
         setName(uni.name);
         setLocation(uni.location || '');
         setCounty(uni.county || COUNTIES[0]);
+        // Autofill specialized fields based on institutional profile
         setSelectedCourses(uni.specializedFields || []);
+        
+        toast({
+          title: "Registry Match",
+          description: `Vetted profile found for ${uni.name}. Academic fields synchronized.`,
+        });
       }
     }
   };
@@ -120,11 +128,8 @@ export default function SignupPage() {
     );
   };
 
-  /**
-   * Finalizes the user profile atomically.
-   */
   const finalizeProfile = async (uid: string, userEmail: string | null, providerName: string) => {
-    console.log(`[Samaritan Auth] Finalizing profile for UID: ${uid}`);
+    if (!db) return;
     
     const profileData = {
       uid: uid,
@@ -192,13 +197,12 @@ export default function SignupPage() {
       toast({ title: "Registration Successful", description: "Welcome to the Samaritan network." });
       router.push('/dashboard');
     } catch (error: any) {
-      console.warn(`[Samaritan Auth] Signup Error: ${error.code}`);
       toast({ 
         variant: "destructive", 
         title: "Registration Failed", 
         description: error.code === 'auth/email-already-in-use' 
           ? "This email is already registered. Please go to the login page." 
-          : error.message 
+          : "Could not create account. Verify your connection."
       });
     } finally {
       setIsLoading(false);
@@ -227,7 +231,7 @@ export default function SignupPage() {
       router.push('/dashboard');
     } catch (error: any) {
       if (error.code !== 'auth/popup-closed-by-user') {
-        toast({ variant: "destructive", title: "Universal Sync Failed", description: error.message });
+        toast({ variant: "destructive", title: "Universal Sync Failed", description: "Google authentication was unsuccessful." });
       }
     } finally {
       setIsLoading(false);
@@ -312,7 +316,14 @@ export default function SignupPage() {
                       <Label className="font-bold flex items-center gap-2 text-muted-foreground uppercase tracking-[0.2em] text-[10px]">
                         <BookOpen className="h-4 w-4 text-primary" /> Specialized Course Portfolios
                       </Label>
-                      <p className="text-xs text-muted-foreground px-1">Select the disciplines your hub specializes in to receive targeted placement inquiries.</p>
+                      <div className="flex items-center justify-between px-1">
+                        <p className="text-xs text-muted-foreground">Select disciplines to enable targeted learner pools.</p>
+                        {selectedCourses.length > 0 && (
+                          <Badge variant="secondary" className="bg-primary/10 text-primary border-none text-[10px]">
+                            {selectedCourses.length} Autofilled
+                          </Badge>
+                        )}
+                      </div>
                       <ScrollArea className="h-[350px] rounded-[2rem] border border-muted bg-white p-8 shadow-inner">
                         <div className="space-y-10">
                           {Object.entries(DISCIPLINE_MAPPING).map(([field, disciplines]) => (
@@ -343,11 +354,6 @@ export default function SignupPage() {
                           ))}
                         </div>
                       </ScrollArea>
-                      {selectedCourses.length > 0 && (
-                        <div className="flex flex-wrap gap-2 pt-2">
-                          <Badge className="bg-primary/10 text-primary border-none">{selectedCourses.length} Courses Selected</Badge>
-                        </div>
-                      )}
                     </div>
                   </div>
                 )}
