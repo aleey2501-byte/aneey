@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PhoenixLogo } from '@/components/icons/phoenix-logo';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Loader2, Chrome, Building2, ShieldCheck, GraduationCap, CheckCircle2, Mail, BookOpen, Briefcase } from 'lucide-react';
+import { Loader2, Chrome, Building2, ShieldCheck, GraduationCap, CheckCircle2, Mail, BookOpen, Briefcase, Lock, ArrowLeft } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -29,8 +29,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 
 /**
  * Unified Registration Portal.
- * Enforces atomic profile creation to prevent 'invalid credentials' during subsequent logins.
- * Optimized terminology: "Courses" used for selection across both Institution and University roles.
+ * Restricted: Only admins can register Institutions and Universities.
  */
 export default function SignupPage() {
   const searchParams = useSearchParams();
@@ -48,9 +47,7 @@ export default function SignupPage() {
   const [county, setCounty] = useState(COUNTIES[0]);
   const [bio, setBio] = useState('');
   
-  // Unified Course Selection State
   const [selectedCourses, setSelectedCourses] = useState<string[]>([]);
-  
   const [selectedStaticUniId, setSelectedStaticUniId] = useState<string>('none');
   const [selectedStaticInstId, setSelectedStaticInstId] = useState<string>('none');
 
@@ -58,8 +55,15 @@ export default function SignupPage() {
   const db = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
+  const { user, loading: userLoading } = useUser();
 
-  // Registry Synchronization: Fetches available institutions and universities
+  // Fetch admin status
+  const userDocRef = useMemoFirebase(() => (db && user?.uid ? doc(db, 'users', user.uid) : null), [db, user?.uid]);
+  const { data: profile, isLoading: profileLoading } = useDoc(userDocRef);
+
+  const isAdmin = profile?.role === 'admin' || user?.email === 'aleey2501@gmail.com' || user?.email === 'karaney734@gmail.com';
+
+  // Registry Synchronization
   const instRef = useMemoFirebase(() => db ? collection(db, 'institutions') : null, [db]);
   const { data: dbInstitutions } = useCollection(instRef);
   
@@ -100,13 +104,7 @@ export default function SignupPage() {
         setName(uni.name);
         setLocation(uni.location || '');
         setCounty(uni.county || COUNTIES[0]);
-        // Autofill specialized courses for University Hubs
         setSelectedCourses(uni.specializedFields || []);
-        
-        toast({
-          title: "Registry Match",
-          description: `Academic profile found for ${uni.name}. Course portfolio synchronized.`,
-        });
       }
     }
   };
@@ -122,14 +120,7 @@ export default function SignupPage() {
         const sector = inst.sector || CAREER_FIELDS[0];
         setField(sector);
         setBio(inst.description || '');
-        
-        // Institution Autofill: Sector itself becomes the selected "Course"
         setSelectedCourses([sector]);
-
-        toast({
-          title: "Registry Match",
-          description: `Vetted profile found for ${inst.name}. Professional courses synchronized.`,
-        });
       }
     }
   };
@@ -158,10 +149,8 @@ export default function SignupPage() {
       updatedAt: new Date().toISOString(),
     };
 
-    // 1. Create the base user document
     await setDoc(doc(db, 'users', uid), profileData);
 
-    // 2. Link owner to entity if organization
     if (role === 'institution' && selectedStaticInstId !== 'none') {
       await setDoc(doc(db, 'institutions', selectedStaticInstId), {
         ownerUserId: uid,
@@ -187,65 +176,26 @@ export default function SignupPage() {
       return;
     }
 
-    if (role === 'institution' && selectedStaticInstId === 'none') {
-      toast({ variant: "destructive", title: "Selection Required", description: "Select your authorized institution to proceed." });
-      return;
-    }
-
-    if (role === 'university' && selectedStaticUniId === 'none') {
-      toast({ variant: "destructive", title: "Selection Required", description: "Select your authorized university hub to proceed." });
+    if ((role === 'institution' || role === 'university') && !isAdmin) {
+      toast({ variant: "destructive", title: "Access Denied", description: "Only platform administrators can register organizations." });
       return;
     }
 
     setIsLoading(true);
-    const sanitizedEmail = email.toLowerCase().trim();
-
     try {
-      const userCredential = await createUserWithEmailAndPassword(auth, sanitizedEmail, password);
+      const userCredential = await createUserWithEmailAndPassword(auth, email.toLowerCase().trim(), password);
       await finalizeProfile(userCredential.user.uid, userCredential.user.email, name);
       toast({ title: "Registration Successful", description: "Welcome to the Samaritan network." });
       router.push('/dashboard');
     } catch (error: any) {
-      toast({ 
-        variant: "destructive", 
-        title: "Registration Failed", 
-        description: error.code === 'auth/email-already-in-use' 
-          ? "This email is already registered. Please go to the login page." 
-          : "Could not create account. Verify your connection."
-      });
+      toast({ variant: "destructive", title: "Registration Failed", description: error.message });
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleGoogleSignup = async () => {
-    if (!auth || !db || isLoading) return;
-
-    if (role === 'institution' && selectedStaticInstId === 'none') {
-      toast({ variant: "destructive", title: "Action Required", description: "Please select your organization from the registry before syncing Google." });
-      return;
-    }
-
-    if (role === 'university' && selectedStaticUniId === 'none') {
-      toast({ variant: "destructive", title: "Action Required", description: "Please select your university hub from the registry before syncing Google." });
-      return;
-    }
-
-    setIsLoading(true);
-    const provider = new GoogleAuthProvider();
-    try {
-      const result = await signInWithPopup(auth, provider);
-      await finalizeProfile(result.user.uid, result.user.email, result.user.displayName || 'New Member');
-      toast({ title: "Universal Auth Active", description: "Your account is now synchronized." });
-      router.push('/dashboard');
-    } catch (error: any) {
-      if (error.code !== 'auth/popup-closed-by-user') {
-        toast({ variant: "destructive", title: "Universal Sync Failed", description: "Google authentication was unsuccessful." });
-      }
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const isRestrictedRole = role === 'institution' || role === 'university';
+  const showRestrictionUI = isRestrictedRole && !isAdmin && !userLoading && !profileLoading;
 
   return (
     <div className="min-h-screen py-20 flex items-center justify-center p-4 bg-muted/30">
@@ -278,177 +228,146 @@ export default function SignupPage() {
                 </TabsList>
               </Tabs>
 
-              <div className="space-y-10">
-                {role === 'institution' && (
-                  <div className="space-y-8 animate-in fade-in duration-500">
-                    <div className="space-y-4 p-8 bg-primary/5 rounded-[2rem] border border-primary/10 mb-6 shadow-inner">
-                      <Label className="font-bold flex items-center gap-2 text-primary uppercase tracking-[0.2em] text-[10px]">
-                        <Building2 className="h-4 w-4" /> Vetted Institutional Registry
-                      </Label>
-                      <Select value={selectedStaticInstId} onValueChange={handleStaticInstSelect}>
-                        <SelectTrigger className="h-14 border-primary/20 bg-white rounded-xl shadow-sm text-lg">
-                          <SelectValue placeholder="Identify your organization..." />
-                        </SelectTrigger>
-                        <SelectContent className="max-h-[300px] rounded-xl shadow-2xl">
-                          <SelectItem value="none" disabled>Choose Authorized Partner</SelectItem>
-                          {allAvailableInstitutions.map(i => (
-                            <SelectItem key={i.id} value={i.id}>{i.name}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <div className="flex items-center gap-2 px-1">
-                        <CheckCircle2 className="h-3 w-3 text-green-500" />
-                        <p className="text-[10px] text-muted-foreground uppercase font-bold italic tracking-wider">Only listed entities can register.</p>
-                      </div>
-                    </div>
-
-                    <div className="space-y-4">
-                      <Label className="font-bold flex items-center gap-2 text-muted-foreground uppercase tracking-[0.2em] text-[10px]">
-                        <BookOpen className="h-4 w-4 text-primary" /> Specialized Course Selection
-                      </Label>
-                      <div className="flex items-center justify-between px-1">
-                        <p className="text-xs text-muted-foreground">Select high-level courses to enable stealth vacancy matching.</p>
-                        {selectedCourses.length > 0 && (
-                          <Badge variant="secondary" className="bg-primary/10 text-primary border-none text-[10px]">
-                            {selectedCourses.length} Courses Selected
-                          </Badge>
-                        )}
-                      </div>
-                      {/* Simplified Grid: Removed disciplines in each course, showing Courses only */}
-                      <ScrollArea className="h-[300px] rounded-[2rem] border border-muted bg-white p-8 shadow-inner">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          {CAREER_FIELDS.map((course) => (
-                            <div key={course} className="flex items-center space-x-3 group">
-                              <Checkbox 
-                                id={`inst-course-${course}`} 
-                                checked={selectedCourses.includes(course)}
-                                onCheckedChange={() => toggleCourse(course)}
-                                className="h-5 w-5 rounded-md border-muted group-hover:border-primary transition-colors"
-                              />
-                              <label 
-                                htmlFor={`inst-course-${course}`} 
-                                className="text-sm font-medium leading-none cursor-pointer group-hover:text-primary transition-colors"
-                              >
-                                {course}
-                              </label>
-                            </div>
-                          ))}
-                        </div>
-                      </ScrollArea>
-                    </div>
+              {showRestrictionUI ? (
+                <div className="py-24 text-center animate-in fade-in zoom-in duration-500">
+                  <div className="h-20 w-20 bg-destructive/10 text-destructive rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-inner">
+                    <Lock className="h-10 w-10" />
                   </div>
-                )}
-
-                {role === 'university' && (
-                  <div className="space-y-8 animate-in fade-in duration-500">
-                    <div className="space-y-4 p-8 bg-accent/5 rounded-[2rem] border border-accent/10 shadow-inner">
-                      <Label className="font-bold flex items-center gap-2 text-accent uppercase tracking-[0.2em] text-[10px]">
-                        <GraduationCap className="h-4 w-4" /> Academic Registry
-                      </Label>
-                      <Select value={selectedStaticUniId} onValueChange={handleStaticUniSelect}>
-                        <SelectTrigger className="h-14 border-accent/20 bg-white rounded-xl shadow-sm text-lg">
-                          <SelectValue placeholder="Identify your university hub..." />
-                        </SelectTrigger>
-                        <SelectContent className="max-h-[300px] rounded-xl shadow-2xl">
-                          <SelectItem value="none" disabled>Choose University Hub</SelectItem>
-                          {allAvailableUniversities.map(u => (
-                            <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div className="space-y-4">
-                      <Label className="font-bold flex items-center gap-2 text-muted-foreground uppercase tracking-[0.2em] text-[10px]">
-                        <BookOpen className="h-4 w-4 text-primary" /> Specialized Course Portfolios
-                      </Label>
-                      <div className="flex items-center justify-between px-1">
-                        <p className="text-xs text-muted-foreground">Select disciplines to enable targeted learner pools.</p>
-                        {selectedCourses.length > 0 && (
-                          <Badge variant="secondary" className="bg-primary/10 text-primary border-none text-[10px]">
-                            {selectedCourses.length} Courses Selected
-                          </Badge>
-                        )}
-                      </div>
-                      <ScrollArea className="h-[350px] rounded-[2rem] border border-muted bg-white p-8 shadow-inner">
-                        <div className="space-y-10">
-                          {Object.entries(DISCIPLINE_MAPPING).map(([f, disciplines]) => (
-                            <div key={f} className="space-y-4">
-                              <h4 className="text-sm font-bold text-primary flex items-center gap-2 uppercase tracking-wider">
-                                <div className="h-2 w-2 rounded-full bg-primary" />
-                                {f}
-                              </h4>
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pl-4">
-                                {disciplines.map((course) => (
-                                  <div key={course} className="flex items-center space-x-3 group">
-                                    <Checkbox 
-                                      id={`course-${course}`} 
-                                      checked={selectedCourses.includes(course)}
-                                      onCheckedChange={() => toggleCourse(course)}
-                                      className="h-5 w-5 rounded-md border-muted group-hover:border-primary transition-colors"
-                                    />
-                                    <label 
-                                      htmlFor={`course-${course}`} 
-                                      className="text-sm font-medium leading-none cursor-pointer group-hover:text-primary transition-colors"
-                                    >
-                                      {course}
-                                    </label>
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </ScrollArea>
-                    </div>
-                  </div>
-                )}
-
-                <div className="grid gap-6">
-                  <Button variant="outline" className="w-full h-14 gap-3 font-bold border-muted rounded-2xl shadow-sm" onClick={handleGoogleSignup}>
-                    <Chrome className="h-5 w-5 text-primary" /> Continue with Google
+                  <h3 className="text-3xl font-headline font-bold mb-4 tracking-tight text-destructive">Restricted Clearance</h3>
+                  <p className="text-muted-foreground text-lg max-w-md mx-auto mb-8">
+                    Organizational registration is reserved for vetted Samaritan Administrators. Industry partners must contact an admin to initiate onboarding.
+                  </p>
+                  <Button variant="outline" className="rounded-xl px-8" onClick={() => setRole('seeker')}>
+                    <ArrowLeft className="h-4 w-4 mr-2" /> Back to Seeker Onboarding
                   </Button>
-                  
-                  <div className="relative my-4">
-                    <div className="absolute inset-0 flex items-center">
-                      <span className="w-full border-t border-muted" />
-                    </div>
-                    <div className="relative flex justify-center text-[10px] uppercase">
-                      <span className="bg-white px-4 text-muted-foreground font-bold tracking-[0.2em]">Or Credentials</span>
-                    </div>
-                  </div>
                 </div>
-
-                <form onSubmit={handleSubmit} className="space-y-8">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                    <div className="space-y-2">
-                      <Label htmlFor="name" className="font-bold uppercase tracking-widest text-[10px]">Name / Hub</Label>
-                      <Input id="name" required placeholder="John Doe" className="h-12 border-muted rounded-xl" value={name} onChange={(e) => setName(e.target.value)} readOnly={selectedStaticInstId !== 'none' || selectedStaticUniId !== 'none'} />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="email" className="font-bold uppercase tracking-widest text-[10px]">Email</Label>
-                      <Input id="email" type="email" placeholder="m@example.com" required className="h-12 border-muted rounded-xl" value={email} onChange={(e) => setEmail(e.target.value)} />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <Label htmlFor="password" title="password" className="font-bold uppercase tracking-widest text-[10px]">Access Key</Label>
+              ) : (
+                <div className="space-y-10">
+                  {role === 'institution' && (
+                    <div className="space-y-8 animate-in fade-in duration-500">
+                      <div className="space-y-4 p-8 bg-primary/5 rounded-[2rem] border border-primary/10 mb-6 shadow-inner">
+                        <Label className="font-bold flex items-center gap-2 text-primary uppercase tracking-[0.2em] text-[10px]">
+                          <Building2 className="h-4 w-4" /> Vetted Institutional Registry
+                        </Label>
+                        <Select value={selectedStaticInstId} onValueChange={handleStaticInstSelect}>
+                          <SelectTrigger className="h-14 border-primary/20 bg-white rounded-xl shadow-sm text-lg">
+                            <SelectValue placeholder="Identify your organization..." />
+                          </SelectTrigger>
+                          <SelectContent className="max-h-[300px] rounded-xl shadow-2xl">
+                            <SelectItem value="none" disabled>Choose Authorized Partner</SelectItem>
+                            {allAvailableInstitutions.map(i => (
+                              <SelectItem key={i.id} value={i.id}>{i.name}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                       </div>
-                      <Input id="password" type="password" placeholder="••••••••" required className="h-12 border-muted rounded-xl" value={password} onChange={(e) => setPassword(e.target.value)} />
+
+                      <div className="space-y-4">
+                        <Label className="font-bold flex items-center gap-2 text-muted-foreground uppercase tracking-[0.2em] text-[10px]">
+                          <BookOpen className="h-4 w-4 text-primary" /> Specialized Course Selection
+                        </Label>
+                        <ScrollArea className="h-[300px] rounded-[2rem] border border-muted bg-white p-8 shadow-inner">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            {CAREER_FIELDS.map((course) => (
+                              <div key={course} className="flex items-center space-x-3 group">
+                                <Checkbox 
+                                  id={`inst-course-${course}`} 
+                                  checked={selectedCourses.includes(course)}
+                                  onCheckedChange={() => toggleCourse(course)}
+                                  className="h-5 w-5 rounded-md border-muted group-hover:border-primary transition-colors"
+                                />
+                                <label htmlFor={`inst-course-${course}`} className="text-sm font-medium leading-none cursor-pointer group-hover:text-primary transition-colors">{course}</label>
+                              </div>
+                            ))}
+                          </div>
+                        </ScrollArea>
+                      </div>
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="confirm" className="font-bold uppercase tracking-widest text-[10px]">Confirm Key</Label>
-                      <Input id="confirm" type="password" placeholder="••••••••" required className="h-12 border-muted rounded-xl" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+                  )}
+
+                  {role === 'university' && (
+                    <div className="space-y-8 animate-in fade-in duration-500">
+                      <div className="space-y-4 p-8 bg-accent/5 rounded-[2rem] border border-accent/10 shadow-inner">
+                        <Label className="font-bold flex items-center gap-2 text-accent uppercase tracking-[0.2em] text-[10px]">
+                          <GraduationCap className="h-4 w-4" /> Academic Registry
+                        </Label>
+                        <Select value={selectedStaticUniId} onValueChange={handleStaticUniSelect}>
+                          <SelectTrigger className="h-14 border-accent/20 bg-white rounded-xl shadow-sm text-lg">
+                            <SelectValue placeholder="Identify your university hub..." />
+                          </SelectTrigger>
+                          <SelectContent className="max-h-[300px] rounded-xl shadow-2xl">
+                            <SelectItem value="none" disabled>Choose University Hub</SelectItem>
+                            {allAvailableUniversities.map(u => (
+                              <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div className="space-y-4">
+                        <Label className="font-bold flex items-center gap-2 text-muted-foreground uppercase tracking-[0.2em] text-[10px]">
+                          <BookOpen className="h-4 w-4 text-primary" /> Specialized Course Portfolios
+                        </Label>
+                        <ScrollArea className="h-[350px] rounded-[2rem] border border-muted bg-white p-8 shadow-inner">
+                          <div className="space-y-10">
+                            {Object.entries(DISCIPLINE_MAPPING).map(([f, disciplines]) => (
+                              <div key={f} className="space-y-4">
+                                <h4 className="text-sm font-bold text-primary flex items-center gap-2 uppercase tracking-wider">
+                                  <div className="h-2 w-2 rounded-full bg-primary" /> {f}
+                                </h4>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pl-4">
+                                  {disciplines.map((course) => (
+                                    <div key={course} className="flex items-center space-x-3 group">
+                                      <Checkbox id={`course-${course}`} checked={selectedCourses.includes(course)} onCheckedChange={() => toggleCourse(course)} className="h-5 w-5 rounded-md border-muted group-hover:border-primary transition-colors" />
+                                      <label htmlFor={`course-${course}`} className="text-sm font-medium leading-none cursor-pointer group-hover:text-primary transition-colors">{course}</label>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </ScrollArea>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="grid gap-6">
+                    <Button variant="outline" className="w-full h-14 gap-3 font-bold border-muted rounded-2xl shadow-sm" onClick={handleGoogleSignup}>
+                      <Chrome className="h-5 w-5 text-primary" /> Continue with Google
+                    </Button>
+                    <div className="relative my-4">
+                      <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-muted" /></div>
+                      <div className="relative flex justify-center text-[10px] uppercase"><span className="bg-white px-4 text-muted-foreground font-bold tracking-[0.2em]">Or Credentials</span></div>
                     </div>
                   </div>
 
-                  <Button type="submit" className="w-full h-16 bg-primary text-primary-foreground font-bold text-xl rounded-2xl shadow-xl hover:scale-[1.02] transition-all">
-                    <Mail className="h-6 w-6 mr-2" /> Register with Email
-                  </Button>
-                </form>
-              </div>
+                  <form onSubmit={handleSubmit} className="space-y-8">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                      <div className="space-y-2">
+                        <Label htmlFor="name" className="font-bold uppercase tracking-widest text-[10px]">Name / Hub</Label>
+                        <Input id="name" required placeholder="John Doe" className="h-12 border-muted rounded-xl" value={name} onChange={(e) => setName(e.target.value)} readOnly={selectedStaticInstId !== 'none' || selectedStaticUniId !== 'none'} />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="email" className="font-bold uppercase tracking-widest text-[10px]">Email</Label>
+                        <Input id="email" type="email" placeholder="m@example.com" required className="h-12 border-muted rounded-xl" value={email} onChange={(e) => setEmail(e.target.value)} />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                      <div className="space-y-2">
+                        <Label htmlFor="password" title="password" className="font-bold uppercase tracking-widest text-[10px]">Access Key</Label>
+                        <Input id="password" type="password" placeholder="••••••••" required className="h-12 border-muted rounded-xl" value={password} onChange={(e) => setPassword(e.target.value)} />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="confirm" className="font-bold uppercase tracking-widest text-[10px]">Confirm Key</Label>
+                        <Input id="confirm" type="password" placeholder="••••••••" required className="h-12 border-muted rounded-xl" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+                      </div>
+                    </div>
+                    <Button type="submit" className="w-full h-16 bg-primary text-primary-foreground font-bold text-xl rounded-2xl shadow-xl hover:scale-[1.02] transition-all">
+                      <Mail className="h-6 w-6 mr-2" /> Register with Email
+                    </Button>
+                  </form>
+                </div>
+              )}
             </>
           )}
         </CardContent>
