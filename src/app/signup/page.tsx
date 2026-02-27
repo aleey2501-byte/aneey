@@ -1,13 +1,13 @@
 "use client"
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PhoenixLogo } from '@/components/icons/phoenix-logo';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Loader2, Chrome, Building2, ShieldCheck, GraduationCap, CheckCircle2, Mail, BookOpen } from 'lucide-react';
+import { Loader2, Chrome, Building2, ShieldCheck, GraduationCap, CheckCircle2, Mail, BookOpen, Briefcase } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -29,7 +29,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 /**
  * Unified Registration Portal.
  * Enforces atomic profile creation to prevent 'invalid credentials' during subsequent logins.
- * Now featuring Dynamic Course Autofill for University Hubs.
+ * Now featuring Dynamic Discipline/Course Autofill for both Universities and Institutions.
  */
 export default function SignupPage() {
   const searchParams = useSearchParams();
@@ -46,7 +46,10 @@ export default function SignupPage() {
   const [location, setLocation] = useState('');
   const [county, setCounty] = useState(COUNTIES[0]);
   const [bio, setBio] = useState('');
+  
+  // Discipline/Course Selection States
   const [selectedCourses, setSelectedCourses] = useState<string[]>([]);
+  const [selectedInstitutionDisciplines, setSelectedInstitutionDisciplines] = useState<string[]>([]);
   
   const [selectedStaticUniId, setSelectedStaticUniId] = useState<string>('none');
   const [selectedStaticInstId, setSelectedStaticInstId] = useState<string>('none');
@@ -102,7 +105,7 @@ export default function SignupPage() {
         
         toast({
           title: "Registry Match",
-          description: `Vetted profile found for ${uni.name}. Academic fields synchronized.`,
+          description: `Academic profile found for ${uni.name}. specialized fields synchronized.`,
         });
       }
     }
@@ -116,8 +119,17 @@ export default function SignupPage() {
         setName(inst.name);
         setLocation(inst.location || '');
         setCounty(inst.county || COUNTIES[0]);
-        setField(inst.sector || CAREER_FIELDS[0]);
+        const sector = inst.sector || CAREER_FIELDS[0];
+        setField(sector);
         setBio(inst.description || '');
+        
+        // Autofill institution disciplines based on its sector/field
+        setSelectedInstitutionDisciplines(DISCIPLINE_MAPPING[sector] || []);
+
+        toast({
+          title: "Registry Match",
+          description: `Vetted profile found for ${inst.name}. Professional vertical synchronized.`,
+        });
       }
     }
   };
@@ -125,6 +137,12 @@ export default function SignupPage() {
   const toggleCourse = (course: string) => {
     setSelectedCourses(prev => 
       prev.includes(course) ? prev.filter(c => c !== course) : [...prev, course]
+    );
+  };
+
+  const toggleInstDiscipline = (disc: string) => {
+    setSelectedInstitutionDisciplines(prev => 
+      prev.includes(disc) ? prev.filter(d => d !== disc) : [...prev, disc]
     );
   };
 
@@ -140,7 +158,7 @@ export default function SignupPage() {
       location: location,
       county: county,
       bio: bio,
-      specializedFields: role === 'university' ? selectedCourses : null,
+      specializedFields: role === 'university' ? selectedCourses : (role === 'institution' ? selectedInstitutionDisciplines : null),
       staticId: role === 'university' ? selectedStaticUniId : role === 'institution' ? selectedStaticInstId : null,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -153,6 +171,8 @@ export default function SignupPage() {
     if (role === 'institution' && selectedStaticInstId !== 'none') {
       await setDoc(doc(db, 'institutions', selectedStaticInstId), {
         ownerUserId: uid,
+        field: field,
+        disciplines: selectedInstitutionDisciplines,
         updatedAt: serverTimestamp(),
       }, { merge: true });
     } else if (role === 'university' && selectedStaticUniId !== 'none') {
@@ -180,11 +200,6 @@ export default function SignupPage() {
 
     if (role === 'university' && selectedStaticUniId === 'none') {
       toast({ variant: "destructive", title: "Selection Required", description: "Select your authorized university hub to proceed." });
-      return;
-    }
-
-    if (role === 'university' && selectedCourses.length === 0) {
-      toast({ variant: "destructive", title: "Courses Required", description: "Please select at least one academic specialization for your hub." });
       return;
     }
 
@@ -271,24 +286,70 @@ export default function SignupPage() {
 
               <div className="space-y-10">
                 {role === 'institution' && (
-                  <div className="space-y-4 p-8 bg-primary/5 rounded-[2rem] border border-primary/10 mb-6 shadow-inner">
-                    <Label className="font-bold flex items-center gap-2 text-primary uppercase tracking-[0.2em] text-[10px]">
-                      <Building2 className="h-4 w-4" /> Vetted Registry
-                    </Label>
-                    <Select value={selectedStaticInstId} onValueChange={handleStaticInstSelect}>
-                      <SelectTrigger className="h-14 border-primary/20 bg-white rounded-xl shadow-sm text-lg">
-                        <SelectValue placeholder="Identify your organization..." />
-                      </SelectTrigger>
-                      <SelectContent className="max-h-[300px] rounded-xl shadow-2xl">
-                        <SelectItem value="none" disabled>Choose Authorized Partner</SelectItem>
-                        {allAvailableInstitutions.map(i => (
-                          <SelectItem key={i.id} value={i.id}>{i.name}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <div className="flex items-center gap-2 px-1">
-                      <CheckCircle2 className="h-3 w-3 text-green-500" />
-                      <p className="text-[10px] text-muted-foreground uppercase font-bold italic tracking-wider">Only listed entities can register.</p>
+                  <div className="space-y-8 animate-in fade-in duration-500">
+                    <div className="space-y-4 p-8 bg-primary/5 rounded-[2rem] border border-primary/10 mb-6 shadow-inner">
+                      <Label className="font-bold flex items-center gap-2 text-primary uppercase tracking-[0.2em] text-[10px]">
+                        <Building2 className="h-4 w-4" /> Vetted Institutional Registry
+                      </Label>
+                      <Select value={selectedStaticInstId} onValueChange={handleStaticInstSelect}>
+                        <SelectTrigger className="h-14 border-primary/20 bg-white rounded-xl shadow-sm text-lg">
+                          <SelectValue placeholder="Identify your organization..." />
+                        </SelectTrigger>
+                        <SelectContent className="max-h-[300px] rounded-xl shadow-2xl">
+                          <SelectItem value="none" disabled>Choose Authorized Partner</SelectItem>
+                          {allAvailableInstitutions.map(i => (
+                            <SelectItem key={i.id} value={i.id}>{i.name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <div className="flex items-center gap-2 px-1">
+                        <CheckCircle2 className="h-3 w-3 text-green-500" />
+                        <p className="text-[10px] text-muted-foreground uppercase font-bold italic tracking-wider">Only listed entities can register.</p>
+                      </div>
+                    </div>
+
+                    <div className="space-y-4">
+                      <Label className="font-bold flex items-center gap-2 text-muted-foreground uppercase tracking-[0.2em] text-[10px]">
+                        <Briefcase className="h-4 w-4 text-primary" /> Professional Focus Checklist
+                      </Label>
+                      <div className="flex items-center justify-between px-1">
+                        <p className="text-xs text-muted-foreground">Select disciplines to enable stealth vacancy matching.</p>
+                        {selectedInstitutionDisciplines.length > 0 && (
+                          <Badge variant="secondary" className="bg-primary/10 text-primary border-none text-[10px]">
+                            {selectedInstitutionDisciplines.length} Fields Synced
+                          </Badge>
+                        )}
+                      </div>
+                      <ScrollArea className="h-[300px] rounded-[2rem] border border-muted bg-white p-8 shadow-inner">
+                        <div className="space-y-10">
+                          {Object.entries(DISCIPLINE_MAPPING).map(([f, disciplines]) => (
+                            <div key={f} className={f === field ? "space-y-4 bg-primary/5 p-4 rounded-xl ring-1 ring-primary/20" : "space-y-4 opacity-60"}>
+                              <h4 className="text-sm font-bold text-primary flex items-center gap-2 uppercase tracking-wider">
+                                <div className="h-2 w-2 rounded-full bg-primary" />
+                                {f}
+                              </h4>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pl-4">
+                                {disciplines.map((disc) => (
+                                  <div key={disc} className="flex items-center space-x-3 group">
+                                    <Checkbox 
+                                      id={`inst-disc-${disc}`} 
+                                      checked={selectedInstitutionDisciplines.includes(disc)}
+                                      onCheckedChange={() => toggleInstDiscipline(disc)}
+                                      className="h-5 w-5 rounded-md border-muted group-hover:border-primary transition-colors"
+                                    />
+                                    <label 
+                                      htmlFor={`inst-disc-${disc}`} 
+                                      className="text-sm font-medium leading-none cursor-pointer group-hover:text-primary transition-colors"
+                                    >
+                                      {disc}
+                                    </label>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </ScrollArea>
                     </div>
                   </div>
                 )}
@@ -320,17 +381,17 @@ export default function SignupPage() {
                         <p className="text-xs text-muted-foreground">Select disciplines to enable targeted learner pools.</p>
                         {selectedCourses.length > 0 && (
                           <Badge variant="secondary" className="bg-primary/10 text-primary border-none text-[10px]">
-                            {selectedCourses.length} Autofilled
+                            {selectedCourses.length} Courses Selected
                           </Badge>
                         )}
                       </div>
                       <ScrollArea className="h-[350px] rounded-[2rem] border border-muted bg-white p-8 shadow-inner">
                         <div className="space-y-10">
-                          {Object.entries(DISCIPLINE_MAPPING).map(([field, disciplines]) => (
-                            <div key={field} className="space-y-4">
+                          {Object.entries(DISCIPLINE_MAPPING).map(([f, disciplines]) => (
+                            <div key={f} className="space-y-4">
                               <h4 className="text-sm font-bold text-primary flex items-center gap-2 uppercase tracking-wider">
                                 <div className="h-2 w-2 rounded-full bg-primary" />
-                                {field}
+                                {f}
                               </h4>
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pl-4">
                                 {disciplines.map((course) => (
