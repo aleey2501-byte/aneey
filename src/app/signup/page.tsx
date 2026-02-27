@@ -61,7 +61,7 @@ export default function SignupPage() {
   const dbUserRef = useMemoFirebase(() => (db && currentUser?.uid ? doc(db, 'users', currentUser.uid) : null), [db, currentUser?.uid]);
   const { data: profile } = useDoc(dbUserRef);
 
-  // Dynamic Vetting Registry
+  // Dynamic Vetting Registry - Merges Static and Admin-Added Entities
   const instRef = useMemoFirebase(() => db ? collection(db, 'institutions') : null, [db]);
   const { data: dbInstitutions } = useCollection(instRef);
   
@@ -192,8 +192,11 @@ export default function SignupPage() {
     }
 
     setIsLoading(true);
+    const sanitizedEmail = email.toLowerCase().trim();
+    console.log(`[Samaritan Auth] Signing up: ${sanitizedEmail}`);
+
     try {
-      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const userCredential = await createUserWithEmailAndPassword(auth, sanitizedEmail, password);
       await finalizeProfile(userCredential.user.uid, userCredential.user.email, name);
       toast({ title: "Registration Successful", description: `Welcome to the Samaritan Network.` });
       router.push('/dashboard');

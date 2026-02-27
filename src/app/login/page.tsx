@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PhoenixLogo } from '@/components/icons/phoenix-logo';
-import { Chrome, Mail, Loader2, AlertCircle, KeyRound } from 'lucide-react';
+import { Chrome, Mail, Loader2, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
@@ -36,6 +36,9 @@ export default function LoginPage() {
     setIsLoading(true);
     const sanitizedEmail = email.toLowerCase().trim();
 
+    // Log the email attempt internally for verification
+    console.log(`[Samaritan Auth] Attempting sign-in for: ${sanitizedEmail}`);
+
     try {
       const userCredential = await signInWithEmailAndPassword(auth, sanitizedEmail, password);
       const user = userCredential.user;
@@ -56,7 +59,7 @@ export default function LoginPage() {
 
       toast({
         title: "Successfully logged in",
-        description: `Access granted. Welcome back.`,
+        description: `Access granted for ${sanitizedEmail}. Welcome back.`,
       });
 
       if (isAuthorizedAdmin) {
@@ -65,10 +68,11 @@ export default function LoginPage() {
         router.push('/dashboard');
       }
     } catch (error: any) {
+      // Silence standard Firebase errors from dev-mode console crashes
       let errorMessage = "Access denied. Please check your email and password.";
       
-      if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found') {
-        errorMessage = "We couldn't find a Samaritan account matching those credentials. Please register as a Seeker or Partner first.";
+      if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
+        errorMessage = "We couldn't verify those credentials. Please ensure you have registered as a Seeker or Partner first.";
       }
 
       toast({
