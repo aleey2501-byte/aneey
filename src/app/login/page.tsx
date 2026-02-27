@@ -75,7 +75,7 @@ export default function LoginPage() {
         router.push('/dashboard');
       }
     } catch (error: any) {
-      console.error(`[Samaritan Auth] Login Failure: ${error.code}`);
+      console.warn(`[Samaritan Auth] Login Failure: ${error.code}`);
       
       let errorMessage = "Access denied. Please check your email and password.";
       
@@ -144,7 +144,7 @@ export default function LoginPage() {
       }
     } catch (error: any) {
       if (error.code !== 'auth/popup-closed-by-user') {
-        console.error(`[Samaritan Auth] Google Auth Error: ${error.message}`);
+        console.warn(`[Samaritan Auth] Google Auth Error: ${error.message}`);
         toast({
           variant: "destructive",
           title: "Universal Auth Failed",

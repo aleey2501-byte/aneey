@@ -35,7 +35,7 @@ service cloud.firestore {
     }
 
     function isExistingOwner(ownerId) {
-      return resource != null && isOwner(ownerId);
+      return resource != null && ownerId != null && request.auth.uid == ownerId;
     }
 
     // --- COLLECTION RULES ---
@@ -76,22 +76,22 @@ service cloud.firestore {
     match /institutions/{institutionId} {
       allow get, list: if true;
       allow create: if isSignedIn() && request.resource.data.ownerUserId == request.auth.uid;
-      allow update: if isExistingOwner(resource.data.ownerUserId);
+      allow update: if (isSignedIn() && (!('ownerUserId' in resource.data) || resource.data.ownerUserId == null)) || isExistingOwner(resource.data.ownerUserId);
       allow delete: if isSuperAdmin();
     }
 
     match /universities/{universityId} {
       allow get, list: if true;
       allow create: if isSignedIn() && request.resource.data.ownerUserId == request.auth.uid;
-      allow update: if isExistingOwner(resource.data.ownerUserId);
+      allow update: if (isSignedIn() && (!('ownerUserId' in resource.data) || resource.data.ownerUserId == null)) || isExistingOwner(resource.data.ownerUserId);
       allow delete: if isSuperAdmin();
     }
 
     match /job_vacancies/{jobVacancyId} {
       allow get, list: if true;
       allow create: if isSignedIn() && (request.resource.data.institutionOwnerUserId == request.auth.uid || request.resource.data.universityOwnerUserId == request.auth.uid);
-      allow update: if isExistingOwner(resource.data.institutionOwnerUserId) || isExistingOwner(resource.data.universityOwnerUserId);
-      allow delete: if isExistingOwner(resource.data.institutionOwnerUserId) || isExistingOwner(resource.data.universityOwnerUserId);
+      allow update: if isExistingOwner(resource.data.get('institutionOwnerUserId', null)) || isExistingOwner(resource.data.get('universityOwnerUserId', null));
+      allow delete: if isExistingOwner(resource.data.get('institutionOwnerUserId', null)) || isExistingOwner(resource.data.get('universityOwnerUserId', null));
     }
 
     match /institutional_issues/{issueId} {
