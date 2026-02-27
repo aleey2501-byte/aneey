@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PhoenixLogo } from '@/components/icons/phoenix-logo';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/tabs';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Loader2, Chrome, Building2, ShieldCheck, GraduationCap, CheckCircle2, Mail, BookOpen, Briefcase, Lock, ArrowLeft, Phone } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
