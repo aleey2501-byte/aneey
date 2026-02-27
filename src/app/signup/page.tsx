@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { PhoenixLogo } from '@/components/icons/phoenix-logo';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Loader2, Chrome, Building2, MapPin, ShieldCheck, AlertCircle, GraduationCap, Search, KeyRound, UserPlus } from 'lucide-react';
+import { Loader2, Chrome, Building2, MapPin, ShieldCheck, AlertCircle, GraduationCap, Search, KeyRound, UserPlus, Mail } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
@@ -27,6 +27,10 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 
+/**
+ * Unified Registration Page supporting both Email and Google methods.
+ * Enforces institutional selection from vetted registries.
+ */
 export default function SignupPage() {
   const searchParams = useSearchParams();
   const initialRole = searchParams.get('role') || 'seeker';
@@ -123,6 +127,51 @@ export default function SignupPage() {
     }
   };
 
+  const finalizeProfile = async (uid: string, userEmail: string | null, providerName: string) => {
+    const profileData = {
+      uid: uid,
+      email: userEmail,
+      name: name || providerName,
+      phone: phone,
+      role: role,
+      field: role === 'institution' ? field : null,
+      specializedFields: role === 'university' ? selectedCourses : null,
+      location: location,
+      county: county,
+      bio: bio,
+      staticId: role === 'university' ? selectedStaticUniId : role === 'institution' ? selectedStaticInstId : null,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    await setDoc(doc(db, 'users', uid), profileData);
+
+    if (role === 'institution') {
+      const instId = selectedStaticInstId === 'none' ? uid : selectedStaticInstId;
+      await setDoc(doc(db, 'institutions', instId), {
+        ownerUserId: uid,
+        id: instId,
+        name: name || providerName,
+        field: field, 
+        location: location,
+        county: county,
+        description: bio,
+        updatedAt: serverTimestamp(),
+      }, { merge: true });
+    } else if (role === 'university') {
+      const uniId = selectedStaticUniId === 'none' ? uid : selectedStaticUniId;
+      await setDoc(doc(db, 'universities', uniId), {
+        ownerUserId: uid,
+        id: uniId,
+        name: name || providerName,
+        specializedFields: selectedCourses,
+        location: location,
+        county: county,
+        updatedAt: serverTimestamp(),
+      }, { merge: true });
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!auth || !db || isLoading) return;
@@ -132,63 +181,48 @@ export default function SignupPage() {
       return;
     }
 
-    if (role === 'institution' && selectedStaticInstId === 'none') {
+    if (role !== 'seeker' && role === 'institution' && selectedStaticInstId === 'none') {
       toast({ variant: "destructive", title: "Vetted Selection Required", description: "Select your organization from the authorized registry." });
+      return;
+    }
+
+    if (role !== 'seeker' && role === 'university' && selectedStaticUniId === 'none') {
+      toast({ variant: "destructive", title: "Vetted Selection Required", description: "Select your university from the authorized registry." });
       return;
     }
 
     setIsLoading(true);
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-      const user = userCredential.user;
-
-      const profileData = {
-        uid: user.uid,
-        email: user.email,
-        name: name,
-        phone: phone,
-        role: role,
-        field: role === 'institution' ? field : null,
-        specializedFields: role === 'university' ? selectedCourses : null,
-        location: location,
-        county: county,
-        bio: bio,
-        staticId: role === 'university' ? selectedStaticUniId : role === 'institution' ? selectedStaticInstId : null,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
-
-      await setDoc(doc(db, 'users', user.uid), profileData);
-
-      if (role === 'institution') {
-        const instId = selectedStaticInstId === 'none' ? user.uid : selectedStaticInstId;
-        await setDoc(doc(db, 'institutions', instId), {
-          ownerUserId: user.uid,
-          id: instId,
-          name: name,
-          field: field, 
-          location: location,
-          county: county,
-          description: bio,
-          updatedAt: serverTimestamp(),
-        }, { merge: true });
-      } else if (role === 'university') {
-        const uniId = selectedStaticUniId === 'none' ? user.uid : selectedStaticUniId;
-        await setDoc(doc(db, 'universities', uniId), {
-          ownerUserId: user.uid,
-          id: uniId,
-          name: name,
-          specializedFields: selectedCourses,
-          location: location,
-          county: county,
-          updatedAt: serverTimestamp(),
-        }, { merge: true });
-      }
-
+      await finalizeProfile(userCredential.user.uid, userCredential.user.email, name);
       toast({ title: "Registration Successful", description: `Welcome to the Samaritan Network.` });
       router.push('/dashboard');
     } catch (error: any) {
       toast({ variant: "destructive", title: "Registration Failed", description: error.message });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleGoogleSignup = async () => {
+    if (!auth || !db || isLoading) return;
+
+    if (role !== 'seeker' && role === 'institution' && selectedStaticInstId === 'none') {
+      toast({ variant: "destructive", title: "Action Blocked", description: "Please select your authorized organization from the list above before signing up with Google." });
+      return;
+    }
+
+    setIsLoading(true);
+    const provider = new GoogleAuthProvider();
+    try {
+      const result = await signInWithPopup(auth, provider);
+      await finalizeProfile(result.user.uid, result.user.email, result.user.displayName || 'New Member');
+      toast({ title: "Authorized with Google", description: "Your profile has been created and synced." });
+      router.push('/dashboard');
+    } catch (error: any) {
+      if (error.code !== 'auth/popup-closed-by-user') {
+        toast({ variant: "destructive", title: "Google Auth Failed", description: error.message });
+      }
     } finally {
       setIsLoading(false);
     }
@@ -218,9 +252,9 @@ export default function SignupPage() {
             </TabsList>
           </Tabs>
 
-          <form onSubmit={handleSubmit} className="space-y-10">
+          <div className="space-y-10">
             {role === 'institution' && (
-              <div className="space-y-4 p-8 bg-primary/5 rounded-[2rem] border border-primary/10 mb-10 shadow-inner">
+              <div className="space-y-4 p-8 bg-primary/5 rounded-[2rem] border border-primary/10 mb-6 shadow-inner">
                 <Label className="font-bold flex items-center gap-2 text-primary uppercase tracking-[0.2em] text-[10px]">
                   <Building2 className="h-4 w-4" /> Vetted Registry
                 </Label>
@@ -235,12 +269,12 @@ export default function SignupPage() {
                     ))}
                   </SelectContent>
                 </Select>
-                <p className="text-[10px] text-muted-foreground uppercase font-bold italic tracking-wider px-1">Note: Only listed organizations can onboard directly. Admins manage the registry.</p>
+                <p className="text-[10px] text-muted-foreground uppercase font-bold italic tracking-wider px-1">Note: Only listed organizations can onboard directly.</p>
               </div>
             )}
 
             {role === 'university' && (
-              <div className="space-y-4 p-8 bg-accent/5 rounded-[2rem] border border-accent/10 mb-10 shadow-inner">
+              <div className="space-y-4 p-8 bg-accent/5 rounded-[2rem] border border-accent/10 mb-6 shadow-inner">
                 <Label className="font-bold flex items-center gap-2 text-accent uppercase tracking-[0.2em] text-[10px]">
                   <GraduationCap className="h-4 w-4" /> Academic Registry
                 </Label>
@@ -258,39 +292,61 @@ export default function SignupPage() {
               </div>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <div className="space-y-2">
-                <Label htmlFor="name" className="font-bold uppercase tracking-widest text-[10px]">Registry Name</Label>
-                <Input 
-                  id="name" 
-                  required 
-                  className="h-12 border-muted focus-visible:ring-primary rounded-xl"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  readOnly={(role === 'institution' && selectedStaticInstId !== 'none') || (role === 'university' && selectedStaticUniId !== 'none')}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="email" className="font-bold uppercase tracking-widest text-[10px]">Official Email</Label>
-                <Input id="email" type="email" required className="h-12 border-muted focus-visible:ring-primary rounded-xl" value={email} onChange={(e) => setEmail(e.target.value)} />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <div className="space-y-2">
-                <Label htmlFor="password" title="password" className="font-bold uppercase tracking-widest text-[10px]">Access Key</Label>
-                <Input id="password" type="password" required className="h-12 border-muted focus-visible:ring-primary rounded-xl" value={password} onChange={(e) => setPassword(e.target.value)} />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="confirm" className="font-bold uppercase tracking-widest text-[10px]">Confirm Key</Label>
-                <Input id="confirm" type="password" required className="h-12 border-muted focus-visible:ring-primary rounded-xl" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+            <div className="grid gap-6">
+              <Button 
+                variant="outline" 
+                className="w-full h-14 gap-3 font-bold border-muted hover:bg-muted/10 rounded-2xl shadow-sm" 
+                onClick={handleGoogleSignup}
+                disabled={isLoading}
+              >
+                <Chrome className="h-5 w-5 text-primary" /> Continue with Google
+              </Button>
+              
+              <div className="relative my-4">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t border-muted" />
+                </div>
+                <div className="relative flex justify-center text-[10px] uppercase">
+                  <span className="bg-white px-4 text-muted-foreground font-bold tracking-[0.2em]">Or Register with Email</span>
+                </div>
               </div>
             </div>
 
-            <Button type="submit" className="w-full h-16 bg-primary text-primary-foreground font-bold text-xl rounded-2xl shadow-xl hover:scale-[1.02] transition-all" disabled={isLoading}>
-              {isLoading ? <Loader2 className="mr-2 h-6 w-6 animate-spin" /> : <><UserPlus className="h-6 w-6 mr-2" /> Complete Vetting & Join</>}
-            </Button>
-          </form>
+            <form onSubmit={handleSubmit} className="space-y-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div className="space-y-2">
+                  <Label htmlFor="name" className="font-bold uppercase tracking-widest text-[10px]">Full Name / Registry Name</Label>
+                  <Input 
+                    id="name" 
+                    required 
+                    className="h-12 border-muted focus-visible:ring-primary rounded-xl"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    readOnly={(role === 'institution' && selectedStaticInstId !== 'none') || (role === 'university' && selectedStaticUniId !== 'none')}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="email" className="font-bold uppercase tracking-widest text-[10px]">Official Email</Label>
+                  <Input id="email" type="email" required className="h-12 border-muted focus-visible:ring-primary rounded-xl" value={email} onChange={(e) => setEmail(e.target.value)} />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div className="space-y-2">
+                  <Label htmlFor="password" title="password" className="font-bold uppercase tracking-widest text-[10px]">Set Access Key</Label>
+                  <Input id="password" type="password" required className="h-12 border-muted focus-visible:ring-primary rounded-xl" value={password} onChange={(e) => setPassword(e.target.value)} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="confirm" className="font-bold uppercase tracking-widest text-[10px]">Confirm Access Key</Label>
+                  <Input id="confirm" type="password" required className="h-12 border-muted focus-visible:ring-primary rounded-xl" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+                </div>
+              </div>
+
+              <Button type="submit" className="w-full h-16 bg-primary text-primary-foreground font-bold text-xl rounded-2xl shadow-xl hover:scale-[1.02] transition-all" disabled={isLoading}>
+                {isLoading ? <Loader2 className="mr-2 h-6 w-6 animate-spin" /> : <><Mail className="h-6 w-6 mr-2" /> Register with Email</>}
+              </Button>
+            </form>
+          </div>
         </CardContent>
         <CardFooter className="flex justify-center border-t py-10 bg-muted/10">
           <p className="text-muted-foreground font-medium">Already registered? <Link href="/login" className="text-primary font-bold hover:underline">Verify & Log In</Link></p>

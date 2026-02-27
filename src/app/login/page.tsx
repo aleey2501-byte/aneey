@@ -16,6 +16,10 @@ import { useAuth, useFirestore } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 
+/**
+ * Enhanced Login Page featuring Dual-Method Authentication (Email + Google).
+ * Integrates with dynamic admin checks and institutional roles.
+ */
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -87,6 +91,7 @@ export default function LoginPage() {
       const user = result.user;
       const userEmail = user.email?.toLowerCase().trim() || '';
 
+      // Check for Admin status
       const adminDoc = await getDoc(doc(db, 'authorized_admins', userEmail));
       const isAuthorizedAdmin = 
         userEmail === 'aleey2501@gmail.com' || 
@@ -96,6 +101,7 @@ export default function LoginPage() {
       const userDocRef = doc(db, 'users', user.uid);
       const userDoc = await getDoc(userDocRef);
 
+      // Initialize profile if it doesn't exist
       if (!userDoc.exists() || isAuthorizedAdmin) {
         await setDoc(userDocRef, {
           uid: user.uid,
@@ -139,7 +145,7 @@ export default function LoginPage() {
               <PhoenixLogo className="h-10 w-10" />
             </div>
           </div>
-          <CardTitle className="text-3xl font-headline font-bold">Secure Access</CardTitle>
+          <CardTitle className="text-3xl font-headline font-bold text-foreground">Secure Access</CardTitle>
           <CardDescription className="text-muted-foreground font-body">
             Log in to the Job Samaritan Network.
           </CardDescription>
@@ -147,7 +153,7 @@ export default function LoginPage() {
         <CardContent className="px-8">
           <form onSubmit={handleLogin} className="space-y-5">
             <div className="space-y-2">
-              <Label htmlFor="email" className="font-bold text-xs uppercase tracking-widest">Official Email</Label>
+              <Label htmlFor="email" className="font-bold text-xs uppercase tracking-widest px-1">Official Email</Label>
               <Input 
                 id="email" 
                 type="email" 
@@ -159,9 +165,9 @@ export default function LoginPage() {
               />
             </div>
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="password" title="password" className="font-bold text-xs uppercase tracking-widest">Vertical Password</Label>
-                <Link href="#" className="text-[10px] font-bold text-primary hover:underline uppercase tracking-tighter">Forgot access key?</Link>
+              <div className="flex items-center justify-between px-1">
+                <Label htmlFor="password" title="password" className="font-bold text-xs uppercase tracking-widest">Access Key</Label>
+                <Link href="#" className="text-[10px] font-bold text-primary hover:underline uppercase tracking-tighter">Forgot key?</Link>
               </div>
               <Input 
                 id="password" 
