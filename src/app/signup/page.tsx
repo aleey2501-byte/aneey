@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -29,7 +30,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 /**
  * Unified Registration Portal.
  * Enforces atomic profile creation to prevent 'invalid credentials' during subsequent logins.
- * Standardized on 'Courses' terminology for both Institutions and Universities.
+ * Optimized terminology: "Courses" used for selection across both Institution and University roles.
  */
 export default function SignupPage() {
   const searchParams = useSearchParams();
@@ -47,7 +48,7 @@ export default function SignupPage() {
   const [county, setCounty] = useState(COUNTIES[0]);
   const [bio, setBio] = useState('');
   
-  // Unified Course Selection State for both Institutions and Universities
+  // Unified Course Selection State
   const [selectedCourses, setSelectedCourses] = useState<string[]>([]);
   
   const [selectedStaticUniId, setSelectedStaticUniId] = useState<string>('none');
@@ -99,7 +100,7 @@ export default function SignupPage() {
         setName(uni.name);
         setLocation(uni.location || '');
         setCounty(uni.county || COUNTIES[0]);
-        // Autofill specialized courses based on academic hub profile
+        // Autofill specialized courses for University Hubs
         setSelectedCourses(uni.specializedFields || []);
         
         toast({
@@ -122,8 +123,8 @@ export default function SignupPage() {
         setField(sector);
         setBio(inst.description || '');
         
-        // Autofill institution courses based on its sector/field vertical
-        setSelectedCourses(DISCIPLINE_MAPPING[sector] || []);
+        // Institution Autofill: Sector itself becomes the selected "Course"
+        setSelectedCourses([sector]);
 
         toast({
           title: "Registry Match",
@@ -306,39 +307,30 @@ export default function SignupPage() {
                         <BookOpen className="h-4 w-4 text-primary" /> Specialized Course Selection
                       </Label>
                       <div className="flex items-center justify-between px-1">
-                        <p className="text-xs text-muted-foreground">Select relevant courses to enable stealth vacancy matching.</p>
+                        <p className="text-xs text-muted-foreground">Select high-level courses to enable stealth vacancy matching.</p>
                         {selectedCourses.length > 0 && (
                           <Badge variant="secondary" className="bg-primary/10 text-primary border-none text-[10px]">
                             {selectedCourses.length} Courses Selected
                           </Badge>
                         )}
                       </div>
+                      {/* Simplified Grid: Removed disciplines in each course, showing Courses only */}
                       <ScrollArea className="h-[300px] rounded-[2rem] border border-muted bg-white p-8 shadow-inner">
-                        <div className="space-y-10">
-                          {Object.entries(DISCIPLINE_MAPPING).map(([f, disciplines]) => (
-                            <div key={f} className={f === field ? "space-y-4 bg-primary/5 p-4 rounded-xl ring-1 ring-primary/20" : "space-y-4 opacity-60"}>
-                              <h4 className="text-sm font-bold text-primary flex items-center gap-2 uppercase tracking-wider">
-                                <div className="h-2 w-2 rounded-full bg-primary" />
-                                {f}
-                              </h4>
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pl-4">
-                                {disciplines.map((course) => (
-                                  <div key={course} className="flex items-center space-x-3 group">
-                                    <Checkbox 
-                                      id={`inst-course-${course}`} 
-                                      checked={selectedCourses.includes(course)}
-                                      onCheckedChange={() => toggleCourse(course)}
-                                      className="h-5 w-5 rounded-md border-muted group-hover:border-primary transition-colors"
-                                    />
-                                    <label 
-                                      htmlFor={`inst-course-${course}`} 
-                                      className="text-sm font-medium leading-none cursor-pointer group-hover:text-primary transition-colors"
-                                    >
-                                      {course}
-                                    </label>
-                                  </div>
-                                ))}
-                              </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          {CAREER_FIELDS.map((course) => (
+                            <div key={course} className="flex items-center space-x-3 group">
+                              <Checkbox 
+                                id={`inst-course-${course}`} 
+                                checked={selectedCourses.includes(course)}
+                                onCheckedChange={() => toggleCourse(course)}
+                                className="h-5 w-5 rounded-md border-muted group-hover:border-primary transition-colors"
+                              />
+                              <label 
+                                htmlFor={`inst-course-${course}`} 
+                                className="text-sm font-medium leading-none cursor-pointer group-hover:text-primary transition-colors"
+                              >
+                                {course}
+                              </label>
                             </div>
                           ))}
                         </div>
