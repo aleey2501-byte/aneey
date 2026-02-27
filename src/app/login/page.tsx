@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PhoenixLogo } from '@/components/icons/phoenix-logo';
-import { Chrome, Mail, Apple, Loader2, AlertCircle } from 'lucide-react';
+import { Chrome, Mail, Loader2, AlertCircle, KeyRound } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
@@ -45,14 +45,14 @@ export default function LoginPage() {
         sanitizedEmail === 'karaney734@gmail.com' || 
         adminDoc.exists();
       
-      // If authorized, ensure their user profile reflects the admin role for the rest of the app
+      // If authorized, ensure their user profile reflects the admin role
       if (isAuthorizedAdmin) {
         await setDoc(doc(db, 'users', user.uid), { role: 'admin' }, { merge: true });
       }
 
       toast({
         title: "Successfully logged in",
-        description: `Welcome back!`,
+        description: `Access granted. Welcome back.`,
       });
 
       if (isAuthorizedAdmin) {
@@ -61,11 +61,10 @@ export default function LoginPage() {
         router.push('/dashboard');
       }
     } catch (error: any) {
-      // Improved error feedback for 'invalid-credential' which covers wrong email/password/not found
-      let errorMessage = "Access denied. Please check your email and password or create an account if you haven't joined the Samaritan network yet.";
+      let errorMessage = "Access denied. Please check your email and password.";
       
-      if (error.code === 'auth/invalid-credential') {
-        errorMessage = "Invalid credentials. If you are new, please register as a Seeker or Partner first.";
+      if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found') {
+        errorMessage = "We couldn't find a Samaritan account matching those credentials. Please register as a Seeker or Partner first.";
       }
 
       toast({
@@ -88,7 +87,6 @@ export default function LoginPage() {
       const user = result.user;
       const userEmail = user.email?.toLowerCase().trim() || '';
 
-      // Check admin status for Google login
       const adminDoc = await getDoc(doc(db, 'authorized_admins', userEmail));
       const isAuthorizedAdmin = 
         userEmail === 'aleey2501@gmail.com' || 
@@ -104,14 +102,13 @@ export default function LoginPage() {
           email: userEmail,
           name: user.displayName || 'New User',
           role: isAuthorizedAdmin ? 'admin' : (userDoc.exists() ? userDoc.data().role : 'seeker'),
-          createdAt: userDoc.exists() ? userDoc.data().createdAt : new Date().toISOString(),
           updatedAt: new Date().toISOString(),
         }, { merge: true });
       }
 
       toast({
         title: "Signed in with Google",
-        description: `Welcome, ${user.displayName || 'User'}!`,
+        description: `Authorized as ${user.displayName || 'User'}.`,
       });
 
       if (isAuthorizedAdmin) {
@@ -120,16 +117,11 @@ export default function LoginPage() {
         router.push('/dashboard');
       }
     } catch (error: any) {
-      if (error.code === 'auth/popup-closed-by-user') {
-        toast({
-          title: "Sign-in Cancelled",
-          description: "The authentication window was closed. Please try again.",
-        });
-      } else {
+      if (error.code !== 'auth/popup-closed-by-user') {
         toast({
           variant: "destructive",
           title: "Google Sign-in Failed",
-          description: error.message || "Could not complete Google authentication.",
+          description: error.message,
         });
       }
     } finally {
@@ -139,20 +131,23 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-[90vh] flex items-center justify-center p-4 bg-muted/30">
-      <Card className="w-full max-w-md shadow-2xl border-none">
-        <CardHeader className="space-y-2 text-center">
+      <Card className="w-full max-w-md shadow-2xl border-none overflow-hidden rounded-[2.5rem]">
+        <div className="bg-primary h-2 w-full" />
+        <CardHeader className="space-y-2 text-center pt-10">
           <div className="flex justify-center mb-4">
-            <PhoenixLogo className="h-16 w-16 text-primary" />
+            <div className="h-16 w-16 bg-primary/10 rounded-2xl flex items-center justify-center text-primary shadow-sm">
+              <PhoenixLogo className="h-10 w-10" />
+            </div>
           </div>
-          <CardTitle className="text-3xl font-headline font-bold">Welcome Back</CardTitle>
+          <CardTitle className="text-3xl font-headline font-bold">Secure Access</CardTitle>
           <CardDescription className="text-muted-foreground font-body">
-            Log in to your account to continue your Samaritan journey.
+            Log in to the Job Samaritan Network.
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          <form onSubmit={handleLogin} className="space-y-4">
+        <CardContent className="px-8">
+          <form onSubmit={handleLogin} className="space-y-5">
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email" className="font-bold text-xs uppercase tracking-widest">Official Email</Label>
               <Input 
                 id="email" 
                 type="email" 
@@ -160,13 +155,13 @@ export default function LoginPage() {
                 required 
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="h-12 border-muted"
+                className="h-12 border-muted bg-muted/20 focus-visible:ring-primary rounded-xl"
               />
             </div>
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label htmlFor="password">Password</Label>
-                <Link href="#" className="text-xs text-primary hover:underline">Forgot password?</Link>
+                <Label htmlFor="password" title="password" className="font-bold text-xs uppercase tracking-widest">Vertical Password</Label>
+                <Link href="#" className="text-[10px] font-bold text-primary hover:underline uppercase tracking-tighter">Forgot access key?</Link>
               </div>
               <Input 
                 id="password" 
@@ -174,11 +169,11 @@ export default function LoginPage() {
                 required 
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="h-12 border-muted"
+                className="h-12 border-muted bg-muted/20 focus-visible:ring-primary rounded-xl"
               />
             </div>
-            <Button type="submit" className="w-full h-12 font-bold bg-primary text-primary-foreground" disabled={isLoading}>
-              {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Sign In'}
+            <Button type="submit" className="w-full h-14 font-bold bg-primary text-primary-foreground text-lg rounded-xl shadow-lg hover:scale-[1.02] transition-all" disabled={isLoading}>
+              {isLoading ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <><Mail className="h-5 w-5 mr-2" /> Sign In by Email</>}
             </Button>
           </form>
 
@@ -186,43 +181,35 @@ export default function LoginPage() {
             <div className="absolute inset-0 flex items-center">
               <span className="w-full border-t border-muted" />
             </div>
-            <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-background px-2 text-muted-foreground font-bold">Or continue with</span>
+            <div className="relative flex justify-center text-[10px] uppercase">
+              <span className="bg-white px-4 text-muted-foreground font-bold tracking-[0.2em]">Universal Auth</span>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4">
-            <Button 
-              variant="outline" 
-              className="h-12 gap-3 font-bold" 
-              onClick={handleGoogleLogin}
-              disabled={isLoading}
-            >
-              <Chrome className="h-5 w-5" /> Sign in with Google
-            </Button>
-          </div>
+          <Button 
+            variant="outline" 
+            className="w-full h-14 gap-3 font-bold border-muted hover:bg-muted/10 rounded-xl" 
+            onClick={handleGoogleLogin}
+            disabled={isLoading}
+          >
+            <Chrome className="h-5 w-5 text-primary" /> Sign in with Google
+          </Button>
         </CardContent>
-        <CardFooter className="flex flex-col gap-4 text-center">
+        <CardFooter className="flex flex-col gap-6 text-center pb-10">
           <p className="text-sm text-muted-foreground">
-            Don't have an account?{' '}
+            Don't have clearance?{' '}
             <Link href="/signup" className="text-primary font-bold hover:underline">
-              Create an account
+              Register as Seeker or Partner
             </Link>
           </p>
           
-          <Alert variant="default" className="bg-primary/5 border-primary/20 mt-4 text-left">
+          <Alert variant="default" className="bg-primary/5 border-primary/20 text-left rounded-2xl mx-4">
             <AlertCircle className="h-4 w-4 text-primary" />
-            <AlertTitle className="text-xs font-bold">New to the platform?</AlertTitle>
-            <AlertDescription className="text-[10px]">
-              If you haven't registered yet, please create an account first. For institutional representatives, ensure your organization is authorized in our registry.
+            <AlertTitle className="text-xs font-bold uppercase tracking-wider">Vetting Alert</AlertTitle>
+            <AlertDescription className="text-[10px] leading-relaxed">
+              Institutional representatives must be listed in our authorized registry before account activation.
             </AlertDescription>
           </Alert>
-
-          <div className="bg-accent/5 p-4 rounded-lg text-xs text-muted-foreground text-left w-full mt-4">
-            <p className="font-bold mb-1">Testing Credentials:</p>
-            <p>Admin 1: aleey2501@gmail.com / 12tommy</p>
-            <p>Admin 2: karaney734@gmail.com / 12karaney</p>
-          </div>
         </CardFooter>
       </Card>
     </div>
