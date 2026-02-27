@@ -1,9 +1,9 @@
 
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import { useUser, useDoc, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { doc, collection, query, where, orderBy, limit, updateDoc } from 'firebase/firestore';
+import { doc, collection, query, where } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -18,30 +18,15 @@ import {
   MessageSquare, 
   Building2, 
   ShieldCheck,
-  FileText,
-  Clock,
-  CheckCircle2
+  Clock
 } from 'lucide-react';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogFooter
-} from "@/components/ui/dialog"
-import { ScrollArea } from '@/components/ui/scroll-area';
 import Link from 'next/link';
 import { JOBS } from '@/services/data-service';
 import { AnimatedCounter } from '@/components/animated-counter';
-import { useToast } from '@/hooks/use-toast';
 
 export default function UserDashboard() {
   const { user, loading: authLoading } = useUser();
   const db = useFirestore();
-  const { toast } = useToast();
-  const [isNotifyOpen, setIsNotifyOpen] = useState(false);
 
   const userDocRef = useMemoFirebase(() => {
     if (!db || !user?.uid) return null;
@@ -53,39 +38,8 @@ export default function UserDashboard() {
     return query(collection(db, 'job_applications'), where('userId', '==', user.uid));
   }, [db, user?.uid]);
 
-  const notificationsQuery = useMemoFirebase(() => {
-    if (!db || !user?.uid) return null;
-    return query(
-      collection(db, 'users', user.uid, 'notifications'), 
-      orderBy('createdAt', 'desc'),
-      limit(20)
-    );
-  }, [db, user?.uid]);
-
   const { data: profile, isLoading: profileLoading } = useDoc(userDocRef);
   const { data: applications, isLoading: appsLoading } = useCollection(appsQuery);
-  const { data: notifications, isLoading: notifyLoading } = useCollection(notificationsQuery);
-
-  const unreadCount = notifications?.filter(n => !n.isRead).length || 0;
-
-  const handleMarkAsRead = async (id: string) => {
-    if (!db || !user?.uid) return;
-    const ref = doc(db, 'users', user.uid, 'notifications', id);
-    await updateDoc(ref, { isRead: true });
-  };
-
-  const handleClearAll = async () => {
-    if (!db || !user?.uid || !notifications) return;
-    const unread = notifications.filter(n => !n.isRead);
-    for (const n of unread) {
-      const ref = doc(db, 'users', user.uid, 'notifications', n.id);
-      updateDoc(ref, { isRead: true });
-    }
-    toast({
-      title: "Inbox Cleared",
-      description: "All notifications have been marked as read.",
-    });
-  };
 
   if (authLoading || profileLoading || appsLoading) {
     return (
@@ -125,66 +79,9 @@ export default function UserDashboard() {
               <User className="h-4 w-4" /> Edit Profile
             </Button>
           </Link>
-          <Dialog open={isNotifyOpen} onOpenChange={setIsNotifyOpen}>
-            <DialogTrigger asChild>
-              <div className="relative">
-                <Button className="bg-primary text-primary-foreground gap-2 rounded-xl h-12 shadow-lg">
-                  <Bell className="h-4 w-4" /> Notifications
-                </Button>
-                {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 h-5 w-5 bg-accent rounded-full border-2 border-white flex items-center justify-center text-[10px] font-bold text-white shadow-sm">
-                    {unreadCount}
-                  </span>
-                )}
-              </div>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-[500px] rounded-[2rem] p-0 overflow-hidden">
-              <DialogHeader className="p-8 bg-muted/30 border-b">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <DialogTitle className="text-2xl font-headline font-bold">Notification Center</DialogTitle>
-                    <DialogDescription>Manage your latest network activity and alerts.</DialogDescription>
-                  </div>
-                  <Button variant="ghost" size="sm" onClick={handleClearAll} className="text-primary font-bold text-xs">Clear All</Button>
-                </div>
-              </DialogHeader>
-              <ScrollArea className="h-[400px]">
-                {notifications && notifications.length > 0 ? (
-                  <div className="divide-y divide-muted">
-                    {notifications.map((n: any) => (
-                      <div 
-                        key={n.id} 
-                        className={`p-6 hover:bg-muted/20 transition-colors cursor-pointer ${!n.isRead ? 'bg-primary/5' : ''}`}
-                        onClick={() => handleMarkAsRead(n.id)}
-                      >
-                        <div className="flex gap-4">
-                          <div className={`h-10 w-10 rounded-full flex items-center justify-center shrink-0 ${!n.isRead ? 'bg-primary text-white' : 'bg-muted text-muted-foreground'}`}>
-                            <Bell className="h-5 w-5" />
-                          </div>
-                          <div className="space-y-1 flex-1">
-                            <p className={`text-sm leading-snug ${!n.isRead ? 'font-bold' : 'text-muted-foreground'}`}>{n.message}</p>
-                            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest flex items-center gap-1">
-                              <Clock className="h-3 w-3" /> {n.createdAt ? new Date(n.createdAt.seconds * 1000).toLocaleString() : 'Recently'}
-                            </p>
-                          </div>
-                          {!n.isRead && <div className="h-2 w-2 bg-accent rounded-full mt-2" />}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="p-20 text-center text-muted-foreground">
-                    <Bell className="h-12 w-12 mx-auto mb-4 opacity-20" />
-                    <p className="font-bold">All caught up!</p>
-                    <p className="text-sm">No new notifications at this time.</p>
-                  </div>
-                )}
-              </ScrollArea>
-              <DialogFooter className="p-4 bg-muted/10 border-t">
-                <Button variant="ghost" className="w-full font-bold" onClick={() => setIsNotifyOpen(false)}>Close Center</Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+          <Button className="bg-primary text-primary-foreground gap-2 rounded-xl h-12 shadow-lg">
+            <Bell className="h-4 w-4" /> Activity Feed
+          </Button>
         </div>
       </div>
 
@@ -237,37 +134,6 @@ export default function UserDashboard() {
                   {isInstitutionOrUniversity ? 'Manage Account' : 'Complete your profile'} <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>
               </Link>
-            </CardContent>
-          </Card>
-
-          <Card className="border-none shadow-sm overflow-hidden rounded-[2rem]">
-            <CardHeader className="bg-primary/5 border-b">
-              <CardTitle className="text-lg font-headline flex items-center gap-2 font-bold">
-                <Bell className="h-4 w-4 text-primary" /> Recent Alerts
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-0">
-              {notifications && notifications.length > 0 ? (
-                <div className="divide-y divide-muted">
-                  {notifications.slice(0, 5).map((n: any) => (
-                    <div key={n.id} className={`p-4 hover:bg-muted/20 transition-colors cursor-pointer ${!n.isRead ? 'bg-primary/5' : ''}`} onClick={() => handleMarkAsRead(n.id)}>
-                      <p className={`text-sm leading-tight ${!n.isRead ? 'font-bold' : 'text-muted-foreground'}`}>{n.message}</p>
-                      <p className="text-[10px] text-muted-foreground mt-1 flex items-center gap-1 font-bold uppercase">
-                        <Clock className="h-2.5 w-2.5" /> {n.createdAt ? new Date(n.createdAt.seconds * 1000).toLocaleDateString() : 'Just now'}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="p-8 text-center text-muted-foreground text-sm italic">
-                  No new notifications.
-                </div>
-              )}
-              {notifications && notifications.length > 5 && (
-                <Button variant="ghost" className="w-full h-12 text-primary font-bold text-xs uppercase tracking-widest border-t rounded-none" onClick={() => setIsNotifyOpen(true)}>
-                  View All Activity
-                </Button>
-              )}
             </CardContent>
           </Card>
         </div>
