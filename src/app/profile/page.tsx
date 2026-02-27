@@ -29,6 +29,10 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 
+/**
+ * Profile Management Portal.
+ * Features secure account synchronization and an irreversible deletion workflow with confirmation.
+ */
 export default function ProfilePage() {
   const { user, loading: authLoading } = useUser();
   const db = useFirestore();
@@ -113,7 +117,8 @@ export default function ProfilePage() {
   };
 
   /**
-   * Finalizes the account deletion by removing DB records and Auth credentials.
+   * Permanent account removal workflow.
+   * releases ownership of linked entities before purging the user record.
    */
   const handleDeleteAccount = async () => {
     if (!user || !db) return;
@@ -126,18 +131,18 @@ export default function ProfilePage() {
         const coll = profile.role === 'university' ? 'universities' : 'institutions';
         const entityRef = doc(db, coll, profile.staticId);
         
-        // Non-blocking update to release the entity
+        // Non-blocking update to release the entity for future registration
         updateDoc(entityRef, { 
           ownerUserId: null, 
           updatedAt: serverTimestamp() 
         }).catch(() => {
-          console.warn("[Samaritan] Could not release entity ownership, proceeding with user deletion.");
+          console.warn("[Samaritan] Could not release entity ownership, proceeding with deletion.");
         });
       }
 
-      // 2. Delete Firestore Profile (Non-blocking with error emitter)
+      // 2. Delete Firestore Profile record
       const userRef = doc(db, 'users', user.uid);
-      deleteDoc(userRef).catch(async () => {
+      await deleteDoc(userRef).catch(async () => {
         const permissionError = new FirestorePermissionError({
           path: userRef.path,
           operation: 'delete',
@@ -149,8 +154,8 @@ export default function ProfilePage() {
       await deleteUser(user);
       
       toast({
-        title: "Account Permanently Removed",
-        description: "Your profile and credentials have been deleted. You must register again to access the network.",
+        title: "Account Purged",
+        description: "Your profile and credentials have been permanently removed from the network.",
       });
       
       router.push('/');
@@ -158,6 +163,7 @@ export default function ProfilePage() {
       setIsDeleting(false);
       console.error("[Samaritan] Delete failure:", error);
       
+      // Critical security check: User must have logged in recently to delete their account
       if (error.code === 'auth/requires-recent-login') {
         toast({
           variant: "destructive",
@@ -168,7 +174,7 @@ export default function ProfilePage() {
         toast({
           variant: "destructive",
           title: "Deletion Failed",
-          description: "Could not remove your authentication account. Please try again later.",
+          description: "Could not remove your account. Please check your connection or contact support.",
         });
       }
     }
@@ -199,8 +205,8 @@ export default function ProfilePage() {
             <User className="h-8 w-8 text-primary" />
           </div>
           <div>
-            <h1 className="text-3xl font-headline font-bold tracking-tight">My Profile</h1>
-            <p className="text-muted-foreground">Manage your personal information and preferences.</p>
+            <h1 className="text-3xl font-headline font-bold tracking-tight text-foreground">My Profile</h1>
+            <p className="text-muted-foreground">Manage your Samaritan network credentials.</p>
           </div>
         </div>
         <Button 
@@ -215,10 +221,10 @@ export default function ProfilePage() {
 
       <div className="space-y-8">
         <form onSubmit={handleSave}>
-          <Card className="border-none shadow-xl rounded-[2rem] overflow-hidden">
+          <Card className="border-none shadow-xl rounded-[2rem] overflow-hidden bg-white">
             <CardHeader className="bg-primary/5 p-8 border-b">
               <CardTitle className="text-xl font-headline font-bold">Account Details</CardTitle>
-              <CardDescription>This information is used to verify your professional standing within the ecosystem.</CardDescription>
+              <CardDescription>Update your professional standing within the ecosystem.</CardDescription>
             </CardHeader>
             <CardContent className="p-8 space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -228,12 +234,12 @@ export default function ProfilePage() {
                     id="name" 
                     value={formData.name} 
                     onChange={(e) => setFormData({...formData, name: e.target.value})}
-                    placeholder="Enter your full name"
+                    placeholder="Enter your name"
                     className="flex h-12 w-full rounded-xl border border-input bg-background px-4 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-all"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="email" className="font-bold text-[10px] uppercase tracking-widest text-muted-foreground">Vetted Email Address</Label>
+                  <Label htmlFor="email" className="font-bold text-[10px] uppercase tracking-widest text-muted-foreground">Vetted Email</Label>
                   <Input 
                     id="email" 
                     value={user.email || ''} 
@@ -244,14 +250,14 @@ export default function ProfilePage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="role" className="font-bold text-[10px] uppercase tracking-widest text-muted-foreground">Assigned Network Role</Label>
+                <Label htmlFor="role" className="font-bold text-[10px] uppercase tracking-widest text-muted-foreground">Network Role</Label>
                 <Select 
                   value={formData.role} 
                   onValueChange={(val) => setFormData({...formData, role: val})}
-                  disabled={profile?.role === 'admin'} // Admin role cannot be self-downgraded
+                  disabled={profile?.role === 'admin'}
                 >
                   <SelectTrigger className="h-12 rounded-xl">
-                    <SelectValue placeholder="Select your role" />
+                    <SelectValue placeholder="Select role" />
                   </SelectTrigger>
                   <SelectContent className="rounded-xl">
                     <SelectItem value="seeker">Job Seeker</SelectItem>
@@ -262,12 +268,12 @@ export default function ProfilePage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="location" className="font-bold text-[10px] uppercase tracking-widest text-muted-foreground">Location Hub</Label>
+                <Label htmlFor="location" className="font-bold text-[10px] uppercase tracking-widest text-muted-foreground">Primary Hub (Location)</Label>
                 <Input 
                   id="location" 
                   value={formData.location} 
                   onChange={(e) => setFormData({...formData, location: e.target.value})}
-                  placeholder="e.g. Nairobi, Westlands"
+                  placeholder="e.g. Nairobi, Kenya"
                   className="h-12 rounded-xl"
                 />
               </div>
@@ -278,7 +284,7 @@ export default function ProfilePage() {
                   id="bio" 
                   value={formData.bio} 
                   onChange={(e) => setFormData({...formData, bio: e.target.value})}
-                  placeholder="Describe your role or professional goals within the Samaritan network..."
+                  placeholder="Describe your background and goals..."
                   className="min-h-[150px] rounded-2xl p-4 shadow-inner border-muted"
                 />
               </div>
@@ -286,57 +292,59 @@ export default function ProfilePage() {
             <CardFooter className="flex flex-col sm:flex-row justify-between items-center border-t p-8 bg-muted/20 gap-4">
               <p className="text-xs text-muted-foreground font-medium flex items-center gap-2">
                 <ShieldCheck className="h-3 w-3 text-primary" />
-                Vetted Update: {profile?.updatedAt ? new Date(profile.updatedAt).toLocaleDateString() : 'New Profile'}
+                Vetted Sync: {profile?.updatedAt ? new Date(profile.updatedAt).toLocaleDateString() : 'New'}
               </p>
               <Button type="submit" className="gap-2 px-10 h-12 rounded-xl font-bold bg-primary text-primary-foreground shadow-lg hover:scale-105 transition-all" disabled={isSaving}>
                 {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                Sync Profile
+                Save Changes
               </Button>
             </CardFooter>
           </Card>
         </form>
 
-        {/* Danger Zone */}
-        <Card className="border-destructive/20 bg-destructive/5 shadow-none rounded-[2rem] overflow-hidden">
+        {/* Danger Zone: High-Visibility Deletion Section */}
+        <Card className="border-destructive/20 bg-destructive/5 shadow-none rounded-[2rem] overflow-hidden mt-12">
           <CardHeader className="p-8">
             <CardTitle className="text-destructive flex items-center gap-2 font-headline text-xl">
-              <AlertTriangle className="h-5 w-5" /> Account Suspension & Removal
+              <AlertTriangle className="h-5 w-5" /> Danger Zone
             </CardTitle>
             <CardDescription className="text-destructive/70 font-medium">
-              Permanent removal of your credentials and data from the Samaritan network.
+              Irreversible account removal from the Samaritan Institutional Network.
             </CardDescription>
           </CardHeader>
           <CardContent className="px-8 pb-8">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-6 p-6 bg-white/50 rounded-2xl border border-destructive/10">
               <div className="flex-1">
-                <p className="font-bold text-sm text-foreground">Delete Account Permanently</p>
+                <p className="font-bold text-sm text-foreground">Permanently Delete Account</p>
                 <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                  Removing your account will purge your vetted profile and release any claimed organizational hubs. This action is irreversible. You will have to register again to return.
+                  Purge your vetted profile, delete all applications, and release institutional ownership. This action cannot be undone.
                 </p>
               </div>
+              
+              {/* Deletion Confirmation Dialog */}
               <AlertDialog>
                 <AlertDialogTrigger asChild>
-                  <Button variant="destructive" className="gap-2 rounded-xl h-12 px-6 font-bold shadow-md">
+                  <Button variant="destructive" className="gap-2 rounded-xl h-12 px-6 font-bold shadow-md hover:scale-105 transition-transform">
                     <Trash2 className="h-4 w-4" /> Delete My Account
                   </Button>
                 </AlertDialogTrigger>
                 <AlertDialogContent className="rounded-[2.5rem] p-10 border-destructive/20 shadow-2xl">
                   <AlertDialogHeader>
-                    <div className="h-16 w-16 bg-destructive/10 text-destructive rounded-2xl flex items-center justify-center mb-4"><AlertTriangle className="h-8 w-8" /></div>
-                    <AlertDialogTitle className="text-3xl font-headline font-bold">Irreversible Action</AlertDialogTitle>
-                    <AlertDialogDescription className="text-lg leading-relaxed pt-2">
-                      Are you absolutely sure? This will permanently delete your profile and credentials. If you manage an institution, it will be marked as unclaimed.
+                    <div className="h-20 w-20 bg-destructive/10 text-destructive rounded-3xl flex items-center justify-center mb-6 mx-auto"><AlertTriangle className="h-10 w-10" /></div>
+                    <AlertDialogTitle className="text-3xl font-headline font-bold text-center">Irreversible Deletion</AlertDialogTitle>
+                    <AlertDialogDescription className="text-lg text-center leading-relaxed pt-2">
+                      Are you absolutely sure? This will permanently remove your Samaritan identity. If you represent an organization, it will be released for re-onboarding by other managers.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
-                  <AlertDialogFooter className="mt-8 gap-3">
-                    <AlertDialogCancel className="rounded-xl h-12 font-bold border-muted">Keep My Account</AlertDialogCancel>
+                  <AlertDialogFooter className="mt-8 gap-3 flex flex-col sm:flex-row">
+                    <AlertDialogCancel className="rounded-xl h-14 font-bold border-muted flex-1">Cancel</AlertDialogCancel>
                     <AlertDialogAction 
                       onClick={handleDeleteAccount}
-                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90 rounded-xl h-12 font-bold px-8"
+                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90 rounded-xl h-14 font-bold px-10 flex-1"
                       disabled={isDeleting}
                     >
-                      {isDeleting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-                      Yes, Remove My Access
+                      {isDeleting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Trash2 className="h-4 w-4 mr-2" />}
+                      Delete Permanently
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
