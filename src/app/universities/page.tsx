@@ -8,8 +8,8 @@ import { Button } from '@/components/ui/button';
 import { GraduationCap, Search, ExternalLink, MapPin, Building, School, Loader2, ShieldCheck } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { UNIVERSITIES as STATIC_UNIVERSITIES, UniversityData } from '@/services/data-service';
-import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { useCollection, useFirestore, useUser, useMemoFirebase, useDoc } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
 import Link from 'next/link';
 
 export default function UniversityHubPage() {
@@ -165,13 +165,12 @@ export default function UniversityHubPage() {
                 </Button>
               </Link>
             ) : (
-              <Button size="lg" className="bg-primary text-primary-foreground font-bold px-10 h-14 rounded-full shadow-xl">
-                Contact Partnership Office
-              </Button>
+              <Link href="/universities/contact">
+                <Button size="lg" className="bg-primary text-primary-foreground font-bold px-10 h-14 rounded-full shadow-xl hover:scale-105 transition-transform">
+                  Contact Partnership Office
+                </Button>
+              </Link>
             )}
-            <Button size="lg" variant="outline" className="text-background border-white/20 hover:bg-white/10 h-14 px-10 rounded-full">
-              View Academic Standards
-            </Button>
           </div>
         </div>
       </section>
@@ -215,6 +214,3 @@ function UniversityCard({ uni }: { uni: UniversityData }) {
     </Card>
   );
 }
-
-import { doc } from 'firebase/firestore';
-import { useDoc } from '@/firebase';
