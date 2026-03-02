@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, User, Save, LogOut, Trash2, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { Loader2, User, Save, LogOut, Trash2, AlertTriangle, ShieldCheck, GraduationCap } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -52,6 +52,7 @@ export default function ProfilePage() {
     role: 'seeker',
     bio: '',
     location: '',
+    educationLevel: '',
   });
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -63,6 +64,7 @@ export default function ProfilePage() {
         role: profile.role || 'seeker',
         bio: profile.bio || '',
         location: profile.location || '',
+        educationLevel: profile.educationLevel || '',
       });
     }
   }, [profile]);
@@ -197,6 +199,20 @@ export default function ProfilePage() {
     );
   }
 
+  const KENYAN_EDUCATION_LEVELS = [
+    "Primary School (KCPE)",
+    "Secondary School (KCSE)",
+    "Vocational/Technical Certificate",
+    "Craft Certificate",
+    "Diploma",
+    "Higher Diploma",
+    "Bachelor's Degree",
+    "Postgraduate Diploma",
+    "Master's Degree",
+    "Doctorate (PhD)",
+    "Professional Certification (CPA, CS, ACCA, etc.)"
+  ];
+
   return (
     <div className="container mx-auto py-12 px-4 max-w-3xl animate-in fade-in duration-500">
       <div className="mb-8 flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -249,22 +265,43 @@ export default function ProfilePage() {
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="role" className="font-bold text-[10px] uppercase tracking-widest text-muted-foreground">Network Role</Label>
-                <Select 
-                  value={formData.role} 
-                  onValueChange={(val) => setFormData({...formData, role: val})}
-                  disabled={profile?.role === 'admin'}
-                >
-                  <SelectTrigger className="h-12 rounded-xl">
-                    <SelectValue placeholder="Select role" />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-xl">
-                    <SelectItem value="seeker">Job Seeker</SelectItem>
-                    <SelectItem value="institution">Institutional Manager</SelectItem>
-                    <SelectItem value="university">University Placement Hub</SelectItem>
-                  </SelectContent>
-                </Select>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label htmlFor="role" className="font-bold text-[10px] uppercase tracking-widest text-muted-foreground">Network Role</Label>
+                  <Select 
+                    value={formData.role} 
+                    onValueChange={(val) => setFormData({...formData, role: val})}
+                    disabled={profile?.role === 'admin'}
+                  >
+                    <SelectTrigger className="h-12 rounded-xl">
+                      <SelectValue placeholder="Select role" />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl">
+                      <SelectItem value="seeker">Job Seeker</SelectItem>
+                      <SelectItem value="institution">Institutional Manager</SelectItem>
+                      <SelectItem value="university">University Placement Hub</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="education" className="font-bold text-[10px] uppercase tracking-widest text-muted-foreground">Level of Education</Label>
+                  <Select 
+                    value={formData.educationLevel} 
+                    onValueChange={(val) => setFormData({...formData, educationLevel: val})}
+                  >
+                    <SelectTrigger className="h-12 rounded-xl">
+                      <SelectValue placeholder="Highest Level Attained" />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl">
+                      {KENYAN_EDUCATION_LEVELS.map((level) => (
+                        <SelectItem key={level} value={level}>
+                          {level}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
 
               <div className="space-y-2">
