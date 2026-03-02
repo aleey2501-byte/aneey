@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -29,6 +30,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 /**
  * Unified Registration Portal.
  * Restricted: Only admins can register Institutions and Universities.
+ * Features: Dynamic Role selection based on Course (Field).
  */
 export default function SignupPage() {
   const searchParams = useSearchParams();
@@ -42,6 +44,7 @@ export default function SignupPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [name, setName] = useState('');
   const [field, setField] = useState(initialField);
+  const [selectedRole, setSelectedRole] = useState('none');
   const [location, setLocation] = useState('');
   const [county, setCounty] = useState(COUNTIES[0]);
   const [bio, setBio] = useState('');
@@ -138,7 +141,8 @@ export default function SignupPage() {
       email: userEmail?.toLowerCase().trim() || null,
       name: name || providerName,
       role: role,
-      field: (role === 'institution' || role === 'admin') ? field : null,
+      field: (role === 'institution' || role === 'admin' || role === 'seeker') ? field : null,
+      professionalRole: role === 'seeker' ? (selectedRole !== 'none' ? selectedRole : null) : null,
       location: location,
       county: county,
       bio: bio,
@@ -266,6 +270,45 @@ export default function SignupPage() {
                 </div>
               ) : (
                 <div className="space-y-10">
+                  {role === 'seeker' && (
+                    <div className="space-y-8 animate-in fade-in duration-500 mb-10">
+                      <div className="p-8 bg-primary/5 rounded-[2rem] border border-primary/10 shadow-inner space-y-6">
+                        <div className="space-y-4">
+                          <Label className="font-bold flex items-center gap-2 text-primary uppercase tracking-[0.2em] text-[10px]">
+                            <Briefcase className="h-4 w-4" /> Career Course (Field)
+                          </Label>
+                          <Select value={field} onValueChange={(val) => { setField(val); setSelectedRole('none'); }}>
+                            <SelectTrigger className="h-14 border-primary/20 bg-white rounded-xl shadow-sm text-lg">
+                              <SelectValue placeholder="Select your primary course..." />
+                            </SelectTrigger>
+                            <SelectContent className="max-h-[300px] rounded-xl shadow-2xl">
+                              {CAREER_FIELDS.map(f => (
+                                <SelectItem key={f} value={f}>{f}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+
+                        <div className="space-y-4">
+                          <Label className="font-bold flex items-center gap-2 text-primary uppercase tracking-[0.2em] text-[10px]">
+                            <ShieldCheck className="h-4 w-4" /> Professional Role
+                          </Label>
+                          <Select value={selectedRole} onValueChange={setSelectedRole}>
+                            <SelectTrigger className="h-14 border-primary/20 bg-white rounded-xl shadow-sm text-lg">
+                              <SelectValue placeholder="Select your specific role..." />
+                            </SelectTrigger>
+                            <SelectContent className="max-h-[300px] rounded-xl shadow-2xl">
+                              <SelectItem value="none" disabled>Choose a role from {field}</SelectItem>
+                              {DISCIPLINE_MAPPING[field]?.map(r => (
+                                <SelectItem key={r} value={r}>{r}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
                   {role === 'institution' && (
                     <div className="space-y-8 animate-in fade-in duration-500">
                       <div className="space-y-4 p-8 bg-primary/5 rounded-[2rem] border border-primary/10 mb-6 shadow-inner">
